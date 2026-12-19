@@ -32,6 +32,7 @@ namespace Anemos.Tests
                 SaveMenu(Path.Combine(folder, "menu" + end));
                 SaveQuestion(Path.Combine(folder, "question" + end));
                 SaveValuesQuestion(Path.Combine(folder, "question-values" + end));
+                SaveWelcome(folder, end);
                 SaveOverlay(Path.Combine(folder, "overlay" + end), OverlayView.Full);
                 SaveOverlay(Path.Combine(folder, "compact" + end), OverlayView.Compact);
                 SaveDrawings(Path.Combine(folder, "drawings" + end));
@@ -326,6 +327,24 @@ namespace Anemos.Tests
                 if (found != null) return found;
             }
             return null;
+        }
+
+        private static void SaveWelcome(string folder, string end)
+        {
+            void One(string name, Setup.Welcome.Offer offer)
+            {
+                var window = Setup.Welcome.Window(offer, choice => { });
+                window.Left = -5000;
+                window.Show();
+                Wait(0.3);
+                Save(window, Path.Combine(folder, "welcome-" + name + end));
+                window.Close();
+            }
+            One("new", Setup.Welcome.For(null, true, null, "0.12"));
+            One("update", Setup.Welcome.For(null, true, "0.11", "0.12"));
+            One("same", Setup.Welcome.For(null, true, "0.12", "0.12"));
+            One("xtu", Setup.Welcome.For(null, false, null, "0.12"));
+            One("other", Setup.Welcome.For(Setup.Support.Problem("Predator PHN16S-71", "Intel(R) Core(TM) Ultra 7 255HX"), true, null, "0.12"));
         }
 
         private static void SaveValuesQuestion(string path)

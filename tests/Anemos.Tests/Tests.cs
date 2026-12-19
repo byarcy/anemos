@@ -22,7 +22,7 @@ namespace Anemos.Tests
             int part = args.Length == 3 && args[0] == "--part" ? int.Parse(args[1]) - 1 : 0, parts = args.Length == 3 && args[0] == "--part" ? int.Parse(args[2]) : 1;
             int failed = 0, total = 0;
             foreach (var test in new[] { typeof(ConfigTests), typeof(ControllerTests), typeof(LoopTests), typeof(SteadyTests), typeof(ManagerTests), typeof(ActivityTests), typeof(FrameTests), typeof(LightTests), typeof(WindowTests), typeof(InstallerTests), typeof(LookTests),
-                typeof(EdidTests), typeof(ChangerTests), typeof(ScreenFileTests), typeof(NvidiaTests), typeof(NvidiaChangerTests), typeof(ScreenStateTests), typeof(ScreenManagerTests), typeof(GpuClockTests), typeof(MonitorTests), typeof(LimitTests), typeof(ModeChangeTests), typeof(StartTests), typeof(ProfileTests) }
+                typeof(EdidTests), typeof(ChangerTests), typeof(ScreenFileTests), typeof(NvidiaTests), typeof(NvidiaChangerTests), typeof(ScreenStateTests), typeof(ScreenManagerTests), typeof(GpuClockTests), typeof(MonitorTests), typeof(LimitTests), typeof(ModeChangeTests), typeof(StartTests), typeof(ProfileTests), typeof(WelcomeTests) }
                 .SelectMany(type => type.GetMethods(BindingFlags.Public | BindingFlags.Static | BindingFlags.DeclaredOnly)).Where((method, i) => args.Length == 2 && args[0] == "--only" ? method.Name == args[1] : i % parts == part))
             {
                 total++;

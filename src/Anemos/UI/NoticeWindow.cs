@@ -33,7 +33,7 @@ namespace Anemos.UI
             SizeChanged += (sender, e) => Place();
         }
 
-        public void Display(string message, Color accent)
+        public void Display(string message, Color accent, TimeSpan? time = null)
         {
             text.Text = message;
             text.Foreground = new SolidColorBrush(Palette.Text);
@@ -41,7 +41,7 @@ namespace Anemos.UI
             box.CornerRadius = new CornerRadius(Look.Colors.Round);
             box.BorderBrush = new SolidColorBrush(accent);
             timer.Stop();
-            timer.Interval = TimeSpan.FromSeconds(message.Length > 30 ? 7 : 2);
+            timer.Interval = time ?? TimeSpan.FromSeconds(message.Length > 30 ? 7 : 2);
             timer.Start();
             Show();
             Place();

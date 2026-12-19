@@ -36,8 +36,7 @@ When Anemos is closed, or ends by accident, it leaves the laptop with safe value
 
 ## Requirements
 
-- The laptop above. On another model Anemos only shows its readings and writes nothing. It does not check the processor
-  yet, so do not use it on a PHN16S-71 with another one.
+- The laptop above, with that processor. On any other one Anemos only shows its readings, writes nothing and cannot be installed.
 - Windows 11. The .NET Framework 4.8 that Anemos needs is part of it.
 - [Intel Extreme Tuning Utility](https://www.intel.com/content/www/us/en/download/17881/intel-extreme-tuning-utility-intel-xtu.html)
   (Intel XTU), for the CPU limits. Tested with version 10.0.1.248. Its window can stay closed.
@@ -47,17 +46,13 @@ Close PredatorSense while you use Anemos. If both are open, both answer to the m
 
 ## Install
 
-There is no release yet. Build it first (see below), then open PowerShell **as administrator** in the folder of the
-executable and run:
+There is no release yet, so build it first (see below). Then double-click `anemos-v0.12.exe` and choose "Install". Windows asks for
+administrator rights. A newer file updates the installed copy in the same way and keeps the settings.
 
-```powershell
-.\anemos-v0.11.1.exe --install
-```
-
-It copies itself to `C:\Program Files\Anemos` and starts with Windows. The About tab and Task Manager can turn that off.
+Anemos copies itself to `C:\Program Files\Anemos` and starts with Windows. The About tab and Task Manager can turn that off.
 To remove it, use "Installed apps" in the Windows settings: the fans and the CPU limits go back to the factory values.
 
-To look at it without changing anything, use `--read-only` instead of `--install`.
+To see the readings without installing or changing anything, choose "Only look".
 
 ## Build
 

@@ -7,7 +7,8 @@ These rules decide what Anemos may write to the laptop. Every change to the code
 - Use only Acer's WMI interface, the libraries that Intel XTU installs and, for the lights, the screen and the GPU clock, what
   the sections below allow.
 - Never write EC registers or physical memory. Never install, bundle or use a kernel driver.
-- Support only the model PHN16S-71. On any other one, read and never write.
+- Support only the model PHN16S-71 with the Core Ultra 9 275HX. On any other one, or if one of them cannot be read, never write
+  (`Support.cs`).
 - Clamp every value that can be edited, also when the configuration file is loaded. The ranges are in [DESIGN.md](DESIGN.md).
 - Read every value back after writing it. An answer of "success" is not proof. Only the lights are exempt, because their chip
   cannot be read.

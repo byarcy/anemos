@@ -35,10 +35,25 @@ namespace Anemos.Setup
         /// <summary>The start with Windows of the installed copy.</summary>
         public static ILogonStart AtLogon => new LogonStart();
 
+        public static bool IsInstalledCopy => string.Equals(Assembly.GetExecutingAssembly().Location, Executable, StringComparison.OrdinalIgnoreCase);
+
+        /// <summary>For example "0.11", or null when Anemos is not installed.</summary>
+        public static string InstalledVersion
+        {
+            get
+            {
+                if (!File.Exists(Executable)) return null;
+                using (var key = Registry.LocalMachine.OpenSubKey(UninstallKey)) return key?.GetValue("DisplayVersion") as string;
+            }
+        }
+
+        public static void Open() => TaskScheduler.Run(OpenTask);
+
         public static int Install()
         {
+            string problem = Support.Problem();
+            if (problem != null) return Fail(problem);
             if (!XtuWorker.Installed) return Fail("Intel XTU is not installed. Anemos needs it to change the CPU limits.");
-            if (Probe.Model().IndexOf("PHN16S-71", StringComparison.OrdinalIgnoreCase) < 0) return Fail("Anemos only supports the Predator PHN16S-71.");
             if (!Program.StopRunningCopy()) return Fail("The running copy of Anemos did not end. Quit it and try again.");
             try
             {
@@ -46,8 +61,8 @@ namespace Anemos.Setup
 
                 Directory.CreateDirectory(Folder);
                 FrameCounter.EndLeftOver(Folder);       // its file could not be replaced
-                string source = Assembly.GetExecutingAssembly().Location;
-                if (!string.Equals(source, Executable, StringComparison.OrdinalIgnoreCase)) File.Copy(source, Executable, true);
+                // Only the contents: the mark of a downloaded file would make Windows ask again when Anemos is removed.
+                if (!IsInstalledCopy) File.WriteAllBytes(Executable, File.ReadAllBytes(Assembly.GetExecutingAssembly().Location));
                 Look.Use(Config.Settings.Load(Config.Settings.DefaultPath, Log.Write).Theme);
                 File.WriteAllBytes(IconFile, Theme.AppIcon());
                 File.WriteAllBytes(NoDirect3D, NoDirect3DLibrary());
@@ -74,7 +89,7 @@ namespace Anemos.Setup
                     key.SetValue("NoRepair", 1);
                 }
                 Log.Write($"Installed v{Program.Version} in {Folder}.");
-                TaskScheduler.Run(OpenTask);
+                Open();
                 return 0;
             }
             catch (Exception error)
@@ -89,7 +104,7 @@ namespace Anemos.Setup
         {
             try
             {
-                if (!string.Equals(Assembly.GetExecutingAssembly().Location, Executable, StringComparison.OrdinalIgnoreCase)) return;
+                if (!IsInstalledCopy) return;
                 byte[] wanted = Theme.AppIcon();
                 if (File.Exists(IconFile) && System.Linq.Enumerable.SequenceEqual(File.ReadAllBytes(IconFile), wanted)) return;
                 File.WriteAllBytes(IconFile, wanted);
@@ -126,10 +141,11 @@ namespace Anemos.Setup
                 TaskScheduler.Delete(LogonTask);
                 TaskScheduler.Delete(OpenTask);
                 TaskScheduler.Delete(GuardTask);
-                FansToAuto();
+                bool supported = Support.Problem() == null;
+                if (supported) FansToAuto();
                 new RunMark(RunMark.DefaultPath).Delete();
                 // Anemos left its safe values. Without Anemos, the laptop gets its own back.
-                bool factory = new XtuClient(false).Apply(PowerLimits.Factory).Ok;
+                bool factory = supported && new XtuClient(false).Apply(PowerLimits.Factory).Ok;
                 FrameCounter.EndLeftOver(Folder);
                 File.Delete(Shortcut);
                 Registry.LocalMachine.DeleteSubKeyTree(UninstallKey, false);

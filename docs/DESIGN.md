@@ -77,6 +77,20 @@ while the lights are sent.
 
 Every write of the CPU limits is read back. They are checked again 10 s after the change.
 
+## Installation
+
+A double click on a copy outside `C:\Program Files\Anemos` opens a question, and nothing happens before the answer:
+
+| Situation | What it offers |
+|---|---|
+| Another laptop or processor | Only look |
+| Intel XTU is missing | Open Intel's page |
+| Not installed | Install, or only look |
+| An older version is installed | Update |
+| The same or a newer version is installed | Open it, or install this one |
+
+"Only look" is the option `--read-only`. `--install` and `--uninstall` work without the question.
+
 ## Start with Windows
 
 The fans are under control as soon as Anemos opens. The rest of the first mode waits 15 s: Windows loads its programs with the factory limits,

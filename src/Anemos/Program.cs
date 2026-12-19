@@ -17,7 +17,7 @@ namespace Anemos
 {
     /// <summary>
     /// Start-up options:
-    ///   (none)            starts the app, or shows the window if it is already running
+    ///   (none)            starts the app, or shows the window if it is already running. A copy that is not the installed one offers to install itself, see Welcome
     ///   --logon           starts hidden and applies the first mode some seconds later, see ModeManager.WaitAfterSignIn (used at the start of Windows)
     ///   --guard           sets the safe values if Anemos ended and could not do it, see Guard
     ///   --mode <name>     asks the running copy to switch to Daily, Games or Maximum
@@ -28,7 +28,6 @@ namespace Anemos
     /// </summary>
     internal static class Program
     {
-        private const string SupportedModel = "PHN16S-71";
         private const string ShowEventName = "Anemos.Show", QuitEventName = "Anemos.Quit", ClosingEventName = "Anemos.Closing", MutexName = "Anemos.Running";
 
         public static string Version
@@ -58,6 +57,7 @@ namespace Anemos
                 case "--install": return Installer.Install();
                 case "--uninstall": return Installer.Uninstall();
                 case "--mode": return AskForMode(args.ElementAtOrDefault(1));
+                case "" when !Installer.IsInstalledCopy: return Welcome.Run();
                 default: return RunApp(args.Contains("--logon"), args.Contains("--read-only"));
             }
         }
@@ -94,10 +94,8 @@ namespace Anemos
         /// <summary>Why this session must not write to the hardware, or null when it can.</summary>
         public static string BlockedReason()
         {
-            string model = Probe.Model();
-            if (model.IndexOf(SupportedModel, StringComparison.OrdinalIgnoreCase) < 0)
-                return $"Read only: this laptop is '{model}' and Anemos only supports {SupportedModel}.";
-            return null;
+            string problem = Support.Problem();
+            return problem == null ? null : "Read only. " + problem;
         }
 
         private static int RunApp(bool logon, bool readOnly)
