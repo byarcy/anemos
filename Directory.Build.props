@@ -1,0 +1,22 @@
+<Project>
+  <PropertyGroup>
+    <AppVersion>0.11.1</AppVersion>
+    <!-- All output goes outside the repository. -->
+    <AnemosBuild>$(LOCALAPPDATA)\Anemos\build\</AnemosBuild>
+    <BaseIntermediateOutputPath>$(AnemosBuild)obj\$(MSBuildProjectName)\</BaseIntermediateOutputPath>
+    <OutputPath>$(AnemosBuild)$(MSBuildProjectName)\</OutputPath>
+    <AppendTargetFrameworkToOutputPath>false</AppendTargetFrameworkToOutputPath>
+    <AppendRuntimeIdentifierToOutputPath>false</AppendRuntimeIdentifierToOutputPath>
+    <TargetFramework>net48</TargetFramework>
+    <PlatformTarget>x64</PlatformTarget>
+    <LangVersion>latest</LangVersion>
+    <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
+    <DebugType>embedded</DebugType>
+    <!-- No folder or user name of this computer inside the programs. -->
+    <PathMap>$(MSBuildThisFileDirectory)=Anemos\,$(AnemosBuild)=build\</PathMap>
+    <SatelliteResourceLanguages>en</SatelliteResourceLanguages>
+    <Version>$(AppVersion)</Version>
+    <Authors>byarcy</Authors>
+    <Company>byarcy</Company>
+  </PropertyGroup>
+</Project>

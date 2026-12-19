@@ -1,0 +1,35 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <UseWPF>true</UseWPF>
+    <UseWindowsForms>true</UseWindowsForms>
+    <RootNamespace>Anemos</RootNamespace>
+    <AssemblyName>anemos-v$(AppVersion)</AssemblyName>
+    <StartupObject>Anemos.Program</StartupObject>
+    <ApplicationManifest>app.manifest</ApplicationManifest>
+    <Product>Anemos</Product>
+    <Description>Anemos: fan and power modes for the Predator PHN16S-71</Description>
+    <Copyright>byarcy 2026</Copyright>
+    <XtuClient>$(ProgramW6432)\Intel\Intel(R) Extreme Tuning Utility\Client\</XtuClient>
+  </PropertyGroup>
+  <ItemGroup>
+    <InternalsVisibleTo Include="Anemos.Tests" />
+    <PackageReference Include="Microsoft.NETFramework.ReferenceAssemblies.net48" Version="1.0.3" PrivateAssets="all" />
+    <!-- Not a reference: the installer writes this library next to Anemos.exe. -->
+    <ProjectReference Include="..\NoDirect3D\NoDirect3D.csproj" ReferenceOutputAssembly="false" />
+    <EmbeddedResource Include="$(AnemosBuild)NoDirect3D\d3d9.dll" LogicalName="d3d9.dll" />
+    <!-- The entry in Windows' list of startup apps. The installer writes it next to Anemos.exe too. -->
+    <ProjectReference Include="..\Starter\Starter.csproj" ReferenceOutputAssembly="false" />
+    <EmbeddedResource Include="$(AnemosBuild)Starter\AnemosStart.exe" LogicalName="AnemosStart.exe" />
+    <!-- Intel's PresentMon, unchanged (MIT license). tools/build.ps1 checks the file, and the installer writes it next to Anemos.exe. -->
+    <EmbeddedResource Include="$(LOCALAPPDATA)\Anemos\tools\PresentMon-2.6.1-x64.exe" LogicalName="PresentMon.exe" />
+    <EmbeddedResource Include="Setup\PresentMon-LICENSE.txt" LogicalName="PresentMon-LICENSE.txt" />
+    <Reference Include="System.Management" />
+    <Reference Include="System.Runtime.Serialization" />
+    <Reference Include="Microsoft.CSharp" />
+    <!-- Intel's libraries are loaded at run time from XTU's own folder and never copied. -->
+    <Reference Include="IntelOverclockingSDK" HintPath="$(XtuClient)IntelOverclockingSDK.dll" Private="false" />
+    <Reference Include="ProfilesApi" HintPath="$(XtuClient)ProfilesApi.dll" Private="false" />
+    <Reference Include="XtuCommon" HintPath="$(XtuClient)XtuCommon.dll" Private="false" />
+  </ItemGroup>
+</Project>

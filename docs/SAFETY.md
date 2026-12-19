@@ -1,0 +1,46 @@
+# Hardware safety rules
+
+These rules decide what Anemos may write to the laptop. Every change to the code must keep them.
+
+## Always
+
+- Use only Acer's WMI interface, the libraries that Intel XTU installs and, for the lights, the screen and the GPU clock, what
+  the sections below allow.
+- Never write EC registers or physical memory. Never install, bundle or use a kernel driver.
+- Support only the model PHN16S-71. On any other one, read and never write.
+- Clamp every value that can be edited, also when the configuration file is loaded. The ranges are in [DESIGN.md](DESIGN.md).
+- Read every value back after writing it. An answer of "success" is not proof. Only the lights are exempt, because their chip
+  cannot be read.
+- Give the fans back to Auto on exit, on error and when the CPU temperature cannot be read.
+- Probe a new interface read-only first. Know how a write is undone before it runs for the first time.
+
+## Battery
+
+- Only the 80 % charge limit, with the function mask 1. The mask 2 starts a battery calibration that takes hours: never send it.
+
+## Lights
+
+- Only the HID feature report `0xA4` to the `ENEK5130` chip, and only the effects that were tested on this model.
+  `LightReport.Check` refuses everything else. Other effects can leave the keyboard dark, unstable or frozen.
+
+## Screen
+
+- Only the panel `SDC41AB`, and only 60, 75, 100, 120, 144, 165 and 240 Hz.
+- Only the display functions of Windows, the `EDID_OVERRIDE` key of that panel with a restart of the Intel graphics driver, and
+  custom timings through NVIDIA's public NVAPI.
+- Rates are added or removed only after a click of the user, with the undo ready first. Without a clear "Keep", the new rates
+  are removed.
+
+## GPU clock
+
+- Only the documented clock lock of the RTX 5070 Ti Laptop GPU, with `nvidia-smi -lgc` and `-rgc`.
+- Only to lower the highest graphics clock, to a value from 900 to 2500 MHz. The lowest clock stays the one of the GPU.
+- Never memory clocks, clock offsets, voltages, power limits or undocumented NVIDIA calls.
+- A mode has a limit only if the user chose it, fixed or automatic.
+- Remove the limit on exit, on error, at the end of the Windows session, before sleep and in a mode without one.
+- Check under load that the clock stays at or below the limit. If that cannot be checked, remove it.
+- Do not use it together with another tool that sets GPU clocks: the last one wins.
+
+## GPU mode
+
+- Only the three values that were tested (Optimus, Automatic and NVIDIA only), and only after a click of the user.

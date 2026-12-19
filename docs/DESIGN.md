@@ -1,0 +1,135 @@
+# Design
+
+## Goal
+
+Keep the temperatures as low as possible without neglecting performance and noise.
+
+**The fans do the cooling. The CPU temperature limit is only a safety net.** Each mode has a target temperature, and the fans
+speed up or slow down to hold it. The limit is always at least 8 °C above the target, because it lowers the temperature only by
+taking power from the CPU.
+
+## Parts
+
+| Folder | What it does |
+|---|---|
+| `src/Anemos/Config` | Modes, profiles, options and their safe ranges |
+| `src/Anemos/Control` | Decisions: fans, CPU limits, GPU clock, lights, activity log. No hardware calls of its own |
+| `src/Anemos/Hardware` | Acer WMI, Intel XTU, the lighting chip, `nvidia-smi`, sensors |
+| `src/Anemos/Display` | Refresh rates |
+| `src/Anemos/Setup` | Installer, guard, read-only probe, guided hardware test |
+| `src/Anemos/UI` | Window, tray icon, overlay, themes |
+| `src/Starter` | Small program in Windows' list of startup apps. It runs the scheduled task that opens Anemos, so there is no UAC prompt |
+| `src/NoDirect3D` | Empty `d3d9.dll`. It keeps the graphics driver out of Anemos, so that the NVIDIA GPU can sleep |
+| `tests/Anemos.Tests` | Tests with simulated hardware |
+
+Anemos is one process with administrator rights. Calls to XTU and everything about the screen run in short child processes of
+the same executable: a broken XTU channel only recovers in a new process, and a process with a window can crash when a graphics
+driver restarts.
+
+## Ranges
+
+| Value | Range |
+|---|---|
+| Sustained power | 15 to 65 W |
+| Short power | the sustained value to 140 W, and never less than 25 W |
+| Time window | the values that XTU accepts, 1 to 56 s |
+| Target temperature | 65 to 85 °C |
+| CPU temperature limit | 78 to 97 °C, and at least 8 °C above the target |
+| Extra fan speed | 0 to 100 %. The highest one is at least 20 % |
+| GPU clock limit | 900 to 2500 MHz in steps of 50, or none |
+
+- **Too low is the dangerous side.** A laptop that is too slow cannot raise its own limits, because XTU needs the CPU to do it. With a limit
+  of 65 °C the test laptop became almost unusable. So the limit never goes under 78 °C, the power never goes under 15 W, and a new limit must be
+  confirmed in 30 s.
+- The highest values are the factory ones in Acer's Balanced.
+- The limits are only watts and degrees. Anemos never changes voltages or the clock of the CPU.
+- The way out of a mode that is too slow: restart, and choose another mode in the first 15 s of Anemos.
+
+## Fans
+
+The laptop accepts an extra speed from 0 to 100 % on top of its own curve, so the fans never run slower than in Auto.
+
+| Rule | Value |
+|---|---|
+| Input | Difference to the target, the larger of CPU and GPU. The target of the GPU is never above 80 °C |
+| Control | Proportional-integral, every 3 s: 3 % per °C, plus 0.03 % per °C and second |
+| Filter | First order, about 30 s, so short bursts do not move the fans |
+| Dead band | 1.5 °C around the target |
+| Steps | 5 %. At most +10 % every 6 s and -5 % every 15 s |
+| Change of mode | Sent at once. With a higher minimum the fans jump to it |
+| Noise ceiling | The highest extra speed of the mode. The fans pass it when the CPU stays at its limit for 60 s |
+| Emergency | 100 % with the CPU at 96 °C or the GPU at 88 °C |
+| No reading | Three bad CPU readings in a row: fans to Auto |
+| Stuck sensor | The same CPU temperature for 150 s while the CPU power changes by 4 W or more: at least 60 % of extra speed, and a notice |
+| Another program | The mode of the fans is checked every 15 s. After five times in ten minutes, Anemos stops insisting |
+
+## Change of mode
+
+The keyboard blinks for about two seconds each time the laptop's own mode is written. XTU writes nothing during the blink, nor
+while the lights are sent.
+
+| Seconds | What happens |
+|---|---|
+| 0 | The laptop's own mode, the fans and the GPU clock limit. XTU gets ready |
+| 2.25 to 2.75 | The CPU limits, if XTU is ready |
+| 3 | The lights |
+| 3.75 | The CPU limits, if XTU was not ready before |
+
+Every write of the CPU limits is read back. They are checked again 10 s after the change.
+
+## Start with Windows
+
+The fans are under control as soon as Anemos opens. The rest of the first mode waits 15 s: Windows loads its programs with the factory limits,
+Acer's program for the lights has time to finish, and there is a way out of a mode that is too slow.
+
+Anemos starts in Daily or in the last mode used, as chosen in the About tab.
+
+## When Anemos ends
+
+**The safe values:** 35 / 50 W, 16 s, 92 °C, fans in Auto, Acer's Balanced and no GPU clock limit. They are fixed and never come from
+the configuration. A restart brings the factory values back.
+
+| End | What happens |
+|---|---|
+| The user quits it | Anemos sets the safe values |
+| Sign-out | The same, in 3.5 s at most. If XTU is slower, the CPU limits of the mode stay |
+| Restart or shutdown | The fans go to Auto and the GPU clock limit is removed. The restart removes the CPU limits |
+| It fails or is killed | The guard sets the safe values |
+
+- **The guard** is the same executable, run by a scheduled task every five minutes and when the screen is unlocked. The task is on
+  only while Anemos is open. It never opens Anemos. It does not notice an Anemos that is open but does not answer.
+- After an unexpected end, Anemos asks at its next start whether to keep the values of the user or to use the tested ones.
+
+## GPU clock limit
+
+`nvidia-smi` runs only while the GPU is awake, because it would wake it. Two signs are needed: the laptop's sensor shows a
+temperature and Windows does not say that the GPU sleeps.
+
+- A limit is set at the change of mode, each time the GPU wakes and after the sleep of Windows.
+- It is checked 10 s later and then every 20 to 60 s. With a load of 50 % or more, the clock must not be more than 30 MHz above it.
+  After three failed checks in a row Anemos removes it and says so.
+- **Automatic:** when the fans are at their ceiling and the laptop is still above the target, the limit goes down in steps,
+  never under the lowest clock that the user chose. It goes up again when there is margin.
+- A marker file tells the next start to remove a limit left by a copy that was killed.
+
+## Screen
+
+- **Intel GPU:** backup, undo task, write of `EDID_OVERRIDE`, read back, restart of the graphics driver, and a question for 15 s. Without
+  "Keep", everything is undone.
+- **NVIDIA GPU:** the driver keeps the rates through public NVAPI. Each one is shown, checked and saved, and then comes the question.
+- The undo task uses only programs of Windows, so it works also if Anemos has crashed.
+- Uninstalling Anemos leaves the added rates, because they work without it.
+
+## Window
+
+- Every text has a contrast of at least 4.5 in every theme. A level of temperature has a word besides its color.
+- The colors of the chart lines were checked for color blindness.
+- There are no animations, and a minimized window is not drawn: the window is drawn by the processor, and this was most of the processor time of
+  Anemos.
+- The overlay uses the readings of the fan control. It reads no sensor and does not wake the GPU.
+
+## Activity log
+
+One line every 10 s in a CSV file per day, in `C:\ProgramData\Anemos\activity`. Files older than 30 days are deleted. Only the
+user and the administrators can read the folder. The frames of games come from PresentMon, which runs only while a game fills the
+screen. It cost about 0.5 % of the frames in the one game that was measured.

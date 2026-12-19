@@ -1,0 +1,89 @@
+# Anemos
+
+Windows tray app that controls the fans, CPU power limits, lights, screen and graphics of one laptop: the
+**Acer Predator Helios Neo 16S AI (PHN16S-71)** with an Intel Core Ultra 9 275HX and an NVIDIA RTX 5070 Ti Laptop GPU.
+
+Its goal is to keep the temperatures as low as possible without neglecting performance and noise. It does not need
+PredatorSense.
+
+> **Read this first.** Anemos is an independent project, not made or endorsed by Acer, Intel or NVIDIA. It changes power
+> limits, fan speeds and screen timings. It was tested on one laptop only. It comes without any warranty: you use it at
+> your own risk.
+
+## What it does
+
+- **Three modes:** Daily, Games and Maximum. The laptop's mode key, the tray icon and the window change between them.
+
+  | | Daily | Games | Maximum |
+  |---|---|---|---|
+  | CPU power, sustained / short | 25 / 35 W | 35 / 50 W | 65 / 140 W |
+  | Target temperature | 72 °C | 82 °C | 85 °C |
+  | CPU temperature limit | 84 °C | 92 °C | 95 °C |
+  | Extra fan speed | 0 to 50 % | 15 to 60 % | 30 to 100 % |
+  | Laptop mode | Quiet | Balanced | Turbo |
+
+  Every value can be edited, inside safe ranges, and saved under a name as a profile.
+- **Fans** that follow a target temperature, always on top of the factory curve and never below it.
+- **GPU clock limit**, fixed or automatic, for a cooler and quieter laptop in games.
+- **GPU mode:** Optimus, Automatic or NVIDIA only. A change needs a restart.
+- **Lights** of the keyboard (four zones), the lid logo and the mode key.
+- **Refresh rates:** 60, 75, 100, 120, 144 and 165 Hz besides the 240 Hz of the factory.
+- **Battery charge limit** of 80 %.
+- **Monitoring:** charts, temperatures in the tray, an overlay for games, and an activity log that stays on the laptop.
+- **Five themes.**
+
+When Anemos is closed, or ends by accident, it leaves the laptop with safe values. See [docs/DESIGN.md](docs/DESIGN.md).
+
+## Requirements
+
+- The laptop above. On another model Anemos only shows its readings and writes nothing. It does not check the processor
+  yet, so do not use it on a PHN16S-71 with another one.
+- Windows 11. The .NET Framework 4.8 that Anemos needs is part of it.
+- [Intel Extreme Tuning Utility](https://www.intel.com/content/www/us/en/download/17881/intel-extreme-tuning-utility-intel-xtu.html)
+  (Intel XTU), for the CPU limits. Tested with version 10.0.1.248. Its window can stay closed.
+- The NVIDIA driver, for the GPU clock limit.
+
+Close PredatorSense while you use Anemos. If both are open, both answer to the mode key and change the fans.
+
+## Install
+
+There is no release yet. Build it first (see below), then open PowerShell **as administrator** in the folder of the
+executable and run:
+
+```powershell
+.\anemos-v0.11.1.exe --install
+```
+
+It copies itself to `C:\Program Files\Anemos` and starts with Windows. The About tab and Task Manager can turn that off.
+To remove it, use "Installed apps" in the Windows settings: the fans and the CPU limits go back to the factory values.
+
+To look at it without changing anything, use `--read-only` instead of `--install`.
+
+## Build
+
+Everything goes to `%LOCALAPPDATA%\Anemos`, outside the repository. Intel XTU must be installed, because the compiler
+reads its libraries. They are never copied.
+
+1. `.\tools\get-sdk.ps1` downloads a portable .NET SDK and checks it.
+2. Save `PresentMon-2.6.1-x64.exe` from [Intel's release](https://github.com/GameTechDev/PresentMon/releases/tag/v2.6.1)
+   in `%LOCALAPPDATA%\Anemos\tools`. The build checks it.
+3. `.\tools\build.ps1` builds one executable and runs the tests. They need no special hardware and write nothing to it.
+
+## Documentation
+
+- [docs/SAFETY.md](docs/SAFETY.md): what Anemos may write to the hardware. Read it before changing the code.
+- [docs/DESIGN.md](docs/DESIGN.md): how it works and why.
+- [docs/HARDWARE.md](docs/HARDWARE.md): the interfaces of the laptop, with the values that were checked.
+
+## Privacy
+
+Anemos sends nothing to the Internet. The activity log saves temperatures, power and the file name of the program in front,
+never window titles, pages or keys. It stays in `C:\ProgramData\Anemos` for 30 days and can be turned off.
+
+## Third parties
+
+The executable includes [PresentMon](https://github.com/GameTechDev/PresentMon) 2.6.1 by Intel, unchanged, under the MIT
+License ([text](src/Anemos/Setup/PresentMon-LICENSE.txt)). It only counts the frames of games.
+
+Predator and PredatorSense are trademarks of Acer. Intel and Intel Core are trademarks of Intel. NVIDIA, GeForce and Optimus
+are trademarks of NVIDIA.

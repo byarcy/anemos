@@ -1,0 +1,341 @@
+using System;
+using System.IO;
+using System.Linq;
+using System.Reflection;
+using System.Threading;
+using System.Windows;
+using System.Windows.Interop;
+using System.Windows.Media;
+using Anemos.Config;
+using Anemos.Control;
+using Anemos.Hardware;
+using Anemos.Setup;
+using Anemos.UI;
+using Microsoft.Win32;
+
+namespace Anemos
+{
+    /// <summary>
+    /// Start-up options:
+    ///   (none)            starts the app, or shows the window if it is already running
+    ///   --logon           starts hidden and applies the first mode some seconds later, see ModeManager.WaitAfterSignIn (used at the start of Windows)
+    ///   --guard           sets the safe values if Anemos ended and could not do it, see Guard
+    ///   --mode <name>     asks the running copy to switch to Daily, Games or Maximum
+    ///   --read-only       shows the sensors and blocks every hardware write
+    ///   --probe           writes a read-only report to the data folder
+    ///   --hardware-test   checks the fans, the CPU limits, the battery limit or the lights step by step, see HardwareTest
+    ///   --install, --uninstall
+    /// </summary>
+    internal static class Program
+    {
+        private const string SupportedModel = "PHN16S-71";
+        private const string ShowEventName = "Anemos.Show", QuitEventName = "Anemos.Quit", ClosingEventName = "Anemos.Closing", MutexName = "Anemos.Running";
+
+        public static string Version
+        {
+            get
+            {
+                var version = Assembly.GetExecutingAssembly().GetName().Version;
+                return version.ToString(version.Build > 0 ? 3 : 2);
+            }
+        }
+
+        [STAThread]
+        private static int Main(string[] args)
+        {
+            string option = args.FirstOrDefault() ?? "";
+            if (option == XtuWorker.Switch) return XtuWorker.Run(args.Skip(1).ToArray());
+            if (option == ScreenWorker.Switch) return ScreenWorker.Run(args.Skip(1).ToArray());
+            if (option == ScreenWorker.QuestionSwitch) return ScreenWorker.Ask(args.Skip(1).ToArray());
+
+            if (option == Guard.Switch) return Guard.Run(MutexName, ClosingEventName);
+
+            Log.PrepareFolder();
+            switch (option)
+            {
+                case "--probe": return Probe.Run();
+                case "--hardware-test": return HardwareTest.Run(args.ElementAtOrDefault(1));
+                case "--install": return Installer.Install();
+                case "--uninstall": return Installer.Uninstall();
+                case "--mode": return AskForMode(args.ElementAtOrDefault(1));
+                default: return RunApp(args.Contains("--logon"), args.Contains("--read-only"));
+            }
+        }
+
+        private static string ModeEventName(ModeId mode) => "Anemos.Mode." + mode;
+
+        private static int AskForMode(string name)
+        {
+            foreach (ModeId mode in Settings.AllModes)
+            {
+                if (!string.Equals(name, mode.ToString(), StringComparison.OrdinalIgnoreCase)) continue;
+                if (!EventWaitHandle.TryOpenExisting(ModeEventName(mode), out EventWaitHandle request)) return 2;      // not running
+                using (request) request.Set();
+                return 0;
+            }
+            return 1;
+        }
+
+        /// <summary>Asks a running copy to end and waits for it. Returns false if it is still there.</summary>
+        public static bool StopRunningCopy()
+        {
+            if (EventWaitHandle.TryOpenExisting(QuitEventName, out EventWaitHandle quit))
+                using (quit) quit.Set();
+            // The guard holds the same mutex while it works. Both need some seconds for the CPU limits.
+            for (int i = 0; i < 200; i++)
+            {
+                if (!Mutex.TryOpenExisting(MutexName, out Mutex running)) return true;
+                running.Dispose();
+                Thread.Sleep(500);
+            }
+            return false;
+        }
+
+        /// <summary>Why this session must not write to the hardware, or null when it can.</summary>
+        public static string BlockedReason()
+        {
+            string model = Probe.Model();
+            if (model.IndexOf(SupportedModel, StringComparison.OrdinalIgnoreCase) < 0)
+                return $"Read only: this laptop is '{model}' and Anemos only supports {SupportedModel}.";
+            return null;
+        }
+
+        private static int RunApp(bool logon, bool readOnly)
+        {
+            using (var closing = new EventWaitHandle(false, EventResetMode.ManualReset, ClosingEventName))
+            using (var mutex = new Mutex(true, MutexName, out bool first))
+            using (var show = new EventWaitHandle(false, EventResetMode.AutoReset, ShowEventName))
+            using (var quit = new EventWaitHandle(false, EventResetMode.AutoReset, QuitEventName))
+            {
+                if (!first)
+                {
+                    if (!closing.WaitOne(0)) { show.Set(); return 0; }
+                    // The last copy, or the guard, is still setting the safe values.
+                    if (!WaitFor(mutex)) { Log.Write("Anemos did not open, because the last copy did not end in time."); return 0; }
+                }
+                closing.Reset();
+
+                string reason = readOnly ? "Read only: hardware writes are blocked in this session." : BlockedReason();
+                string configuration = Settings.DefaultPath;
+                Log.Write($"Anemos v{Version} started{(reason == null ? "" : ". " + reason)}");
+                var settings = Settings.Load(configuration, Log.Write);
+
+                // How the last run ended. A read-only session controls nothing, so it leaves no mark.
+                var mark = reason == null ? new RunMark(RunMark.DefaultPath) : null;
+                var left = mark?.Read();
+                bool failed = left?.Unexpected == true, sessionEnds = false, safe;
+                if (failed) Log.Write("The last run of Anemos ended and nobody asked for it.");
+
+                string gpuClockMarker = Guard.GpuClockMarker;
+                void KeepGpuClockMarker(bool on)
+                {
+                    try { if (on) File.WriteAllText(gpuClockMarker, DateTime.Now.ToString("s")); else File.Delete(gpuClockMarker); }
+                    catch (Exception error) when (error is IOException || error is UnauthorizedAccessException) { Log.Write($"The GPU clock marker could not be kept: {error.Message}"); }
+                }
+
+                // The first one, so that it ends the last: the fans go back to Auto before it.
+                using (var frames = new FrameCounter(AppDomain.CurrentDomain.BaseDirectory, Log.Write))
+                using (var load = Meter.Load(Log.Write))
+                using (var power = Meter.CpuPower(Log.Write))
+                using (var manager = new ModeManager(() => new AcerWmi(reason != null), new XtuClient(reason != null, Log.Write), new LightChip(reason != null), load.Read,
+                    settings, s => s.Save(configuration), Log.Write, reason, OnBattery, null, new NvidiaSmi(reason != null), File.Exists(gpuClockMarker), KeepGpuClockMarker,
+                    () => power.Read() / 1000, null, Log.WriteLights))
+                {
+                    // Last resort: if anything fails outside the control loop, the fans still go back to Auto.
+                    AppDomain.CurrentDomain.UnhandledException += (sender, e) =>
+                    {
+                        Log.Write($"ERROR: {e.ExceptionObject}");
+                        manager.Dispose();
+                    };
+                    var screens = new ScreenManager(new ScreenClient(reason != null, Log.Write), OnBattery, manager.ScreenSettings, manager.KeepScreenSettings, Log.Write);
+                    using (var around = new SurroundingsReader(() => screens.View.State?.Chosen, Log.Write))
+                    using (var vitals = new VitalsReader(Log.Write))
+                    using (var history = new HistoryKeeper(vitals.Read, Log.Write))
+                    using (var activity = new ActivityLog(Log.ActivityFolder, () => reason == null && manager.ActivityLogged, () => AddVitals(around.Read(), history.Latest), game => frames.Measure(manager.FramesLogged ? game : null), Log.Write))
+                    {
+                        manager.Updated += activity.Add;
+                        manager.Updated += history.Add;
+                        history.Start();
+                        ThreadPool.QueueUserWorkItem(state =>
+                        {
+                            try { history.Load(Log.ActivityFolder, DateTime.Now); }
+                            catch (Exception error) { Log.Write($"Charts: {error.Message}"); }
+                        });
+                        try { Log.PrepareActivityFolder(); activity.Start(); }
+                        catch (Exception error) { Log.Write($"The activity log is not available: {error.Message}"); }
+                        manager.StartInDaily = failed;
+                        manager.AfterSignOut = left?.State == RunMark.State.SessionEnd && WindowsSession.SameBoot(left.Boot, WindowsSession.Boot);
+                        mark?.Write(RunMark.State.Running);
+                        if (mark != null) Installer.Watch(true);
+                        // With the values that Anemos brings there is nothing to ask.
+                        Action keepCopy = !failed || settings.ModesAreTested ? null : (Action)(() => KeepCopy(configuration));
+                        RunInterface(manager, screens, history, () => activity.LastRate?.Average, show, quit, !logon, logon ? ModeManager.WaitAfterSignIn : TimeSpan.Zero,
+                            signsOut => { sessionEnds = true; manager.SessionEnds = true; manager.SignsOut = signsOut; mark?.Write(RunMark.State.SessionEnd); }, keepCopy,
+                            settings.Damaged ? "The configuration could not be read. Anemos uses its tested values, and keeps a copy of the file." : null);
+                        if (!sessionEnds)
+                        {
+                            closing.Set();      // who opens Anemos now waits for the end of this copy
+                            mark?.Write(RunMark.State.Closing);
+                        }
+                    }
+                    manager.Dispose();
+                    safe = manager.LeftSafe;
+                }
+                // If something could not be set, the guard tries again.
+                if (mark != null && !sessionEnds && safe)
+                {
+                    mark.Delete();
+                    Installer.Watch(false);
+                }
+                Log.Write("Anemos ended.");
+                GC.KeepAlive(mutex);
+                return 0;
+            }
+        }
+
+        /// <summary>Waits until the other copy ends. Windows calls its mutex abandoned, because it ends without giving it back.</summary>
+        private static bool WaitFor(Mutex mutex)
+        {
+            try { return mutex.WaitOne(TimeSpan.FromSeconds(100)); }
+            catch (AbandonedMutexException) { return true; }
+        }
+
+        /// <summary>The values of the user, before the tested ones replace them.</summary>
+        private static void KeepCopy(string configuration)
+        {
+            string copy = configuration + ".before-tested";
+            try { File.Copy(configuration, copy, true); Log.Write($"The configuration of before is in {copy}."); }
+            catch (Exception error) when (error is IOException || error is UnauthorizedAccessException) { Log.Write($"The configuration could not be copied: {error.Message}"); }
+        }
+
+        /// <summary>The activity log saves what the charts already read.</summary>
+        private static Surroundings AddVitals(Surroundings around, HistoryPoint latest)
+        {
+            if (latest == null || DateTime.Now - latest.Time > TimeSpan.FromSeconds(3 * HistoryKeeper.Seconds)) return around;
+            around.Ssd = latest.Ssd;
+            around.GpuLoad = latest.GpuLoad;
+            around.MemoryGb = latest.MemoryGb;
+            return around;
+        }
+
+        private static bool OnBattery() =>
+            System.Windows.Forms.SystemInformation.PowerStatus.PowerLineStatus == System.Windows.Forms.PowerLineStatus.Offline;
+
+        internal static QuestionWindow AskAboutValues(Action<bool> answered)
+        {
+            var question = new QuestionWindow("Anemos did not end properly",
+                "The last time, Anemos or the laptop stopped without closing it. If the laptop was too slow or too hot, use the tested values of Anemos for Daily, Games and Maximum. " +
+                "The lights, the screen and the rest do not change.\n\nUntil you answer or choose a mode, the laptop has safe values: 35 / 50 W and 92 °C.",
+                "Keep my values", "Use the tested ones");
+            question.Answered += answered;
+            question.Show();
+            question.Activate();
+            return question;
+        }
+
+        private static void RunInterface(ModeManager manager, ScreenManager screens, HistoryKeeper history, Func<double?> readFrames, EventWaitHandle show, EventWaitHandle quit, bool open, TimeSpan delay, Action<bool> sessionEnds, Action keepCopy, string news)
+        {
+            // Draw with the processor, before any window exists. Installed copies also have the empty d3d9.dll of the
+            // NoDirect3D project, because this setting alone still loads the driver of the GPU that has the screen.
+            RenderOptions.ProcessRenderMode = RenderMode.SoftwareOnly;
+
+            var app = new Application { ShutdownMode = ShutdownMode.OnExplicitShutdown };
+            app.DispatcherUnhandledException += (sender, e) =>
+            {
+                Log.Write($"ERROR in the interface: {e.Exception}");
+                e.Handled = true;       // the window is not worth losing the fan control
+            };
+
+            Look.Use(manager.Theme);
+            Look.Changed += Installer.RefreshIcon;
+            var window = new MainWindow(manager, screens) { History = history, AtLogon = Installer.AtLogon };
+            var notice = new NoticeWindow();
+            var overlay = new OverlayWindow { ReadFrames = readFrames };
+            window.Overlay = overlay;
+            ModeId? mode = null;
+            QuestionWindow question = null;
+
+            void Open()
+            {
+                window.Show();
+                if (window.WindowState == WindowState.Minimized) window.WindowState = WindowState.Normal;
+                window.Activate();
+            }
+
+            using (var modeKey = new ModeKey(Log.Write))
+            using (var hotkey = new Hotkey())
+            using (var tray = new TrayIcon(manager.SwitchMode, Open, app.Shutdown, manager.MetersShown, manager.ShowMeters, screens, overlay))
+            {
+                modeKey.Pressed += manager.NextMode;
+                hotkey.Pressed += overlay.Next;
+                if (!hotkey.Use(manager.OverlayShortcut)) Log.Write($"Another program uses {manager.OverlayShortcut}, so the shortcut of the overlay does not work.");
+                window.UseShortcut = hotkey.Use;
+                window.MetersShown = manager.MetersShown;
+                window.ShowMeters = tray.ShowMeters;
+                tray.MetersChanged += shown => window.MetersShown = shown;
+                void OnDispatcher(Action action) => app.Dispatcher.BeginInvoke(action);
+
+                manager.Updated += snapshot => OnDispatcher(() =>
+                {
+                    mode = snapshot.Mode;
+                    tray.Update(snapshot);
+                    window.Update(snapshot);
+                    overlay.Update(snapshot);
+                    if (mode != null) question?.Close();        // a mode was chosen without answering
+                });
+                screens.Updated += view => OnDispatcher(() =>
+                {
+                    tray.Update(view);
+                    window.Update(view);
+                });
+                screens.Failed += message => OnDispatcher(() => notice.Display(message, Palette.Mode(mode)));
+                manager.Notice += message => OnDispatcher(() => notice.Display(message, Palette.Mode(mode)));
+
+                var waitShow = ThreadPool.RegisterWaitForSingleObject(show, (state, timedOut) => OnDispatcher(Open), null, -1, false);
+                var waitQuit = ThreadPool.RegisterWaitForSingleObject(quit, (state, timedOut) => OnDispatcher(app.Shutdown), null, -1, true);
+                var modeEvents = Settings.AllModes.ToDictionary(m => m, m => new EventWaitHandle(false, EventResetMode.AutoReset, ModeEventName(m)));
+                var modeWaits = modeEvents.Select(pair => ThreadPool.RegisterWaitForSingleObject(pair.Value, (state, timedOut) => manager.SwitchMode(pair.Key), null, -1, false)).ToList();
+                PowerModeChangedEventHandler power = (sender, e) => { if (e.Mode == PowerModes.Suspend) manager.Suspending(); if (e.Mode == PowerModes.Resume) manager.Resumed(); if (screens.PowerChanged()) manager.ChargerChanged(); };
+                SystemEvents.PowerModeChanged += power;
+                EventHandler display = (sender, e) => { screens.Refresh(); OnDispatcher(window.FitScreen); };
+                SystemEvents.DisplaySettingsChanged += display;
+                // Windows says this when it changes between light and dark.
+                UserPreferenceChangedEventHandler preferences = (sender, e) => { if (e.Category == UserPreferenceCategory.General) OnDispatcher(Look.Refresh); };
+                SystemEvents.UserPreferenceChanged += preferences;
+                // Windows may end the process right after this event, so the fans go back to Auto here.
+                // It may also cancel the restart later and leave the session open: the guard then sets the safe values.
+                app.SessionEnding += (sender, e) => { sessionEnds(e.ReasonSessionEnding == ReasonSessionEnding.Logoff); manager.Dispose(); };
+
+                app.Startup += (sender, e) =>
+                {
+                    if (keepCopy == null) manager.Start(delay);
+                    else
+                    {
+                        manager.StartWaiting();
+                        question = AskAboutValues(tested =>
+                        {
+                            if (tested) keepCopy();
+                            manager.Begin(tested);
+                        });
+                    }
+                    screens.Start();
+                    if (open) Open();
+                    if (news != null) notice.Display(news, Palette.Mode(ModeId.Daily));
+                    overlay.Choose(manager.OverlayView, manager.OverlayCorner);
+                    overlay.Save = manager.SetOverlay;      // after the choice that was read, which needs no saving
+                };
+                app.Run();
+
+                SystemEvents.PowerModeChanged -= power;
+                SystemEvents.DisplaySettingsChanged -= display;
+                SystemEvents.UserPreferenceChanged -= preferences;
+                Look.Changed -= Installer.RefreshIcon;
+                waitShow.Unregister(null);
+                waitQuit.Unregister(null);
+                modeWaits.ForEach(wait => wait.Unregister(null));
+                foreach (var request in modeEvents.Values) request.Dispose();
+                window.Quitting = true;
+            }
+        }
+    }
+}
