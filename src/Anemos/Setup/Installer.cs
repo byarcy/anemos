@@ -25,7 +25,7 @@ namespace Anemos.Setup
 
         private static readonly string Folder = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ProgramFiles), "Anemos");
         private static readonly string Executable = Path.Combine(Folder, "Anemos.exe");
-        private static readonly string IconFile = Path.Combine(Folder, "Anemos.ico");
+        private static readonly string OldIcon = Path.Combine(Folder, "Anemos.ico");        // until v0.12; now it is inside the executable
         private static readonly string NoDirect3D = Path.Combine(Folder, NoDirect3DName);
         private static readonly string Starter = Path.Combine(Folder, StarterName);
         private static readonly string PresentMon = Path.Combine(Folder, FrameCounter.FileName);
@@ -63,14 +63,13 @@ namespace Anemos.Setup
                 FrameCounter.EndLeftOver(Folder);       // its file could not be replaced
                 // Only the contents: the mark of a downloaded file would make Windows ask again when Anemos is removed.
                 if (!IsInstalledCopy) File.WriteAllBytes(Executable, File.ReadAllBytes(Assembly.GetExecutingAssembly().Location));
-                Look.Use(Config.Settings.Load(Config.Settings.DefaultPath, Log.Write).Theme);
-                File.WriteAllBytes(IconFile, Theme.AppIcon());
+                File.Delete(OldIcon);
                 File.WriteAllBytes(NoDirect3D, NoDirect3DLibrary());
                 File.WriteAllBytes(PresentMon, Resource(FrameCounter.FileName));
                 File.WriteAllBytes(PresentMonLicense, Resource(LicenseName));
 
                 var startup = new LogonStart();
-                WriteStarter();
+                File.WriteAllBytes(Starter, Resource(StarterName));
                 TaskScheduler.Register(LogonTask, TaskXml("--logon"));
                 TaskScheduler.Register(OpenTask, TaskXml(""));
                 TaskScheduler.Register(GuardTask, GuardXml());
@@ -82,7 +81,7 @@ namespace Anemos.Setup
                     key.SetValue("DisplayName", "Anemos");
                     key.SetValue("DisplayVersion", Program.Version);
                     key.SetValue("Publisher", "byarcy");
-                    key.SetValue("DisplayIcon", IconFile);
+                    key.SetValue("DisplayIcon", Executable);
                     key.SetValue("InstallLocation", Folder);
                     key.SetValue("UninstallString", $"\"{Executable}\" --uninstall");
                     key.SetValue("NoModify", 1);
@@ -96,33 +95,6 @@ namespace Anemos.Setup
             {
                 Log.Write($"ERROR during the installation: {error}");
                 return Fail("The installation failed: " + error.Message);
-            }
-        }
-
-        /// <summary>The icon of the Start menu takes the colors of the theme too. Only in an installed copy.</summary>
-        public static void RefreshIcon()
-        {
-            try
-            {
-                if (!IsInstalledCopy) return;
-                byte[] wanted = Theme.AppIcon();
-                if (File.Exists(IconFile) && System.Linq.Enumerable.SequenceEqual(File.ReadAllBytes(IconFile), wanted)) return;
-                File.WriteAllBytes(IconFile, wanted);
-                WriteStarter();
-                SHChangeNotify(AssociationsChanged, 0, IntPtr.Zero, IntPtr.Zero);
-            }
-            catch (Exception error) { Log.Write($"The icon of the Start menu could not be changed: {error.Message}"); }
-        }
-
-        /// <summary>The program in Windows' list of startup apps, with the icon of the theme.</summary>
-        private static void WriteStarter()
-        {
-            File.WriteAllBytes(Starter, Resource(StarterName));
-            try { ProgramIcon.Put(Starter, Theme.AppIcon()); }
-            catch (System.ComponentModel.Win32Exception error)
-            {
-                Log.Write($"The icon for the list of startup apps could not be written: {error.Message}");
-                File.WriteAllBytes(Starter, Resource(StarterName));      // it works without an icon
             }
         }
 
@@ -152,7 +124,7 @@ namespace Anemos.Setup
                 Log.Write("Uninstalled.");
                 // This program cannot delete its own file while it runs, so a hidden command does it afterwards.
                 Process.Start(new ProcessStartInfo(Path.Combine(Environment.SystemDirectory, "cmd.exe"),
-                    $"/c timeout /t 3 /nobreak >nul & del \"{Executable}\" \"{IconFile}\" \"{NoDirect3D}\" \"{Starter}\" \"{PresentMon}\" \"{PresentMonLicense}\" & rmdir \"{Folder}\"")
+                    $"/c timeout /t 3 /nobreak >nul & del \"{Executable}\" \"{NoDirect3D}\" \"{Starter}\" \"{PresentMon}\" \"{PresentMonLicense}\" & rmdir \"{Folder}\"")
                 {
                     UseShellExecute = false, CreateNoWindow = true, WorkingDirectory = Environment.SystemDirectory
                 });
@@ -229,7 +201,7 @@ namespace Anemos.Setup
             link.TargetPath = Path.Combine(Environment.SystemDirectory, "schtasks.exe");
             link.Arguments = $"/run /tn \"{OpenTask}\"";
             link.WindowStyle = 7;
-            link.IconLocation = IconFile + ",0";
+            link.IconLocation = Executable + ",0";
             link.Description = "Fan and power modes";
             link.Save();
         }

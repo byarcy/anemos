@@ -76,7 +76,6 @@ namespace Anemos.UI
         /// <summary>The theme changed.</summary>
         private void Redraw()
         {
-            SetIcon();
             cpu.Draw();
             gpu.Draw();
             foreach (var pair in items) pair.Value.Tag = Theme.Gdi(Palette.Mode(pair.Key));

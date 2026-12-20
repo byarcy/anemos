@@ -125,7 +125,7 @@ Feature report `0xA4`, 11 bytes:
 | 1 | `0x21` keyboard, `0x83` lid logo, `0x65` mode key |
 | 2 | Effect |
 | 3 | Brightness, 0 to 100 |
-| 4 | Speed, 0 to 9 |
+| 4 | Speed, 0 to 9. Anemos sends 5 at most to the lid logo |
 | 5 | Direction: 1, or 2 for the wave to the left |
 | 6-8 | R, G, B |
 | 9 | Zones: `0x01`, `0x02`, `0x04`, `0x08` from left to right, all `0x0F` |

@@ -44,6 +44,12 @@ namespace Anemos.Control
             Task.Run(new Action(Work));
         }
 
+        /// <summary>Messages are on their way. Newer ones may take their place.</summary>
+        public bool Busy
+        {
+            get { lock (gate) return sending; }
+        }
+
         /// <summary>Waits for the messages that are on their way. False when they did not end in that time.</summary>
         public bool WaitIdle(TimeSpan longest)
         {

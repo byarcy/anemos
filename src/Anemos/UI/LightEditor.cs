@@ -23,8 +23,9 @@ namespace Anemos.UI
 
         private readonly MainWindow window;
         private readonly ModeManager manager;
-        private readonly EditorRow brightness, speed;
-        private readonly Dictionary<LightEffect, RadioButton> effects = new Dictionary<LightEffect, RadioButton>();
+        private readonly EditorRow brightness, speed, logoSpeed;
+        private readonly Dictionary<LightEffect, RadioButton> effects, logoEffects;
+        private readonly Dictionary<int, RadioButton> rests = new Dictionary<int, RadioButton>();
         private readonly List<RadioButton> parts = new List<RadioButton>();        // whole keyboard, four zones, logo
         private Hsv picked;
         private int chosen;             // the part that the user chose, also while the effect hides it
@@ -37,19 +38,22 @@ namespace Anemos.UI
             this.window = window;
             this.manager = manager;
             brightness = new EditorRow { Label = "Brightness", Hint = "Brightness of all the lights.", Unit = "%", Maximum = LightSettings.MaxBrightness, Step = 5, Changed = row => Changed() };
-            speed = new EditorRow { Label = "Effect speed", Hint = "From 1, the slowest, to 9.", Unit = "", Minimum = LightSettings.MinSpeed, Maximum = LightSettings.MaxSpeed, Changed = row => Changed() };
+            speed = new EditorRow { Label = "Speed", Hint = "From 1, the slowest, to 9.", Unit = "", Minimum = LightSettings.MinSpeed, Maximum = LightSettings.MaxSpeed, Changed = row => Changed() };
+            logoSpeed = new EditorRow { Label = "Speed", Hint = "From 1, the slowest, to 5.", Unit = "", Minimum = LightSettings.MinSpeed, Maximum = LightSettings.MaxLogoSpeed, Changed = row => Changed() };
 
             // Only here: a new list makes new sliders, and the hand loses the one that it is moving.
             window.BrightnessRow.ItemsSource = new[] { brightness };
             window.SpeedRow.ItemsSource = new[] { speed };
+            window.LogoSpeedRow.ItemsSource = new[] { logoSpeed };
 
-            foreach (LightEffect effect in Enum.GetValues(typeof(LightEffect)))
+            effects = AddEffects(window.LightEffects, (LightEffect[])Enum.GetValues(typeof(LightEffect)), "");
+            logoEffects = AddEffects(window.LogoEffects, LightSettings.LogoEffects, "Lid logo: ");
+            foreach (int time in LightSettings.RestTimes)
             {
-                var option = new RadioButton { Style = (Style)window.FindResource("BoxChoice"), GroupName = "LightEffect", Content = effect.ToString(), FontSize = 13 };
-                Glyph.SetIcon(option, effect.ToString());
+                var option = new RadioButton { Style = (Style)window.FindResource("Option"), GroupName = "LightRest", Content = time == 0 ? "Never" : time < 60 ? $"{time} s" : $"{time / 60} min", Margin = new Thickness(0, 0, time == LightSettings.RestTimes.Last() ? 0 : 8, 0) };
                 option.Click += (sender, e) => Changed();
-                effects[effect] = option;
-                window.LightEffects.Children.Add(option);
+                rests[time] = option;
+                window.RestTimes.Children.Add(option);
             }
             foreach (string name in new[] { "Whole keyboard", "Keyboard zone 1", "Keyboard zone 2", "Keyboard zone 3", "Keyboard zone 4", "Lid logo" })
             {
@@ -81,6 +85,22 @@ namespace Anemos.UI
             window.ColorCode.LostKeyboardFocus += (sender, e) => ShowColor();
         }
 
+        private Dictionary<LightEffect, RadioButton> AddEffects(Panel panel, LightEffect[] choices, string part)
+        {
+            var options = new Dictionary<LightEffect, RadioButton>();
+            foreach (LightEffect effect in choices)
+            {
+                var option = new RadioButton { Style = (Style)window.FindResource("BoxChoice"), GroupName = panel.Name, Content = effect.ToString(), FontSize = 13 };
+                AutomationProperties.SetName(option, part + effect);
+                Glyph.SetIcon(option, effect.ToString());
+                if (effect != LightEffect.Static && effect != LightEffect.Off) option.ToolTip = "This effect uses its own colors.";
+                option.Click += (sender, e) => Changed();
+                options[effect] = option;
+                panel.Children.Add(option);
+            }
+            return options;
+        }
+
         public void Load() => Show(manager.GetLights());
 
         private void Show(LightSettings lights)
@@ -90,14 +110,15 @@ namespace Anemos.UI
             window.LightsAnemos.IsChecked = value.Enabled;
             window.LightsFactory.IsChecked = !value.Enabled;
             effects[value.Effect].IsChecked = true;
+            logoEffects[value.LogoEffect].IsChecked = true;
+            rests[value.KeyboardRest].IsChecked = true;
             window.ColorMode.IsChecked = value.ModeColor;
             window.ColorCustom.IsChecked = !value.ModeColor;
             brightness.Value = value.Brightness;
             speed.Value = value.Speed;
+            logoSpeed.Value = value.LogoSpeed;
             window.WaveRight.IsChecked = !value.RightToLeft;
             window.WaveLeft.IsChecked = value.RightToLeft;
-            window.LogoOn.IsChecked = value.Logo;
-            window.LogoOff.IsChecked = !value.Logo;
             window.KeyMode.IsChecked = value.ModeKey;
             window.KeyFactory.IsChecked = !value.ModeKey;
             loading = false;
@@ -110,11 +131,13 @@ namespace Anemos.UI
             if (loading) return;
             value.Enabled = window.LightsAnemos.IsChecked == true;
             value.Effect = effects.First(pair => pair.Value.IsChecked == true).Key;
+            value.LogoEffect = logoEffects.First(pair => pair.Value.IsChecked == true).Key;
+            value.KeyboardRest = rests.First(pair => pair.Value.IsChecked == true).Key;
             value.ModeColor = window.ColorMode.IsChecked == true;
             value.Brightness = brightness.Int;
             value.Speed = speed.Int;
+            value.LogoSpeed = logoSpeed.Int;
             value.RightToLeft = window.WaveLeft.IsChecked == true;
-            value.Logo = window.LogoOn.IsChecked == true;
             value.ModeKey = window.KeyMode.IsChecked == true;
             Arrange();
             Send();
@@ -181,7 +204,7 @@ namespace Anemos.UI
         {
             // The chip ignores the color that it gets with a moving effect (seen on this laptop).
             bool still = value.Effect == LightEffect.Static, moving = !still && value.Effect != LightEffect.Off;
-            bool stillLogo = value.Logo && !LightReport.LogoMoves(value.Effect);
+            bool stillLogo = value.LogoEffect == LightEffect.Static, movingLogo = !stillLogo && value.LogoEffect != LightEffect.Off;
             window.LightOptions.IsEnabled = value.Enabled;
             window.EffectNote.Visibility = Show(moving);
             window.ColorCard.Visibility = Show(still || stillLogo);
@@ -189,6 +212,8 @@ namespace Anemos.UI
             window.CustomColors.Visibility = Show(!value.ModeColor && (still || stillLogo));
             window.DirectionRow.Visibility = Show(value.Effect == LightEffect.Wave);
             window.SpeedRow.Visibility = Show(moving);
+            window.RestRow.Visibility = Show(value.Effect != LightEffect.Off);
+            window.LogoSpeedRow.Visibility = Show(movingLogo);
             window.DefaultColors.Visibility = window.CustomColors.Visibility;
             window.DefaultLights.IsEnabled = value.Enabled;
 

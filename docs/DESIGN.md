@@ -18,6 +18,7 @@ taking power from the CPU.
 | `src/Anemos/Display` | Refresh rates |
 | `src/Anemos/Setup` | Installer, guard, read-only probe, guided hardware test |
 | `src/Anemos/UI` | Window, tray icon, overlay, themes |
+| `src/AppIcon` | Runs only in the build. It draws the icon that goes inside the programs, the same one for every theme |
 | `src/Starter` | Small program in Windows' list of startup apps. It runs the scheduled task that opens Anemos, so there is no UAC prompt |
 | `src/NoDirect3D` | Empty `d3d9.dll`. It keeps the graphics driver out of Anemos, so that the NVIDIA GPU can sleep |
 | `tests/Anemos.Tests` | Tests with simulated hardware |
@@ -76,6 +77,16 @@ while the lights are sent.
 | 3.75 | The CPU limits, if XTU was not ready before |
 
 Every write of the CPU limits is read back. They are checked again 10 s after the change.
+
+## Lights
+
+- The keyboard and the lid logo have separate effects. A single light only has static, breathing and neon. The brightness is the same for both.
+- **Turn off when unused:** the keyboard goes dark after 30 s, 1, 5 or 15 minutes without a key or a movement of the mouse. Windows
+  counts that time, so no keys are read. A game controller does not count as use. While the keyboard is dark, Anemos looks five
+  times per second whether somebody is back. A change of mode or of the lights also lights it.
+- The lid logo and the mode key stay on.
+- The chip keeps its last message, so Anemos lights the keyboard before it closes. If it is killed while the keyboard is dark, the
+  light comes back when Anemos opens again.
 
 ## Installation
 

@@ -105,10 +105,10 @@ namespace Anemos.Control
         public ModeManager(Func<ILaptop> openLaptop, IPowerControl power, ILights lights, Func<double?> readLoad, Settings settings,
             Action<Settings> save, Action<string> log, string readOnlyReason, Func<bool> onBattery = null, Func<DateTime> bootTime = null,
             IGpuClock gpu = null, bool gpuClockLeftOver = false, Action<bool> keepGpuClockMarker = null,
-            Func<double?> readPower = null, FrozenSensor sensorWatch = null, Action<string> traceLights = null)
+            Func<double?> readPower = null, FrozenSensor sensorWatch = null, Action<string> traceLights = null, Func<TimeSpan> readUnused = null)
         {
             this.openLaptop = openLaptop;
-            this.lights = new LightControl(lights, GetLights, readOnlyReason != null, log, traceLights);
+            this.lights = new LightControl(lights, GetLights, readOnlyReason != null, log, traceLights, readUnused);
             this.lights.Failed += () => Notice?.Invoke("The lights could not be changed.");
             this.readPower = readPower;
             this.sensorWatch = sensorWatch;
@@ -452,6 +452,7 @@ namespace Anemos.Control
             finally
             {
                 var ending = Stopwatch.StartNew();
+                lights.Close();         // before the laptop's own mode is written, because the keyboard blinks then
                 bool safe = fans == null || !fans.Controlling || fans.RestoreAuto();
                 if (SignsOut) limits.SendSafe();        // XTU gets ready and writes while the GPU clock is reset
                 gpuClock.ResetNow();

@@ -9,8 +9,10 @@
     <Description>Starts Anemos with Windows</Description>
     <Copyright>byarcy 2026</Copyright>
     <DebugType>none</DebugType>
+    <ApplicationIcon>$(AnemosBuild)AppIcon\Anemos.ico</ApplicationIcon>
   </PropertyGroup>
   <ItemGroup>
+    <ProjectReference Include="..\AppIcon\AppIcon.csproj" ReferenceOutputAssembly="false" />
     <PackageReference Include="Microsoft.NETFramework.ReferenceAssemblies.net48" Version="1.0.3" PrivateAssets="all" />
   </ItemGroup>
 </Project>

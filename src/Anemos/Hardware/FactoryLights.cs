@@ -60,7 +60,7 @@ namespace Anemos.Hardware
                     ?? LightReport.KeyboardReport(LightEffect.Wave, 50, 5, false, 0)
             };
             var logo = Saved("AcerHIDCoverLogoLED Device", (effect, brightness, speed, left, color) =>
-                effect == LightEffect.Static || LightReport.LogoMoves(effect) ? LightReport.OneLight(LightReport.Logo, effect, brightness, 2 * speed - 1, color) : null);
+                Array.IndexOf(LightSettings.LogoEffects, effect) >= 0 ? LightReport.OneLight(LightReport.Logo, effect, brightness, Math.Min(speed, LightSettings.MaxLogoSpeed), color) : null);
             if (logo != null) reports.Add(logo);
             return reports;
         }

@@ -1,8 +1,4 @@
 using System;
-using System.Collections.Generic;
-using System.ComponentModel;
-using System.IO;
-using System.Runtime.InteropServices;
 using Microsoft.Win32;
 
 namespace Anemos.Setup
@@ -73,48 +69,5 @@ namespace Anemos.Setup
             using (var key = hive.OpenSubKey(entries, true)) key?.DeleteValue(Name, false);
             using (var key = hive.OpenSubKey(marks, true)) key?.DeleteValue(Name, false);
         }
-    }
-
-    /// <summary>Puts an icon inside a program that has none: Task Manager takes it from there.</summary>
-    internal static class ProgramIcon
-    {
-        private const int Icon = 3, IconGroup = 14;
-
-        public static void Put(string program, byte[] ico)
-        {
-            IntPtr update = BeginUpdateResource(program, false);
-            if (update == IntPtr.Zero) throw new Win32Exception();
-            bool done = false;
-            try
-            {
-                int count = BitConverter.ToUInt16(ico, 4);
-                var group = new List<byte>(new ArraySegment<byte>(ico, 0, 6));
-                for (int i = 0; i < count; i++)
-                {
-                    int entry = 6 + 16 * i;
-                    var picture = new byte[BitConverter.ToInt32(ico, entry + 8)];
-                    Buffer.BlockCopy(ico, BitConverter.ToInt32(ico, entry + 12), picture, 0, picture.Length);
-                    if (!UpdateResource(update, (IntPtr)Icon, (IntPtr)(i + 1), 0, picture, picture.Length)) throw new Win32Exception();
-                    // The same entry as in an .ico file, with the number of the picture in place of its position.
-                    group.AddRange(new ArraySegment<byte>(ico, entry, 12));
-                    group.AddRange(BitConverter.GetBytes((ushort)(i + 1)));
-                }
-                if (!UpdateResource(update, (IntPtr)IconGroup, (IntPtr)1, 0, group.ToArray(), group.Count)) throw new Win32Exception();
-                done = true;
-            }
-            finally
-            {
-                if (!EndUpdateResource(update, !done) && done) throw new Win32Exception();
-            }
-        }
-
-        [DllImport("kernel32.dll", CharSet = CharSet.Unicode, SetLastError = true)]
-        private static extern IntPtr BeginUpdateResource(string file, bool deleteExisting);
-
-        [DllImport("kernel32.dll", CharSet = CharSet.Unicode, SetLastError = true)]
-        private static extern bool UpdateResource(IntPtr update, IntPtr type, IntPtr name, ushort language, byte[] data, int size);
-
-        [DllImport("kernel32.dll", CharSet = CharSet.Unicode, SetLastError = true)]
-        private static extern bool EndUpdateResource(IntPtr update, bool discard);
     }
 }

@@ -27,23 +27,22 @@ namespace Anemos.Hardware
         /// <summary>Effects that a single light can do too.</summary>
         private static bool IsSimple(LightEffect effect) => effect == LightEffect.Static || effect == LightEffect.Breathing || effect == LightEffect.Neon;
 
-        /// <summary>The logo follows these effects. With the others it stays still.</summary>
-        public static bool LogoMoves(LightEffect effect) => IsSimple(effect) && effect != LightEffect.Static;
-
-        public static List<byte[]> Build(LightSettings lights, ModeId mode)
+        /// <param name="keyboardRests">Nobody uses the laptop: the keyboard is dark and the other lights stay.</param>
+        public static List<byte[]> Build(LightSettings lights, ModeId mode, bool keyboardRests = false)
         {
             lights = lights.Clean();
             int Color(int index) => lights.ModeColor ? LightSettings.ColorOf(mode) : lights.Colors[index];
             var reports = new List<byte[]>();
 
-            if (lights.Effect == LightEffect.Off) reports.Add(KeyboardReport(LightEffect.Static, 0, 0, false, 0));
+            if (lights.Effect == LightEffect.Off || keyboardRests) reports.Add(KeyboardReport(LightEffect.Static, 0, 0, false, 0));
             else if (lights.Effect != LightEffect.Static) reports.Add(KeyboardReport(lights.Effect, lights.Brightness, lights.Speed, lights.RightToLeft, Color(0)));
             else if (Enumerable.Range(0, LightSettings.Zones).All(zone => Color(zone) == Color(0))) reports.Add(KeyboardReport(LightEffect.Static, lights.Brightness, 0, false, Color(0)));
             else
                 for (int zone = 0; zone < LightSettings.Zones; zone++)
                     reports.Add(KeyboardReport(LightEffect.Static, lights.Brightness, 0, false, Color(zone), (byte)(1 << zone)));
 
-            reports.Add(OneLight(Logo, IsSimple(lights.Effect) ? lights.Effect : LightEffect.Static, lights.Logo ? lights.Brightness : 0, lights.Speed, Color(LightSettings.LogoColor)));
+            reports.Add(lights.LogoEffect == LightEffect.Off ? OneLight(Logo, LightEffect.Static, 0, 0, 0)
+                : OneLight(Logo, lights.LogoEffect, lights.Brightness, lights.LogoSpeed, Color(LightSettings.LogoColor)));
             if (lights.ModeKey) reports.Add(OneLight(ModeKey, LightEffect.Static, lights.Brightness, 0, LightSettings.ColorOf(mode)));
             return reports;
         }
@@ -53,7 +52,7 @@ namespace Anemos.Hardware
 
         /// <summary>The logo and the mode key have speeds 1 to 5.</summary>
         public static byte[] OneLight(byte target, LightEffect effect, int brightness, int speed, int color) =>
-            Report(target, effect, brightness, effect == LightEffect.Static ? 0 : (speed + 1) / 2, 1, color, OnlyZone);
+            Report(target, effect, brightness, effect == LightEffect.Static ? 0 : speed, 1, color, OnlyZone);
 
         private static byte[] Report(byte target, LightEffect effect, int brightness, int speed, byte direction, int color, byte zones) => new byte[]
         {
@@ -66,7 +65,7 @@ namespace Anemos.Hardware
             bool known = report != null && report.Length == Length && report[0] == Id && report[10] == 0
                 && report[3] <= LightSettings.MaxBrightness && report[4] <= LightSettings.MaxSpeed && report[5] <= 2
                 && (HasOneLight(report[1])
-                    ? report[9] == OnlyZone && Effects.Any(pair => pair.Value == report[2] && IsSimple(pair.Key))
+                    ? report[9] == OnlyZone && report[4] <= LightSettings.MaxLogoSpeed && Effects.Any(pair => pair.Value == report[2] && IsSimple(pair.Key))
                     : report[1] == Keyboard && report[9] >= 1 && report[9] <= AllZones && Effects.ContainsValue(report[2]));
             if (!known) throw new InvalidOperationException("Unknown lighting message: " + (report == null ? "none" : BitConverter.ToString(report)));
         }

@@ -44,7 +44,7 @@ namespace Anemos.Hardware
             IntPtr window = GetForegroundWindow();
             GetWindowThreadProcessId(window, out int process);
             string path = PathOf(process);
-            var now = new Surroundings { Program = path == null ? null : Path.GetFileName(path), Game = CanBeGame(path) && FillsTheScreen(window) ? process : (int?)null, IdleSeconds = Idle(), Load = load.Read(), CpuWatts = power.Read() / 1000, ScreenHz = screenHz() };
+            var now = new Surroundings { Program = path == null ? null : Path.GetFileName(path), Game = CanBeGame(path) && FillsTheScreen(window) ? process : (int?)null, IdleSeconds = (int)Unused.TotalSeconds, Load = load.Read(), CpuWatts = power.Read() / 1000, ScreenHz = screenHz() };
             if (CallNtPowerInformation(SystemBatteryState, IntPtr.Zero, 0, out BatteryState battery, Marshal.SizeOf(typeof(BatteryState))) != 0) return now;
             now.OnBattery = !battery.Plugged;
             if (battery.Present && battery.Capacity > 0) now.BatteryPercent = (int)Math.Round(100.0 * battery.Remaining / battery.Capacity);
@@ -88,10 +88,14 @@ namespace Anemos.Hardware
             finally { CloseHandle(handle); }
         }
 
-        private static int Idle()
+        /// <summary>How long nobody has used the keyboard, the mouse or the touchpad. A game controller does not count.</summary>
+        public static TimeSpan Unused
         {
-            var last = new LastInput { Size = Marshal.SizeOf(typeof(LastInput)) };
-            return GetLastInputInfo(ref last) ? (int)(unchecked((uint)Environment.TickCount - last.Time) / 1000) : 0;
+            get
+            {
+                var last = new LastInput { Size = Marshal.SizeOf(typeof(LastInput)) };
+                return GetLastInputInfo(ref last) ? TimeSpan.FromMilliseconds(unchecked((uint)Environment.TickCount - last.Time)) : TimeSpan.Zero;
+            }
         }
 
         private const int SystemBatteryState = 5, QueryLimitedInformation = 0x1000, WindowStyle = -16, TitleBar = 0x00C00000, NearestMonitor = 2;

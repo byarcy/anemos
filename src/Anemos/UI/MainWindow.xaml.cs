@@ -44,6 +44,9 @@ namespace Anemos.UI
             this.screens = screens;
             UseColors();
             InitializeComponent();
+            var icon = BitmapFrame.Create(new MemoryStream(AppIcon.ToFile()), BitmapCreateOptions.None, BitmapCacheOption.OnLoad);
+            Icon = icon;
+            Logo.Source = icon.Decoder.Frames.OrderByDescending(frame => frame.PixelWidth).First();
             tabs = new MonitorTabs(this);
             Paint();
             FitScreen();
@@ -140,9 +143,6 @@ namespace Anemos.UI
             GamesButton.Tag = EditGames.Tag = new SolidColorBrush(Look.Colors.Games);
             MaximumButton.Tag = EditMaximum.Tag = new SolidColorBrush(Look.Colors.Maximum);
             if (loaded != null) ModesPage.Resources["EditAccent"] = new SolidColorBrush(Palette.Mode(editing));
-            var icon = BitmapFrame.Create(new MemoryStream(Theme.AppIcon()), BitmapCreateOptions.None, BitmapCacheOption.OnLoad);
-            Icon = icon;
-            Logo.Source = icon.Decoder.Frames.OrderByDescending(frame => frame.PixelWidth).First();
             PaintTitleBar();
             tabs.Paint();
             foreach (var drawing in new ThemeDrawing[] { CpuFanGauge, GpuFanGauge, Shades, Hues }) drawing.InvalidateVisual();

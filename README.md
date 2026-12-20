@@ -26,7 +26,8 @@ PredatorSense.
 - **Fans** that follow a target temperature, always on top of the factory curve and never below it.
 - **GPU clock limit**, fixed or automatic, for a cooler and quieter laptop in games.
 - **GPU mode:** Optimus, Automatic or NVIDIA only. A change needs a restart.
-- **Lights** of the keyboard (four zones), the lid logo and the mode key.
+- **Lights** of the keyboard (four zones), the lid logo and the mode key. The lid logo has its own effect, and the keyboard can go
+  dark when nobody uses the laptop.
 - **Refresh rates:** 60, 75, 100, 120, 144 and 165 Hz besides the 240 Hz of the factory.
 - **Battery charge limit** of 80 %.
 - **Monitoring:** charts, temperatures in the tray, an overlay for games, and an activity log that stays on the laptop.
@@ -46,7 +47,7 @@ Close PredatorSense while you use Anemos. If both are open, both answer to the m
 
 ## Install
 
-There is no release yet, so build it first (see below). Then double-click `anemos-v0.12.exe` and choose "Install". Windows asks for
+There is no release yet, so build it first (see below). Then double-click `anemos-v0.13.exe` and choose "Install". Windows asks for
 administrator rights. A newer file updates the installed copy in the same way and keeps the settings.
 
 Anemos copies itself to `C:\Program Files\Anemos` and starts with Windows. The About tab and Task Manager can turn that off.

@@ -329,34 +329,38 @@ namespace Anemos.Tests
         [System.Runtime.InteropServices.DllImport("user32.dll", CharSet = System.Runtime.InteropServices.CharSet.Unicode)]
         private static extern int PrivateExtractIcons(string file, int index, int width, int height, IntPtr[] icons, int[] ids, int count, uint flags);
 
-        public static void TheStarterHasTheNameAndIconOfAnemos()
+        public static void TheProgramsHaveTheNameAndIconOfAnemos()
         {
             string file = Path.Combine(Path.GetTempPath(), $"AnemosStart-{Guid.NewGuid():N}.exe");
             try
             {
                 File.WriteAllBytes(file, Setup.Installer.Resource("AnemosStart.exe"));
-                Setup.ProgramIcon.Put(file, Theme.AppIcon());
-                var version = System.Diagnostics.FileVersionInfo.GetVersionInfo(file);
-                Check.Equal("Anemos", version.FileDescription, "the name in Task Manager");
-                Check.Equal("AnemosStart", System.Reflection.AssemblyName.GetAssemblyName(file).Name, "it is still a program");
-                var handles = new IntPtr[1];      // the size of the drawing: Windows changes it for the zoom of the screen if it is not asked for
-                Check.Equal(1, PrivateExtractIcons(file, 0, 48, 48, handles, null, 1, 0), "icons");
-                using (var icon = System.Drawing.Icon.FromHandle(handles[0]))
-                using (var found = icon.ToBitmap())
-                using (var wanted = Theme.DrawAppIcon(found.Width))
-                {
-                    int different = 0;
-                    for (int x = 0; x < found.Width; x++)
-                        for (int y = 0; y < found.Height; y++)
-                        {
-                            var a = found.GetPixel(x, y);
-                            var b = wanted.GetPixel(x, y);
-                            if (Math.Abs(a.A - b.A) > 8 || b.A > 200 && Math.Abs(a.R - b.R) + Math.Abs(a.G - b.G) + Math.Abs(a.B - b.B) > 24) different++;
-                        }
-                    Check.That(different < found.Width * found.Height / 50, $"{different} pixels of the icon are different");
-                }
+                HasTheNameAndIcon(file);
+                HasTheNameAndIcon(typeof(Program).Assembly.Location);
             }
             finally { File.Delete(file); }
+        }
+
+        private static void HasTheNameAndIcon(string file)
+        {
+            string name = Path.GetFileName(file);
+            Check.Equal("Anemos", System.Diagnostics.FileVersionInfo.GetVersionInfo(file).FileDescription, "the name in Task Manager of " + name);
+            var handles = new IntPtr[1];      // the size of the drawing: Windows changes it for the zoom of the screen if it is not asked for
+            Check.Equal(1, PrivateExtractIcons(file, 0, 48, 48, handles, null, 1, 0), "icons in " + name);
+            using (var icon = System.Drawing.Icon.FromHandle(handles[0]))
+            using (var found = icon.ToBitmap())
+            using (var wanted = AppIcon.Draw(found.Width))
+            {
+                int different = 0;
+                for (int x = 0; x < found.Width; x++)
+                    for (int y = 0; y < found.Height; y++)
+                    {
+                        var a = found.GetPixel(x, y);
+                        var b = wanted.GetPixel(x, y);
+                        if (Math.Abs(a.A - b.A) > 8 || b.A > 200 && Math.Abs(a.R - b.R) + Math.Abs(a.G - b.G) + Math.Abs(a.B - b.B) > 24) different++;
+                    }
+                Check.That(different < found.Width * found.Height / 50, $"{different} pixels of the icon in {name} are different");
+            }
         }
 
         public static void TheShortcutIsChangedWithTheKeyboard()
@@ -409,7 +413,7 @@ namespace Anemos.Tests
             var problems = new List<string>();
             foreach (bool logo in new[] { false, true })
             {
-                var settings = new Settings { Lights = new LightSettings { Enabled = true, Effect = LightEffect.Neon, Logo = logo } };
+                var settings = new Settings { Lights = new LightSettings { Enabled = true, Effect = LightEffect.Neon, LogoEffect = logo ? LightEffect.Static : LightEffect.Off } };
                 WithWindow((window, manager) =>
                 {
                     manager.Start(TimeSpan.Zero);
@@ -458,7 +462,7 @@ namespace Anemos.Tests
                 {
                     Look.Use(theme);
                     var chip = new FakeLights();
-                    var settings = new Settings { Lights = new LightSettings { Enabled = true, Brightness = 45, ModeColor = false, Logo = false } };
+                    var settings = new Settings { Lights = new LightSettings { Enabled = true, Brightness = 45, ModeColor = false, LogoEffect = LightEffect.Off } };
                     WithWindow((window, manager) =>
                     {
                         manager.Start(TimeSpan.Zero);
@@ -516,7 +520,7 @@ namespace Anemos.Tests
 
         public static void AMovingEffectKeepsTheChosenPart()
         {
-            var settings = new Settings { Lights = new LightSettings { Enabled = true, Effect = LightEffect.Static, ModeColor = false, Logo = true } };
+            var settings = new Settings { Lights = new LightSettings { Enabled = true, Effect = LightEffect.Static, ModeColor = false } };
             WithWindow((window, manager) =>
             {
                 manager.Start(TimeSpan.Zero);
@@ -537,8 +541,22 @@ namespace Anemos.Tests
                 Press(window, ((Panel)window.FindName("Swatches")).Children.OfType<Button>().First(), "red");
                 var colors = manager.GetLights().Colors;
                 Check.That(colors[2] == 0xFF0000 && colors[0] != 0xFF0000 && colors[LightSettings.LogoColor] != 0xFF0000, "only that zone is painted");
-                Press(window, (ButtonBase)window.FindName("LogoOff"), "logo off");
-                Check.Equal("Keyboard zone 3", Part(), "without the logo");
+                var logo = ((Panel)window.FindName("LogoEffects")).Children.OfType<RadioButton>().ToList();
+                Check.Equal("Static Breathing Neon Off", string.Join(" ", logo.Select(one => one.Content)), "effects of the logo");
+                foreach (var one in logo)
+                {
+                    Press(window, one, "logo " + one.Content);
+                    Check.Equal((string)one.Content, manager.GetLights().LogoEffect.ToString(), "logo saved");
+                    Check.Equal(LightEffect.Static, manager.GetLights().Effect, "the keyboard keeps its own effect");
+                    Check.Equal("Keyboard zone 3", Part(), "part with the logo in " + one.Content);
+                }
+                Effect(LightEffect.Wave);
+                Check.That(((UIElement)window.FindName("ColorCard")).Visibility == Visibility.Collapsed, "nothing takes a color");
+                var rest = ((Panel)window.FindName("RestTimes")).Children.OfType<RadioButton>().ToList();
+                Check.Equal("Never, 30 s, 1 min, 5 min, 15 min", string.Join(", ", rest.Select(one => one.Content)), "times");
+                Check.That(rest[0].IsChecked == true, "never at first");
+                Press(window, rest[2], "1 min");
+                Check.Equal(60, manager.GetLights().KeyboardRest, "time saved");
             }, settings);
         }
 

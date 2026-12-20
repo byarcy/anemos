@@ -879,9 +879,19 @@ namespace Anemos.Tests
     {
         private static string Text(byte[] report) => BitConverter.ToString(report).Replace('-', ' ');
 
+        private static void WaitFor(Func<bool> condition, string what, int seconds)
+        {
+            var clock = System.Diagnostics.Stopwatch.StartNew();
+            while (!condition())
+            {
+                Check.That(clock.Elapsed.TotalSeconds < seconds, $"{what}: not in {seconds} s");
+                Thread.Sleep(20);
+            }
+        }
+
         public static void MessagesMatchTheOnesThatAcerSends()
         {
-            var lights = new LightSettings { Effect = LightEffect.Static, Brightness = 100, ModeColor = false, Logo = true, ModeKey = false };
+            var lights = new LightSettings { Effect = LightEffect.Static, Brightness = 100, ModeColor = false, ModeKey = false };
             for (int i = 0; i < lights.Colors.Length; i++) lights.Colors[i] = 0xFF0000;
             var reports = LightReport.Build(lights, ModeId.Daily);
             Check.Equal(2, reports.Count, "one color needs one keyboard message, plus the logo");
@@ -892,7 +902,7 @@ namespace Anemos.Tests
             Check.Equal("A4 21 02 64 00 01 00 00 FF 02 00", Text(LightReport.Build(lights, ModeId.Daily)[1]), "blue second zone");
             Check.Equal("A4 21 07 64 05 02 FF 00 00 0F 00", Text(LightReport.KeyboardReport(LightEffect.Wave, 100, 5, true, 0xFF0000)), "wave to the left");
             Check.Equal("A4 21 04 19 05 01 00 AE C7 0F 00", Text(LightReport.KeyboardReport(LightEffect.Breathing, 25, 5, true, 0x00AEC7)), "breathing: only the wave can go to the left");
-            Check.Equal("A4 83 04 64 03 01 FF FF FF 01 00", Text(LightReport.OneLight(LightReport.Logo, LightEffect.Breathing, 100, 5, 0xFFFFFF)), "breathing logo");
+            Check.Equal("A4 83 04 64 03 01 FF FF FF 01 00", Text(LightReport.OneLight(LightReport.Logo, LightEffect.Breathing, 100, 3, 0xFFFFFF)), "breathing logo");
         }
 
         public static void AnySettingMakesOnlyKnownMessages()
@@ -905,11 +915,12 @@ namespace Anemos.Tests
                 var lights = new LightSettings
                 {
                     Effect = (LightEffect)random.Next(-2, 12), Brightness = Any(), Speed = Any(), RightToLeft = random.Next(2) == 0,
-                    ModeColor = random.Next(2) == 0, Logo = random.Next(2) == 0, ModeKey = random.Next(2) == 0
+                    ModeColor = random.Next(2) == 0, ModeKey = random.Next(2) == 0, LogoEffect = (LightEffect)random.Next(-2, 12), LogoSpeed = Any(), KeyboardRest = Any()
                 };
+                Check.That(LightSettings.RestTimes.Contains(lights.Clean().KeyboardRest), "time until the keyboard rests");
                 for (int c = 0; c < lights.Colors.Length; c++) lights.Colors[c] = Any();
                 var mode = Settings.AllModes[random.Next(3)];
-                foreach (var report in LightReport.Build(lights, mode)) LightReport.Check(report);
+                foreach (var report in LightReport.Build(lights, mode, random.Next(2) == 0)) LightReport.Check(report);
             }
         }
 
@@ -934,6 +945,95 @@ namespace Anemos.Tests
             Refused(9, 0x10);
             Refused(10, 1);
             Check.Throws(() => LightReport.Check(new byte[10]), "a short message");
+            byte[] Logo() => LightReport.OneLight(LightReport.Logo, LightEffect.Neon, 50, LightSettings.MaxLogoSpeed, 0);
+            LightReport.Check(Logo());
+            foreach (var (index, wrong) in new (int, byte)[] { (2, 0x01), (2, 0x03), (2, 0x06), (2, 0x07), (2, 0x09), (2, 0x0A), (2, 0x0B), (4, 6), (9, 0x0F) })
+            {
+                var report = Logo();
+                report[index] = wrong;
+                Check.Throws(() => LightReport.Check(report), $"logo, byte {index} = {wrong:X2}");
+            }
+        }
+
+        public static void TheLogoHasItsOwnEffect()
+        {
+            string Logo(LightSettings lights) => Text(LightReport.Build(lights, ModeId.Daily).Single(report => report[1] == LightReport.Logo));
+            var chosen = new LightSettings { Effect = LightEffect.Wave, Speed = 9, Brightness = 40, ModeColor = false, LogoEffect = LightEffect.Neon, LogoSpeed = 2 };
+            chosen.Colors[LightSettings.LogoColor] = 0x112233;
+            Check.Equal("A4 83 05 28 02 01 11 22 33 01 00", Logo(chosen), "neon with a wave on the keyboard");
+            chosen.LogoEffect = LightEffect.Static;
+            Check.Equal("A4 83 02 28 00 01 11 22 33 01 00", Logo(chosen), "static");
+            chosen.LogoEffect = LightEffect.Off;
+            Check.Equal("A4 83 02 00 00 01 00 00 00 01 00", Logo(chosen), "off");
+            chosen.LogoEffect = LightEffect.Breathing;
+            chosen.Effect = LightEffect.Off;
+            Check.Equal("A4 83 04 28 02 01 11 22 33 01 00", Logo(chosen), "breathing with the keyboard off");
+            chosen.LogoEffect = LightEffect.Meteor;
+            Check.Equal("A4 83 02 28 00 01 11 22 33 01 00", Logo(chosen), "an effect that a single light does not have");
+
+            // Files of v0.12 and before: the logo was on or off, and followed the breathing and the neon of the keyboard.
+            foreach (var (effect, logo, expected) in new[]
+            {
+                ("Neon", "true", LightEffect.Neon), ("Breathing", "true", LightEffect.Breathing), ("Wave", "true", LightEffect.Static), ("Off", "true", LightEffect.Static),
+                ("Static", "true", LightEffect.Static), ("Neon", "false", LightEffect.Off)
+            })
+            {
+                var old = Settings.FromJson($"{{\"lights\":{{\"enabled\":true,\"effect\":\"{effect}\",\"speed\":9,\"logo\":{logo}}}}}");
+                Check.Equal(expected, old.Lights.LogoEffect, $"{effect} with the logo {logo}");
+                Check.Equal(5, old.Lights.LogoSpeed, "speed of the logo");
+                Check.Equal(0, old.Lights.KeyboardRest, "the keyboard never rests");
+                Check.That(!old.ToJson().Contains("\"logo\""), "the old value leaves the file");
+                Check.Equal(expected, Settings.FromJson(old.ToJson()).Lights.LogoEffect, "after saving");
+            }
+        }
+
+        public static void TheKeyboardRestsWhileNobodyUsesIt()
+        {
+            var chip = new FakeLights();
+            var wanted = new LightSettings { Enabled = true, Effect = LightEffect.Neon, Brightness = 40, LogoEffect = LightEffect.Breathing, KeyboardRest = 1 };
+            var unused = System.Diagnostics.Stopwatch.StartNew();
+            void Use() { lock (unused) unused.Restart(); }
+            TimeSpan Unused() { lock (unused) return unused.Elapsed; }
+            var control = new Anemos.Control.LightControl(chip, () => wanted, false, text => { }, null, Unused);
+            Thread.Sleep(1500);
+            Check.Equal(0, chip.Count, "nothing before the first mode");
+
+            control.Follow(ModeId.Daily);
+            for (int i = 0; i < 38; i++) { Use(); Thread.Sleep(100); }
+            Check.Equal(1, chip.Count, "only the lights of the mode while the laptop is in use");
+            WaitFor(() => chip.Count == 2, "the keyboard rests", 3);
+            Check.Equal(1, chip.Last.Length, "only the keyboard");
+            Check.Equal("A4 21 02 00 00 01 00 00 00 0F 00", Text(chip.Last[0]), "dark");
+            Thread.Sleep(800);
+            Check.Equal(2, chip.Count, "nothing more while it rests");
+            Use();
+            WaitFor(() => chip.Count == 3, "the next use", 1);
+            Check.That(chip.Last.Length == 1 && chip.Last[0][1] == LightReport.Keyboard && chip.Last[0][2] == 0x05 && chip.Last[0][3] == 40, "the effect is back: " + Text(chip.Last[0]));
+
+            WaitFor(() => chip.Count == 4, "it rests again", 3);
+            control.Follow(ModeId.Games);       // a change of mode lights it, also when it does not come from the user
+            WaitFor(() => chip.Count == 5, "the lights of the new mode", 5);
+            Check.Equal(3, chip.Last.Length, "all the lights after a change of mode");
+            WaitFor(() => chip.Last[0][3] == 0, "dark after the change of mode", 3);
+
+            int before = chip.Count;
+            Use();
+            control.Follow(ModeId.Daily);       // Anemos closes before the lights of this mode go
+            control.Dispose();
+            Check.Equal(before + 1, chip.Count, "closing lights the keyboard");
+            Check.That(chip.Last[0][2] == 0x05 && chip.Last[0][3] == 40, "the effect stays after closing");
+
+            // Without the option, with the keyboard off, or with the lights of the laptop.
+            foreach (var other in new[] { new LightSettings { Enabled = true }, new LightSettings { Enabled = true, Effect = LightEffect.Off, KeyboardRest = 1 }, new LightSettings { KeyboardRest = 1 } })
+            {
+                var still = new FakeLights();
+                using (var plain = new Anemos.Control.LightControl(still, () => other, false, text => { }, null, () => TimeSpan.FromHours(1)))
+                {
+                    plain.Follow(ModeId.Daily);
+                    Thread.Sleep(4500);
+                }
+                Check.Equal(other.Enabled ? 1 : 0, still.Count, "messages without a keyboard that rests");
+            }
         }
 
         private static List<byte[]> FourZones(int brightness) =>
@@ -1021,12 +1121,12 @@ namespace Anemos.Tests
         {
             var settings = Settings.FromJson("{}");
             Check.That(!settings.Lights.Enabled, "an older file leaves the lights alone");
-            var lights = new LightSettings { Enabled = true, Effect = LightEffect.Meteor, Brightness = 35, Speed = 7, RightToLeft = true, ModeColor = false, Logo = false, ModeKey = false };
+            var lights = new LightSettings { Enabled = true, Effect = LightEffect.Meteor, Brightness = 35, Speed = 7, RightToLeft = true, ModeColor = false, LogoEffect = LightEffect.Breathing, LogoSpeed = 4, KeyboardRest = 300, ModeKey = false };
             lights.Colors[2] = 0x00ABCD;
             settings.Lights = lights;
             var read = Settings.FromJson(settings.ToJson()).Lights;
             Check.That(read.Enabled && read.Effect == LightEffect.Meteor && read.Brightness == 35 && read.Speed == 7 && read.RightToLeft
-                && !read.ModeColor && !read.Logo && !read.ModeKey && read.Colors.SequenceEqual(lights.Colors), "lights after saving");
+                && !read.ModeColor && read.LogoEffect == LightEffect.Breathing && read.LogoSpeed == 4 && read.KeyboardRest == 300 && !read.ModeKey && read.Colors.SequenceEqual(lights.Colors), "lights after saving");
 
             var broken = Settings.FromJson("{\"lights\":{\"enabled\":true,\"effect\":\"99\",\"brightness\":900,\"speed\":-4,\"colors\":[\"#12\",\"red\",null,\"#-12345\",\"#00FF00\",\"#FFFFFF\"]}}").Lights;
             var usual = new LightSettings();
@@ -1068,6 +1168,10 @@ namespace Anemos.Tests
                     Check.That(Math.Abs(window.ActualWidth - width) < 1 && Math.Abs(window.ActualHeight - height) < 1, $"size in {where}: {window.ActualWidth} x {window.ActualHeight}, not {width} x {height}");
                     var scroll = (System.Windows.Controls.ScrollViewer)pages.Template.FindName("PageScroll", pages);
                     Check.That(scroll.ScrollableHeight < 1 && scroll.ScrollableWidth < 1, $"{where} does not fit: {scroll.ScrollableHeight} too long, {scroll.ScrollableWidth} too wide");
+                    Check.That(scroll.ComputedVerticalScrollBarVisibility != System.Windows.Visibility.Visible, $"{where} shows a scroll bar: {scroll.ExtentHeight} in {scroll.ViewportHeight}");
+                    var row = (System.Windows.FrameworkElement)window.FindName("RestRow");
+                    var last = ((System.Windows.Controls.Panel)window.FindName("RestTimes")).Children.OfType<System.Windows.FrameworkElement>().Last();
+                    if (last.IsVisible) Check.That(last.TranslatePoint(new System.Windows.Point(last.DesiredSize.Width, 0), row).X <= row.ActualWidth, $"{where}: the last time is cut");
                 }
                 try
                 {
@@ -1080,17 +1184,31 @@ namespace Anemos.Tests
                             Screenshot.Wait(tab.Name == "AboutTab" ? 1.5 : 0.3);
                             Look_($"{tab.Header} with {theme}");
                         }
+                        // The longest page: every color, and the logo with its speed.
+                        pages.SelectedItem = window.FindName("HomeTab");
+                        manager.SetLights(new LightSettings { Enabled = true, ModeColor = false, LogoEffect = LightEffect.Breathing });
+                        pages.SelectedItem = window.FindName("LightsTab");
+                        Screenshot.Wait(0.4);
+                        Look_($"Lights with every color and {theme}");
+                        manager.SetLights(new LightSettings());
                     }
                 }
                 finally { Look.Use(ThemeChoice.Synthwave); }
                 foreach (LightEffect effect in Enum.GetValues(typeof(LightEffect)))
                 {
                     pages.SelectedItem = window.FindName("HomeTab");
-                    manager.SetLights(new LightSettings { Enabled = true, Effect = effect, ModeColor = false });
+                    manager.SetLights(new LightSettings { Enabled = true, Effect = effect, ModeColor = false, LogoEffect = LightEffect.Static });
                     Screenshot.Wait(0.5);
                     pages.SelectedItem = window.FindName("LightsTab");
                     Screenshot.Wait(0.3);
                     Look_($"Lights with {effect}");
+                    foreach (System.Windows.Controls.Primitives.ButtonBase logo in ((System.Windows.Controls.Panel)window.FindName("LogoEffects")).Children)
+                    {
+                        ((System.Windows.Controls.RadioButton)logo).IsChecked = true;
+                        logo.RaiseEvent(new System.Windows.RoutedEventArgs(System.Windows.Controls.Primitives.ButtonBase.ClickEvent));
+                        Screenshot.Wait(0.1);
+                        Look_($"Lights with {effect} and the logo in {logo.Content}");
+                    }
                 }
                 window.Quitting = true;
                 window.Close();
@@ -1311,16 +1429,16 @@ namespace Anemos.Tests
                 }
 
                 void Press(string name) => ((System.Windows.Controls.Primitives.ButtonBase)window.FindName(name)).RaiseEvent(new System.Windows.RoutedEventArgs(System.Windows.Controls.Primitives.ButtonBase.ClickEvent));
-                manager.SetLights(new LightSettings { Enabled = true, ModeColor = false, Brightness = 80, Logo = false });
+                manager.SetLights(new LightSettings { Enabled = true, ModeColor = false, Brightness = 80, LogoEffect = LightEffect.Off });
                 for (int i = 0; i < 5; i++) settings.Lights = WithColor(settings.Lights, i, 0xFFFFFF);
                 pages.SelectedItem = window.FindName("HomeTab");
                 pages.SelectedItem = window.FindName("LightsTab");
                 Press("DefaultColors");
                 var now = manager.GetLights();
-                Check.That(now.Colors.SequenceEqual(new LightSettings().Colors) && now.Brightness == 80 && !now.Logo && !now.ModeColor, "Default colors changes only the colors");
+                Check.That(now.Colors.SequenceEqual(new LightSettings().Colors) && now.Brightness == 80 && now.LogoEffect == LightEffect.Off && !now.ModeColor, "Default colors changes only the colors");
                 Press("DefaultLights");
                 now = manager.GetLights();
-                Check.That(now.Enabled && now.Brightness == 50 && now.Logo && now.ModeColor, "Restore defaults");
+                Check.That(now.Enabled && now.Brightness == 50 && now.LogoEffect == LightEffect.Static && now.ModeColor, "Restore defaults");
                 window.Quitting = true;
                 window.Close();
             }
@@ -1974,22 +2092,34 @@ namespace Anemos.Tests
 
         public static void ApplicationIconHasEverySize()
         {
-            var seen = new List<string>();
+            foreach (int size in new[] { 16, 24, 32, 48 })
+                using (var stream = new System.IO.MemoryStream(AppIcon.ToFile()))
+                using (var read = new System.Drawing.Icon(stream, size, size))
+                    Check.Equal(size, read.Width, "icon size");
+        }
+
+        public static void TheIconsAreTheSameInEveryTheme()
+        {
+            var seen = new HashSet<string>();
             try
             {
-                foreach (var theme in new[] { ThemeChoice.Light, ThemeChoice.Dark, ThemeChoice.Synthwave, ThemeChoice.Cyberpunk })
+                foreach (ThemeChoice theme in Enum.GetValues(typeof(ThemeChoice)))
                 {
                     Look.Use(theme);
-                    byte[] icon = Theme.AppIcon();
-                    seen.Add(Convert.ToBase64String(icon));
-                    foreach (int size in new[] { 16, 24, 32, 48 })
-                        using (var stream = new System.IO.MemoryStream(icon))
-                        using (var read = new System.Drawing.Icon(stream, size, size))
-                            Check.Equal(size, read.Width, $"icon size with {theme}");
+                    var pictures = new List<string> { Convert.ToBase64String(AppIcon.ToFile()) };
+                    foreach (ModeId? mode in new ModeId?[] { ModeId.Daily, ModeId.Games, ModeId.Maximum, null })
+                        using (var icon = Theme.TrayIcon(mode))
+                        using (var stream = new System.IO.MemoryStream())
+                        {
+                            icon.Save(stream);
+                            pictures.Add(Convert.ToBase64String(stream.ToArray()));
+                        }
+                    Check.Equal(5, pictures.Distinct().Count(), "each mode has its own icon in the tray");
+                    seen.Add(string.Join(" ", pictures));
                 }
             }
             finally { Look.Use(ThemeChoice.Synthwave); }
-            Check.Equal(4, seen.Distinct().Count(), "every theme has its own icon");
+            Check.Equal(1, seen.Count, "sets of icons");
         }
 
         // The contrast formula of WCAG 2.

@@ -1,0 +1,17 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <RootNamespace>Anemos.UI</RootNamespace>
+    <AssemblyName>AppIcon</AssemblyName>
+    <Description>Draws the icon of Anemos for the build</Description>
+    <Copyright>byarcy 2026</Copyright>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="..\Anemos\UI\AppIcon.cs" Link="AppIcon.cs" />
+    <PackageReference Include="Microsoft.NETFramework.ReferenceAssemblies.net48" Version="1.0.3" PrivateAssets="all" />
+    <Reference Include="System.Drawing" />
+  </ItemGroup>
+  <Target Name="WriteIcon" AfterTargets="Build">
+    <Exec Command="&quot;$(TargetPath)&quot; &quot;$(TargetDir)Anemos.ico&quot;" />
+  </Target>
+</Project>

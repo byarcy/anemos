@@ -288,13 +288,18 @@ namespace Anemos.Config
             [DataMember(Name = "rightToLeft", Order = 4)] public bool? RightToLeft { get; set; }
             [DataMember(Name = "modeColor", Order = 5)] public bool? ModeColor { get; set; }
             [DataMember(Name = "colors", Order = 6)] public string[] Colors { get; set; }
-            [DataMember(Name = "logo", Order = 7)] public bool? Logo { get; set; }
+            /// <summary>Until v0.12 the logo was on or off, and it followed the keyboard. Only read.</summary>
+            [DataMember(Name = "logo", Order = 7, EmitDefaultValue = false)] public bool? Logo { get; set; }
             [DataMember(Name = "modeKey", Order = 8)] public bool? ModeKey { get; set; }
+            [DataMember(Name = "logoEffect", Order = 9)] public string LogoEffect { get; set; }
+            [DataMember(Name = "logoSpeed", Order = 10)] public int? LogoSpeed { get; set; }
+            [DataMember(Name = "keyboardRest", Order = 11)] public int? KeyboardRest { get; set; }
 
             public static LightData From(LightSettings s) => new LightData
             {
                 Enabled = s.Enabled, Effect = s.Effect.ToString(), Brightness = s.Brightness, Speed = s.Speed, RightToLeft = s.RightToLeft,
-                ModeColor = s.ModeColor, Colors = Array.ConvertAll(s.Colors, color => "#" + color.ToString("X6")), Logo = s.Logo, ModeKey = s.ModeKey
+                ModeColor = s.ModeColor, Colors = Array.ConvertAll(s.Colors, color => "#" + color.ToString("X6")), ModeKey = s.ModeKey,
+                LogoEffect = s.LogoEffect.ToString(), LogoSpeed = s.LogoSpeed, KeyboardRest = s.KeyboardRest
             };
 
             public LightSettings ToSettings()
@@ -307,8 +312,11 @@ namespace Anemos.Config
                 s.RightToLeft = RightToLeft ?? s.RightToLeft;
                 s.ModeColor = ModeColor ?? s.ModeColor;
                 s.ReadColors(Colors);
-                s.Logo = Logo ?? s.Logo;
                 s.ModeKey = ModeKey ?? s.ModeKey;
+                if (LogoEffect != null && Enum.TryParse(LogoEffect, true, out LightEffect logo)) s.LogoEffect = logo;
+                else s.LogoEffect = Logo == false ? LightEffect.Off : s.Effect == LightEffect.Breathing || s.Effect == LightEffect.Neon ? s.Effect : LightEffect.Static;
+                s.LogoSpeed = LogoSpeed ?? (s.Speed + 1) / 2;
+                s.KeyboardRest = KeyboardRest ?? s.KeyboardRest;
                 return s;
             }
         }

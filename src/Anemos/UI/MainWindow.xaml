@@ -364,7 +364,7 @@
                         <Border x:Name="Box" CornerRadius="{DynamicResource RoundSmall}" BorderThickness="2" BorderBrush="Transparent" Padding="4,4,4,2" Background="Transparent">
                             <DockPanel>
                                 <ContentPresenter DockPanel.Dock="Bottom" HorizontalAlignment="Center" Margin="0,3,0,0" />
-                                <ui:LightPart Fill="{TemplateBinding Background}" Height="62" />
+                                <ui:LightPart Fill="{TemplateBinding Background}" Height="48" />
                             </DockPanel>
                         </Border>
                         <ControlTemplate.Triggers>
@@ -468,6 +468,17 @@
                 </Setter.Value>
             </Setter>
         </Style>
+        <!-- A short slider at the right of the title of a card. -->
+        <DataTemplate x:Key="TitleSlider">
+            <StackPanel Orientation="Horizontal" Background="Transparent" ToolTip="{Binding Hint}">
+                <TextBlock Text="{Binding Label}" VerticalAlignment="Center" Margin="0,0,10,0" />
+                <Slider Width="150" Margin="0,-6" VerticalAlignment="Center" AutomationProperties.Name="{Binding Label}"
+                        Minimum="{Binding Minimum}" Maximum="{Binding Maximum}" Ticks="{Binding Ticks}"
+                        TickFrequency="{Binding Step}" SmallChange="{Binding Step}" LargeChange="5"
+                        IsSnapToTickEnabled="True" Value="{Binding Value, Mode=TwoWay}" />
+                <TextBlock Width="18" Text="{Binding Text}" TextAlignment="Right" VerticalAlignment="Center" />
+            </StackPanel>
+        </DataTemplate>
         <DataTemplate x:Key="SliderRow">
             <Grid Margin="0,5" IsEnabled="{Binding Enabled}" Background="Transparent" ToolTip="{Binding Hint}" ToolTipService.ShowOnDisabled="True">
                 <Grid.Style>
@@ -712,10 +723,12 @@
                             </StackPanel.Style>
                             <Border Style="{StaticResource CardBox}">
                                 <StackPanel>
-                                    <ContentControl Style="{StaticResource CardTitle}" Content="Keyboard effect" ui:Glyph.Icon="&#xE765;" Margin="0,0,0,8" />
+                                    <Grid Margin="0,0,0,8">
+                                        <ContentControl Style="{StaticResource CardTitle}" Content="Keyboard effect" ui:Glyph.Icon="&#xE765;" />
+                                        <ItemsControl x:Name="SpeedRow" HorizontalAlignment="Right" Focusable="False" ItemTemplate="{StaticResource TitleSlider}" />
+                                    </Grid>
                                     <UniformGrid x:Name="LightEffects" Columns="4" Margin="-3,0" />
                                     <TextBlock x:Name="EffectNote" Style="{StaticResource Small}" Text="This effect uses its own colors." Margin="0,4,0,2" />
-                                    <ItemsControl x:Name="SpeedRow" Focusable="False" ItemTemplate="{StaticResource SliderRow}" />
                                     <Grid x:Name="DirectionRow" Margin="0,5">
                                         <TextBlock Text="Wave direction" VerticalAlignment="Center" />
                                         <StackPanel Orientation="Horizontal" Margin="160,0,0,0">
@@ -723,6 +736,20 @@
                                             <RadioButton x:Name="WaveLeft" Style="{StaticResource Option}" GroupName="LightDirection" Content="To the left" Click="Lights_Click" />
                                         </StackPanel>
                                     </Grid>
+                                    <Grid x:Name="RestRow" Margin="0,5,0,2" Background="Transparent"
+                                          ToolTip="The keyboard goes dark when nobody uses the keyboard, the mouse or the touchpad for this time, and the next key or movement lights it again. A game controller does not count. The lid logo and the mode key stay on.">
+                                        <TextBlock Text="Turn off when unused" VerticalAlignment="Center" />
+                                        <StackPanel x:Name="RestTimes" Orientation="Horizontal" Margin="160,0,0,0" />
+                                    </Grid>
+                                </StackPanel>
+                            </Border>
+                            <Border Style="{StaticResource CardBox}">
+                                <StackPanel>
+                                    <Grid Margin="0,0,0,8">
+                                        <ContentControl Style="{StaticResource CardTitle}" Content="Lid logo effect" ui:Glyph.Icon="&#xE7F8;" />
+                                        <ItemsControl x:Name="LogoSpeedRow" HorizontalAlignment="Right" Focusable="False" ItemTemplate="{StaticResource TitleSlider}" />
+                                    </Grid>
+                                    <UniformGrid x:Name="LogoEffects" Columns="4" Margin="-3,0" />
                                 </StackPanel>
                             </Border>
                             <Border x:Name="ColorCard" Style="{StaticResource CardBox}">
@@ -735,7 +762,7 @@
                                             <RadioButton x:Name="ColorCustom" Style="{StaticResource Option}" GroupName="LightColor" Content="Custom" Click="Lights_Click" />
                                         </StackPanel>
                                     </Grid>
-                                    <StackPanel x:Name="CustomColors" Margin="0,10,0,0">
+                                    <StackPanel x:Name="CustomColors" Margin="0,5,0,0">
                                         <StackPanel Orientation="Horizontal" HorizontalAlignment="Center" Background="Transparent" ToolTip="Click on a part, then choose its color.">
                                             <Border x:Name="KeyboardBox" CornerRadius="{DynamicResource Round}" BorderThickness="2" BorderBrush="{DynamicResource Line}" Background="{DynamicResource Dusk}" Padding="3" Margin="0,0,10,0">
                                                 <UniformGrid x:Name="KeyboardParts" Columns="4" Width="368" />
@@ -744,7 +771,7 @@
                                                 <Grid x:Name="LogoPart" Width="88" />
                                             </Border>
                                         </StackPanel>
-                                        <Grid Margin="0,8">
+                                        <Grid Margin="0,3,0,5">
                                             <Grid x:Name="WholePart" HorizontalAlignment="Left" />
                                             <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
                                                 <TextBlock Text="Painting:" Foreground="{DynamicResource Muted}" Margin="0,0,5,0" />
@@ -752,7 +779,7 @@
                                             </StackPanel>
                                         </Grid>
                                         <DockPanel>
-                                            <ui:ColorField x:Name="Shades" Width="190" Height="98" AutomationProperties.Name="Shade of the color" />
+                                            <ui:ColorField x:Name="Shades" Width="190" Height="90" AutomationProperties.Name="Shade of the color" />
                                             <StackPanel Margin="16,0,0,0">
                                                 <ui:ColorField x:Name="Hues" Hues="True" Height="14" AutomationProperties.Name="Color" />
                                                 <StackPanel Orientation="Horizontal" Margin="0,9,0,7">
@@ -770,13 +797,6 @@
                             <Border Style="{StaticResource CardBox}">
                                 <StackPanel>
                                     <ItemsControl x:Name="BrightnessRow" Focusable="False" ItemTemplate="{StaticResource SliderRow}" />
-                                    <Grid Margin="0,4" Background="Transparent" ToolTip="The logo on the lid follows Breathing and Neon. With the other effects it stays still.">
-                                        <TextBlock Text="Lid logo" VerticalAlignment="Center" />
-                                        <StackPanel Orientation="Horizontal" Margin="160,0,0,0">
-                                            <RadioButton x:Name="LogoOn" Style="{StaticResource Option}" GroupName="LightLogo" Content="On" Margin="0,0,18,0" Click="Lights_Click" />
-                                            <RadioButton x:Name="LogoOff" Style="{StaticResource Option}" GroupName="LightLogo" Content="Off" Click="Lights_Click" />
-                                        </StackPanel>
-                                    </Grid>
                                     <Grid Margin="0,4">
                                         <TextBlock Text="Mode key" VerticalAlignment="Center" />
                                         <StackPanel Orientation="Horizontal" Margin="160,0,0,0">

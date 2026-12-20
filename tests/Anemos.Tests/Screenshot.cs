@@ -198,7 +198,7 @@ namespace Anemos.Tests
                 {
                     int x = 10, top = 10 + 300 * row;
                     foreach (int size in new[] { 256, 64, 48, 32, 24, 16 })
-                        using (var drawn = Theme.DrawAppIcon(size))
+                        using (var drawn = AppIcon.Draw(size))
                         {
                             g.DrawImage(drawn, x, top, size, size);
                             if (size == 32 || size == 16) g.DrawImage(drawn, size == 32 ? 280 : 420, top + 90, 128, 128);

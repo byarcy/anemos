@@ -137,7 +137,7 @@ namespace Anemos
                 using (var power = Meter.CpuPower(Log.Write))
                 using (var manager = new ModeManager(() => new AcerWmi(reason != null), new XtuClient(reason != null, Log.Write), new LightChip(reason != null), load.Read,
                     settings, s => s.Save(configuration), Log.Write, reason, OnBattery, null, new NvidiaSmi(reason != null), File.Exists(gpuClockMarker), KeepGpuClockMarker,
-                    () => power.Read() / 1000, null, Log.WriteLights))
+                    () => power.Read() / 1000, null, Log.WriteLights, () => SurroundingsReader.Unused))
                 {
                     // Last resort: if anything fails outside the control loop, the fans still go back to Auto.
                     AppDomain.CurrentDomain.UnhandledException += (sender, e) =>
@@ -245,7 +245,6 @@ namespace Anemos
             };
 
             Look.Use(manager.Theme);
-            Look.Changed += Installer.RefreshIcon;
             var window = new MainWindow(manager, screens) { History = history, AtLogon = Installer.AtLogon };
             var notice = new NoticeWindow();
             var overlay = new OverlayWindow { ReadFrames = readFrames };
@@ -327,7 +326,6 @@ namespace Anemos
                 SystemEvents.PowerModeChanged -= power;
                 SystemEvents.DisplaySettingsChanged -= display;
                 SystemEvents.UserPreferenceChanged -= preferences;
-                Look.Changed -= Installer.RefreshIcon;
                 waitShow.Unregister(null);
                 waitQuit.Unregister(null);
                 modeWaits.ForEach(wait => wait.Unregister(null));

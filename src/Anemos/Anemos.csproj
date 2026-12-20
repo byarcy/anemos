@@ -7,6 +7,9 @@
     <AssemblyName>anemos-v$(AppVersion)</AssemblyName>
     <StartupObject>Anemos.Program</StartupObject>
     <ApplicationManifest>app.manifest</ApplicationManifest>
+    <ApplicationIcon>$(AnemosBuild)AppIcon\Anemos.ico</ApplicationIcon>
+    <!-- The name in Task Manager. -->
+    <AssemblyTitle>Anemos</AssemblyTitle>
     <Product>Anemos</Product>
     <Description>Anemos: fan and power modes for the Predator PHN16S-71</Description>
     <Copyright>byarcy 2026</Copyright>
@@ -15,6 +18,8 @@
   <ItemGroup>
     <InternalsVisibleTo Include="Anemos.Tests" />
     <PackageReference Include="Microsoft.NETFramework.ReferenceAssemblies.net48" Version="1.0.3" PrivateAssets="all" />
+    <!-- Not a reference: it draws the icon. -->
+    <ProjectReference Include="..\AppIcon\AppIcon.csproj" ReferenceOutputAssembly="false" />
     <!-- Not a reference: the installer writes this library next to Anemos.exe. -->
     <ProjectReference Include="..\NoDirect3D\NoDirect3D.csproj" ReferenceOutputAssembly="false" />
     <EmbeddedResource Include="$(AnemosBuild)NoDirect3D\d3d9.dll" LogicalName="d3d9.dll" />
