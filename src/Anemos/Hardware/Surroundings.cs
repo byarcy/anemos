@@ -89,7 +89,7 @@ namespace Anemos.Hardware
         }
 
         /// <summary>How long nobody has used the keyboard, the mouse or the touchpad. A game controller does not count.</summary>
-        public static TimeSpan Unused
+        internal static TimeSpan Unused
         {
             get
             {

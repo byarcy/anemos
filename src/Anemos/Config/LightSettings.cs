@@ -14,8 +14,8 @@ namespace Anemos.Config
 
         /// <summary>The logo is a single light, so it has no other effects.</summary>
         public static readonly LightEffect[] LogoEffects = { LightEffect.Static, LightEffect.Breathing, LightEffect.Neon, LightEffect.Off };
-        /// <summary>Seconds without use until the keyboard goes dark. 0 is never.</summary>
-        public static readonly int[] RestTimes = { 0, 30, 60, 300, 900 };
+        /// <summary>Seconds without a key until the keyboard goes dark: the steps of the slider, from 3 seconds to 15 minutes.</summary>
+        public static readonly int[] RestTimes = { 3, 4, 5, 6, 7, 8, 9, 10, 12, 15, 20, 25, 30, 40, 50, 60, 90, 120, 180, 240, 300, 420, 600, 720, 900 };
 
         /// <summary>False until the user chooses it: Anemos then leaves the lights as they are.</summary>
         public bool Enabled { get; set; }
@@ -28,8 +28,10 @@ namespace Anemos.Config
         public int[] Colors { get; private set; } = { 0xFF0050, 0xFF00C0, 0x7000FF, 0x00C8FF, 0xFF0050 };
         public LightEffect LogoEffect { get; set; } = LightEffect.Static;
         public int LogoSpeed { get; set; } = 3;
+        /// <summary>The keyboard goes dark when nobody types.</summary>
+        public bool KeyboardRests { get; set; }
         /// <summary>One of <see cref="RestTimes"/>.</summary>
-        public int KeyboardRest { get; set; }
+        public int RestAfter { get; set; } = 30;
         /// <summary>Show the color of the current mode on the mode key instead of the laptop's own.</summary>
         public bool ModeKey { get; set; } = true;
 
@@ -46,7 +48,7 @@ namespace Anemos.Config
             copy.Speed = Ranges.Clamp(Speed, MinSpeed, MaxSpeed);
             if (!LogoEffects.Contains(LogoEffect)) copy.LogoEffect = usual.LogoEffect;
             copy.LogoSpeed = Ranges.Clamp(LogoSpeed, MinSpeed, MaxLogoSpeed);
-            copy.KeyboardRest = KeyboardRest <= 0 ? 0 : RestTimes.Skip(1).OrderBy(time => Math.Abs((long)time - KeyboardRest)).First();
+            copy.RestAfter = RestTimes.OrderBy(time => Math.Abs((long)time - RestAfter)).First();
             copy.Colors = usual.Colors.Select((color, i) => Colors != null && i < Colors.Length ? Colors[i] & 0xFFFFFF : color).ToArray();
             return copy;
         }

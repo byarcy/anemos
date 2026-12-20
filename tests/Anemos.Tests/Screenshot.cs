@@ -135,7 +135,7 @@ namespace Anemos.Tests
                 foreach (var effect in new[] { LightEffect.Static, LightEffect.Breathing, LightEffect.Wave })
                 {
                     Open("HomeTab");
-                    manager.SetLights(new LightSettings { Enabled = true, Effect = effect, ModeColor = effect == LightEffect.Wave });
+                    manager.SetLights(new LightSettings { Enabled = true, Effect = effect, ModeColor = effect == LightEffect.Wave, KeyboardRests = true, RestAfter = effect == LightEffect.Static ? 3 : 900 });
                     Wait(1);
                     Open("LightsTab");
                     Wait(1);

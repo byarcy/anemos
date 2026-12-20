@@ -27,7 +27,7 @@ PredatorSense.
 - **GPU clock limit**, fixed or automatic, for a cooler and quieter laptop in games.
 - **GPU mode:** Optimus, Automatic or NVIDIA only. A change needs a restart.
 - **Lights** of the keyboard (four zones), the lid logo and the mode key. The lid logo has its own effect, and the keyboard can go
-  dark when nobody uses the laptop.
+  dark when nobody types.
 - **Refresh rates:** 60, 75, 100, 120, 144 and 165 Hz besides the 240 Hz of the factory.
 - **Battery charge limit** of 80 %.
 - **Monitoring:** charts, temperatures in the tray, an overlay for games, and an activity log that stays on the laptop.
@@ -47,7 +47,7 @@ Close PredatorSense while you use Anemos. If both are open, both answer to the m
 
 ## Install
 
-There is no release yet, so build it first (see below). Then double-click `anemos-v0.13.exe` and choose "Install". Windows asks for
+There is no release yet, so build it first (see below). Then double-click `anemos-v0.13.1.exe` and choose "Install". Windows asks for
 administrator rights. A newer file updates the installed copy in the same way and keeps the settings.
 
 Anemos copies itself to `C:\Program Files\Anemos` and starts with Windows. The About tab and Task Manager can turn that off.
@@ -75,6 +75,9 @@ reads its libraries. They are never copied.
 
 Anemos sends nothing to the Internet. The activity log saves temperatures, power and the file name of the program in front,
 never window titles, pages or keys. It stays in `C:\ProgramData\Anemos` for 30 days and can be turned off.
+
+While the keyboard is set to turn off by itself, Windows tells Anemos that a key was pressed. Anemos never asks which one, and
+saves nothing about it.
 
 ## Third parties
 

@@ -915,9 +915,9 @@ namespace Anemos.Tests
                 var lights = new LightSettings
                 {
                     Effect = (LightEffect)random.Next(-2, 12), Brightness = Any(), Speed = Any(), RightToLeft = random.Next(2) == 0,
-                    ModeColor = random.Next(2) == 0, ModeKey = random.Next(2) == 0, LogoEffect = (LightEffect)random.Next(-2, 12), LogoSpeed = Any(), KeyboardRest = Any()
+                    ModeColor = random.Next(2) == 0, ModeKey = random.Next(2) == 0, LogoEffect = (LightEffect)random.Next(-2, 12), LogoSpeed = Any(), RestAfter = Any(), KeyboardRests = random.Next(2) == 0
                 };
-                Check.That(LightSettings.RestTimes.Contains(lights.Clean().KeyboardRest), "time until the keyboard rests");
+                Check.That(LightSettings.RestTimes.Contains(lights.Clean().RestAfter), "time until the keyboard rests");
                 for (int c = 0; c < lights.Colors.Length; c++) lights.Colors[c] = Any();
                 var mode = Settings.AllModes[random.Next(3)];
                 foreach (var report in LightReport.Build(lights, mode, random.Next(2) == 0)) LightReport.Check(report);
@@ -981,20 +981,80 @@ namespace Anemos.Tests
                 var old = Settings.FromJson($"{{\"lights\":{{\"enabled\":true,\"effect\":\"{effect}\",\"speed\":9,\"logo\":{logo}}}}}");
                 Check.Equal(expected, old.Lights.LogoEffect, $"{effect} with the logo {logo}");
                 Check.Equal(5, old.Lights.LogoSpeed, "speed of the logo");
-                Check.Equal(0, old.Lights.KeyboardRest, "the keyboard never rests");
+                Check.That(!old.Lights.KeyboardRests && old.Lights.RestAfter == 30, "the keyboard never rests");
                 Check.That(!old.ToJson().Contains("\"logo\""), "the old value leaves the file");
                 Check.Equal(expected, Settings.FromJson(old.ToJson()).Lights.LogoEffect, "after saving");
             }
+            // v0.13 had only the time, and 0 was never.
+            foreach (var (time, rests, after) in new[] { (0, false, 30), (30, true, 30), (900, true, 900) })
+            {
+                var read = Settings.FromJson($"{{\"lights\":{{\"enabled\":true,\"keyboardRest\":{time}}}}}").Lights;
+                Check.Equal($"{rests} {after}", $"{read.KeyboardRests} {read.RestAfter}", $"a file of v0.13 with {time}");
+            }
         }
 
-        public static void TheKeyboardRestsWhileNobodyUsesIt()
+        private sealed class FakeKeyboard : IKeyboardUse
+        {
+            private readonly System.Diagnostics.Stopwatch unused = System.Diagnostics.Stopwatch.StartNew();
+            public volatile bool Listens;
+            public TimeSpan Unused { get { lock (unused) return unused.Elapsed; } }
+            public void Listen(bool on) => Listens = on;
+            public void Press() { lock (unused) unused.Restart(); }
+        }
+
+        public static void OnlyKeysCountAsUse()
+        {
+            string problem = null;
+            using (var keyboard = new KeyboardUse(text => problem = text))
+            {
+                Check.That(KeyboardUse.OnTheDesktop(), "this test needs an unlocked screen");
+                Check.Equal(TimeSpan.Zero, keyboard.Unused, "it does not listen yet");
+                keyboard.Listen(true);
+                Screenshot.Wait(0.1);
+                Check.Equal(null, problem, "Windows accepts it");
+                var before = keyboard.Unused;
+                Check.That(before > TimeSpan.Zero, "it listens");
+                // Somebody may type during the test, so there are several tries. If the mouse counted, all of them would fail.
+                int tries = 0;
+                for (bool silent = false; !silent;)
+                {
+                    Check.That(++tries <= 60, "the mouse counts as use");
+                    var clock = System.Diagnostics.Stopwatch.StartNew();
+                    Screenshot.Wait(0.1);       // the clock of Windows goes in steps of 16 ms
+                    MoveMouse();        // one step and back, sent as a real movement
+                    Screenshot.Wait(0.2);
+                    var moved = clock.Elapsed;
+                    silent = keyboard.Unused >= moved;
+                    Check.That(SurroundingsReader.Unused < moved, "Windows did not see the mouse");
+                }
+                if (tries > 1) Console.WriteLine($"        {tries} tries, because somebody types");
+                SendMessage(keyboard.Handle, KeyboardUse.InputMessage, IntPtr.Zero, IntPtr.Zero);       // what Windows sends for a key
+                Check.That(keyboard.Unused < TimeSpan.FromMilliseconds(100), "a key does not count as use");
+                keyboard.Listen(false);
+                Screenshot.Wait(0.1);
+                Check.Equal(TimeSpan.Zero, keyboard.Unused, "it does not listen any more");
+            }
+        }
+
+        [System.Runtime.InteropServices.DllImport("user32.dll", EntryPoint = "SendMessageW")]
+        private static extern IntPtr SendMessage(IntPtr window, int message, IntPtr first, IntPtr second);
+
+        [System.Runtime.InteropServices.DllImport("user32.dll", EntryPoint = "mouse_event")]
+        private static extern void MouseEvent(uint flags, int x, int y, uint data, IntPtr extra);
+
+        private static void MoveMouse()
+        {
+            MouseEvent(1, 1, 0, 0, IntPtr.Zero);
+            MouseEvent(1, -1, 0, 0, IntPtr.Zero);
+        }
+
+        public static void TheKeyboardRestsWhileNobodyTypes()
         {
             var chip = new FakeLights();
-            var wanted = new LightSettings { Enabled = true, Effect = LightEffect.Neon, Brightness = 40, LogoEffect = LightEffect.Breathing, KeyboardRest = 1 };
-            var unused = System.Diagnostics.Stopwatch.StartNew();
-            void Use() { lock (unused) unused.Restart(); }
-            TimeSpan Unused() { lock (unused) return unused.Elapsed; }
-            var control = new Anemos.Control.LightControl(chip, () => wanted, false, text => { }, null, Unused);
+            var wanted = new LightSettings { Enabled = true, Effect = LightEffect.Neon, Brightness = 40, LogoEffect = LightEffect.Breathing, KeyboardRests = true, RestAfter = 1 };
+            var keyboard = new FakeKeyboard();
+            void Use() => keyboard.Press();
+            var control = new Anemos.Control.LightControl(chip, () => wanted, false, text => { }, null, keyboard);
             Thread.Sleep(1500);
             Check.Equal(0, chip.Count, "nothing before the first mode");
 
@@ -1009,6 +1069,22 @@ namespace Anemos.Tests
             Use();
             WaitFor(() => chip.Count == 3, "the next use", 1);
             Check.That(chip.Last.Length == 1 && chip.Last[0][1] == LightReport.Keyboard && chip.Last[0][2] == 0x05 && chip.Last[0][3] == 40, "the effect is back: " + Text(chip.Last[0]));
+            Check.That(keyboard.Listens, "it listens to the keys");
+
+            // Moving the slider of the time: nothing is sent, because no light changes.
+            for (int time = 3; time <= 6; time++)
+            {
+                var previous = wanted;
+                wanted = wanted.Clean();
+                wanted.RestAfter = time;
+                control.Choose(previous, wanted);
+            }
+            Thread.Sleep(1500);
+            Check.Equal(3, chip.Count, "messages while the slider moves");
+            var long_ = wanted;
+            wanted = wanted.Clean();
+            wanted.RestAfter = 1;
+            control.Choose(long_, wanted);
 
             WaitFor(() => chip.Count == 4, "it rests again", 3);
             control.Follow(ModeId.Games);       // a change of mode lights it, also when it does not come from the user
@@ -1024,14 +1100,20 @@ namespace Anemos.Tests
             Check.That(chip.Last[0][2] == 0x05 && chip.Last[0][3] == 40, "the effect stays after closing");
 
             // Without the option, with the keyboard off, or with the lights of the laptop.
-            foreach (var other in new[] { new LightSettings { Enabled = true }, new LightSettings { Enabled = true, Effect = LightEffect.Off, KeyboardRest = 1 }, new LightSettings { KeyboardRest = 1 } })
+            foreach (var other in new[]
+            {
+                new LightSettings { Enabled = true, RestAfter = 1 }, new LightSettings { Enabled = true, Effect = LightEffect.Off, KeyboardRests = true, RestAfter = 1 },
+                new LightSettings { KeyboardRests = true, RestAfter = 1 }
+            })
             {
                 var still = new FakeLights();
-                using (var plain = new Anemos.Control.LightControl(still, () => other, false, text => { }, null, () => TimeSpan.FromHours(1)))
+                var silent = new FakeKeyboard { Listens = true };
+                using (var plain = new Anemos.Control.LightControl(still, () => other, false, text => { }, null, silent))
                 {
                     plain.Follow(ModeId.Daily);
                     Thread.Sleep(4500);
                 }
+                Check.That(!silent.Listens, "it does not listen to the keys without need");
                 Check.Equal(other.Enabled ? 1 : 0, still.Count, "messages without a keyboard that rests");
             }
         }
@@ -1121,12 +1203,12 @@ namespace Anemos.Tests
         {
             var settings = Settings.FromJson("{}");
             Check.That(!settings.Lights.Enabled, "an older file leaves the lights alone");
-            var lights = new LightSettings { Enabled = true, Effect = LightEffect.Meteor, Brightness = 35, Speed = 7, RightToLeft = true, ModeColor = false, LogoEffect = LightEffect.Breathing, LogoSpeed = 4, KeyboardRest = 300, ModeKey = false };
+            var lights = new LightSettings { Enabled = true, Effect = LightEffect.Meteor, Brightness = 35, Speed = 7, RightToLeft = true, ModeColor = false, LogoEffect = LightEffect.Breathing, LogoSpeed = 4, KeyboardRests = true, RestAfter = 300, ModeKey = false };
             lights.Colors[2] = 0x00ABCD;
             settings.Lights = lights;
             var read = Settings.FromJson(settings.ToJson()).Lights;
             Check.That(read.Enabled && read.Effect == LightEffect.Meteor && read.Brightness == 35 && read.Speed == 7 && read.RightToLeft
-                && !read.ModeColor && read.LogoEffect == LightEffect.Breathing && read.LogoSpeed == 4 && read.KeyboardRest == 300 && !read.ModeKey && read.Colors.SequenceEqual(lights.Colors), "lights after saving");
+                && !read.ModeColor && read.LogoEffect == LightEffect.Breathing && read.LogoSpeed == 4 && read.KeyboardRests && read.RestAfter == 300 && !read.ModeKey && read.Colors.SequenceEqual(lights.Colors), "lights after saving");
 
             var broken = Settings.FromJson("{\"lights\":{\"enabled\":true,\"effect\":\"99\",\"brightness\":900,\"speed\":-4,\"colors\":[\"#12\",\"red\",null,\"#-12345\",\"#00FF00\",\"#FFFFFF\"]}}").Lights;
             var usual = new LightSettings();
@@ -1170,8 +1252,9 @@ namespace Anemos.Tests
                     Check.That(scroll.ScrollableHeight < 1 && scroll.ScrollableWidth < 1, $"{where} does not fit: {scroll.ScrollableHeight} too long, {scroll.ScrollableWidth} too wide");
                     Check.That(scroll.ComputedVerticalScrollBarVisibility != System.Windows.Visibility.Visible, $"{where} shows a scroll bar: {scroll.ExtentHeight} in {scroll.ViewportHeight}");
                     var row = (System.Windows.FrameworkElement)window.FindName("RestRow");
-                    var last = ((System.Windows.Controls.Panel)window.FindName("RestTimes")).Children.OfType<System.Windows.FrameworkElement>().Last();
-                    if (last.IsVisible) Check.That(last.TranslatePoint(new System.Windows.Point(last.DesiredSize.Width, 0), row).X <= row.ActualWidth, $"{where}: the last time is cut");
+                    var on = (System.Windows.FrameworkElement)window.FindName("RestOn");
+                    var time = (System.Windows.FrameworkElement)window.FindName("RestTimeRow");
+                    if (time.IsVisible) Check.That(on.TranslatePoint(new System.Windows.Point(on.ActualWidth, 0), row).X + 4 <= time.TranslatePoint(new System.Windows.Point(0, 0), row).X, $"{where}: the time covers the choice");
                 }
                 try
                 {
@@ -1186,7 +1269,7 @@ namespace Anemos.Tests
                         }
                         // The longest page: every color, and the logo with its speed.
                         pages.SelectedItem = window.FindName("HomeTab");
-                        manager.SetLights(new LightSettings { Enabled = true, ModeColor = false, LogoEffect = LightEffect.Breathing });
+                        manager.SetLights(new LightSettings { Enabled = true, ModeColor = false, LogoEffect = LightEffect.Breathing, KeyboardRests = true, RestAfter = 900 });
                         pages.SelectedItem = window.FindName("LightsTab");
                         Screenshot.Wait(0.4);
                         Look_($"Lights with every color and {theme}");

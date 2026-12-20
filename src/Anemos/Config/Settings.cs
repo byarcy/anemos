@@ -293,13 +293,15 @@ namespace Anemos.Config
             [DataMember(Name = "modeKey", Order = 8)] public bool? ModeKey { get; set; }
             [DataMember(Name = "logoEffect", Order = 9)] public string LogoEffect { get; set; }
             [DataMember(Name = "logoSpeed", Order = 10)] public int? LogoSpeed { get; set; }
+            /// <summary>Seconds. In v0.13 a 0 was never.</summary>
             [DataMember(Name = "keyboardRest", Order = 11)] public int? KeyboardRest { get; set; }
+            [DataMember(Name = "keyboardRests", Order = 12)] public bool? KeyboardRests { get; set; }
 
             public static LightData From(LightSettings s) => new LightData
             {
                 Enabled = s.Enabled, Effect = s.Effect.ToString(), Brightness = s.Brightness, Speed = s.Speed, RightToLeft = s.RightToLeft,
                 ModeColor = s.ModeColor, Colors = Array.ConvertAll(s.Colors, color => "#" + color.ToString("X6")), ModeKey = s.ModeKey,
-                LogoEffect = s.LogoEffect.ToString(), LogoSpeed = s.LogoSpeed, KeyboardRest = s.KeyboardRest
+                LogoEffect = s.LogoEffect.ToString(), LogoSpeed = s.LogoSpeed, KeyboardRest = s.RestAfter, KeyboardRests = s.KeyboardRests
             };
 
             public LightSettings ToSettings()
@@ -316,7 +318,8 @@ namespace Anemos.Config
                 if (LogoEffect != null && Enum.TryParse(LogoEffect, true, out LightEffect logo)) s.LogoEffect = logo;
                 else s.LogoEffect = Logo == false ? LightEffect.Off : s.Effect == LightEffect.Breathing || s.Effect == LightEffect.Neon ? s.Effect : LightEffect.Static;
                 s.LogoSpeed = LogoSpeed ?? (s.Speed + 1) / 2;
-                s.KeyboardRest = KeyboardRest ?? s.KeyboardRest;
+                if (KeyboardRest > 0) s.RestAfter = KeyboardRest.Value;
+                s.KeyboardRests = KeyboardRests ?? KeyboardRest > 0;
                 return s;
             }
         }

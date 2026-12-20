@@ -105,10 +105,10 @@ namespace Anemos.Control
         public ModeManager(Func<ILaptop> openLaptop, IPowerControl power, ILights lights, Func<double?> readLoad, Settings settings,
             Action<Settings> save, Action<string> log, string readOnlyReason, Func<bool> onBattery = null, Func<DateTime> bootTime = null,
             IGpuClock gpu = null, bool gpuClockLeftOver = false, Action<bool> keepGpuClockMarker = null,
-            Func<double?> readPower = null, FrozenSensor sensorWatch = null, Action<string> traceLights = null, Func<TimeSpan> readUnused = null)
+            Func<double?> readPower = null, FrozenSensor sensorWatch = null, Action<string> traceLights = null, IKeyboardUse keyboard = null)
         {
             this.openLaptop = openLaptop;
-            this.lights = new LightControl(lights, GetLights, readOnlyReason != null, log, traceLights, readUnused);
+            this.lights = new LightControl(lights, GetLights, readOnlyReason != null, log, traceLights, keyboard);
             this.lights.Failed += () => Notice?.Invoke("The lights could not be changed.");
             this.readPower = readPower;
             this.sensorWatch = sensorWatch;

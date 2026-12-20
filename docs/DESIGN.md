@@ -81,9 +81,11 @@ Every write of the CPU limits is read back. They are checked again 10 s after th
 ## Lights
 
 - The keyboard and the lid logo have separate effects. A single light only has static, breathing and neon. The brightness is the same for both.
-- **Turn off when unused:** the keyboard goes dark after 30 s, 1, 5 or 15 minutes without a key or a movement of the mouse. Windows
-  counts that time, so no keys are read. A game controller does not count as use. While the keyboard is dark, Anemos looks five
-  times per second whether somebody is back. A change of mode or of the lights also lights it.
+- **Turn off when unused:** the keyboard goes dark after 3 seconds to 15 minutes without a key. The mouse, the touchpad and game
+  controllers do not count. While this option is on, Windows sends Anemos a message for each key (raw input). Anemos only notes the
+  time: it never asks what is in the message, so it does not know which key it was. While the keyboard is dark, it looks five times
+  per second whether somebody types again. A change of mode or of the lights also lights it.
+- On the lock screen Windows gives the keys to nobody else. There any use counts, also the mouse.
 - The lid logo and the mode key stay on.
 - The chip keeps its last message, so Anemos lights the keyboard before it closes. If it is killed while the keyboard is dark, the
   light comes back when Anemos opens again.

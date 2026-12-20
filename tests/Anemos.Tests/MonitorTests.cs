@@ -552,11 +552,24 @@ namespace Anemos.Tests
                 }
                 Effect(LightEffect.Wave);
                 Check.That(((UIElement)window.FindName("ColorCard")).Visibility == Visibility.Collapsed, "nothing takes a color");
-                var rest = ((Panel)window.FindName("RestTimes")).Children.OfType<RadioButton>().ToList();
-                Check.Equal("Never, 30 s, 1 min, 5 min, 15 min", string.Join(", ", rest.Select(one => one.Content)), "times");
-                Check.That(rest[0].IsChecked == true, "never at first");
-                Press(window, rest[2], "1 min");
-                Check.Equal(60, manager.GetLights().KeyboardRest, "time saved");
+                var times = (ItemsControl)window.FindName("RestTimeRow");
+                Check.That(!times.IsVisible && !manager.GetLights().KeyboardRests, "the keyboard does not rest at first");
+                Press(window, (ButtonBase)window.FindName("RestOn"), "rest on");
+                Check.That(times.IsVisible && manager.GetLights().KeyboardRests, "the keyboard rests");
+                var slider = Inside<Slider>(times).Single();
+                string Text() => Inside<TextBlock>(times).Single().Text;
+                Check.Equal("30 s", Text(), "usual time");
+                slider.Value = slider.Minimum;
+                Screenshot.Wait(0.1);
+                Check.Equal("3 s", Text() + (manager.GetLights().RestAfter == 3 ? "" : ", not saved"), "shortest time");
+                slider.Value = slider.Maximum;
+                Screenshot.Wait(0.1);
+                Check.Equal("15 min", Text() + (manager.GetLights().RestAfter == 900 ? "" : ", not saved"), "longest time");
+                Check.That(Inside<Slider>(times).Single() == slider, "the slider was replaced while it moved");
+                Check.Equal("3 s, 4 s, 5 s, 6 s, 7 s, 8 s, 9 s, 10 s, 12 s, 15 s, 20 s, 25 s, 30 s, 40 s, 50 s, 1 min, 1.5 min, 2 min, 3 min, 4 min, 5 min, 7 min, 10 min, 12 min, 15 min",
+                    string.Join(", ", LightSettings.RestTimes.Select(LightEditor.TimeText)), "times");
+                Press(window, (ButtonBase)window.FindName("RestOff"), "rest off");
+                Check.That(!times.IsVisible && !manager.GetLights().KeyboardRests && manager.GetLights().RestAfter == 900, "the time stays for the next time");
             }, settings);
         }
 

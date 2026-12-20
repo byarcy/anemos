@@ -479,6 +479,15 @@
                 <TextBlock Width="18" Text="{Binding Text}" TextAlignment="Right" VerticalAlignment="Center" />
             </StackPanel>
         </DataTemplate>
+        <!-- The same with more room for the value and without the name. -->
+        <DataTemplate x:Key="TimeSlider">
+            <StackPanel Orientation="Horizontal" Background="Transparent">
+                <Slider Width="150" Margin="0,-6" VerticalAlignment="Center" AutomationProperties.Name="{Binding Label}" AutomationProperties.ItemStatus="{Binding Text}"
+                        Minimum="{Binding Minimum}" Maximum="{Binding Maximum}" TickFrequency="{Binding Step}" SmallChange="{Binding Step}" LargeChange="3"
+                        IsSnapToTickEnabled="True" Value="{Binding Value, Mode=TwoWay}" />
+                <TextBlock Width="54" Text="{Binding Text}" TextAlignment="Right" VerticalAlignment="Center" />
+            </StackPanel>
+        </DataTemplate>
         <DataTemplate x:Key="SliderRow">
             <Grid Margin="0,5" IsEnabled="{Binding Enabled}" Background="Transparent" ToolTip="{Binding Hint}" ToolTipService.ShowOnDisabled="True">
                 <Grid.Style>
@@ -737,9 +746,13 @@
                                         </StackPanel>
                                     </Grid>
                                     <Grid x:Name="RestRow" Margin="0,5,0,2" Background="Transparent"
-                                          ToolTip="The keyboard goes dark when nobody uses the keyboard, the mouse or the touchpad for this time, and the next key or movement lights it again. A game controller does not count. The lid logo and the mode key stay on.">
+                                          ToolTip="The keyboard goes dark when no key is pressed for this time, and the next key lights it again. The mouse, the touchpad and game controllers do not count. The lid logo and the mode key stay on.">
                                         <TextBlock Text="Turn off when unused" VerticalAlignment="Center" />
-                                        <StackPanel x:Name="RestTimes" Orientation="Horizontal" Margin="160,0,0,0" />
+                                        <StackPanel Orientation="Horizontal" Margin="160,0,0,0">
+                                            <RadioButton x:Name="RestOff" Style="{StaticResource Option}" GroupName="LightRest" Content="Off" Margin="0,0,14,0" Click="Lights_Click" />
+                                            <RadioButton x:Name="RestOn" Style="{StaticResource Option}" GroupName="LightRest" Content="On" Click="Lights_Click" />
+                                        </StackPanel>
+                                        <ItemsControl x:Name="RestTimeRow" HorizontalAlignment="Right" VerticalAlignment="Center" Focusable="False" ItemTemplate="{StaticResource TimeSlider}" />
                                     </Grid>
                                 </StackPanel>
                             </Border>

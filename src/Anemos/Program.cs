@@ -135,9 +135,10 @@ namespace Anemos
                 using (var frames = new FrameCounter(AppDomain.CurrentDomain.BaseDirectory, Log.Write))
                 using (var load = Meter.Load(Log.Write))
                 using (var power = Meter.CpuPower(Log.Write))
+                using (var keyboard = new KeyboardUse(Log.Write))
                 using (var manager = new ModeManager(() => new AcerWmi(reason != null), new XtuClient(reason != null, Log.Write), new LightChip(reason != null), load.Read,
                     settings, s => s.Save(configuration), Log.Write, reason, OnBattery, null, new NvidiaSmi(reason != null), File.Exists(gpuClockMarker), KeepGpuClockMarker,
-                    () => power.Read() / 1000, null, Log.WriteLights, () => SurroundingsReader.Unused))
+                    () => power.Read() / 1000, null, Log.WriteLights, keyboard))
                 {
                     // Last resort: if anything fails outside the control loop, the fans still go back to Auto.
                     AppDomain.CurrentDomain.UnhandledException += (sender, e) =>
