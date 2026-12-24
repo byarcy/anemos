@@ -47,8 +47,8 @@ Close PredatorSense while you use Anemos. If both are open, both answer to the m
 
 ## Install
 
-There is no release yet, so build it first (see below). Then double-click `anemos-v0.13.4.exe` and choose "Install". Windows asks for
-administrator rights. A newer file updates the installed copy in the same way and keeps the settings.
+Download the executable from the [latest release](https://github.com/byarcy/anemos/releases/latest), double-click it and choose
+"Install". Windows asks for administrator rights. A newer file updates the installed copy in the same way and keeps the settings.
 
 Anemos copies itself to `C:\Program Files\Anemos` and starts with Windows. The About tab and Task Manager can turn that off.
 To remove it, use "Installed apps" in the Windows settings: the fans and the CPU limits go back to the factory values.
