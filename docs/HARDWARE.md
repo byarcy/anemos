@@ -78,6 +78,21 @@ With the CPU fully loaded at 45 W, three minutes each:
 `160 * dx/dt = 64 - 1.6 * (RPM / 3000)^0.6 * x`. The 64 W are 45 from the CPU and 19 from the idle GPU. Other loads are extrapolated,
 assuming a room at 25 °C.
 
+### Noise of the fans
+
+The laptop has no sensor for it. Measured with a phone at the place of the user, both fans at about the same speed:
+
+| Speed | Measured | Formula |
+|---|---|---|
+| 2700 RPM | 35 dB | 35.0 dB |
+| 3850 RPM | 44 dB | 44.2 dB |
+| 5940 RPM | 56 dB | 55.5 dB |
+| 6490 RPM | 58 dB | 57.9 dB |
+
+- `35 + 10 * log10(((CPU fan / 2700)^6 + (GPU fan / 2700)^6) / 2)`, the usual law of fans: 60 dB for ten times the speed.
+- The phone was not calibrated, so the differences are better than the numbers. Two fans at different speeds were not measured.
+- In the activity log, the factory speed was about 1800 RPM in a cool laptop and 3170 RPM under load.
+
 ### Laptop mode
 
 `SetGamingMiscSetting(0x0B | mode << 8)` and `GetGamingMiscSetting(0x0B)`: 0 Quiet, 1 Balanced, 4 Performance, 5 Turbo, 6 Eco.
@@ -112,6 +127,13 @@ Class `BatteryControl`, as in the [Linux kernel documentation](https://docs.kern
 - Write: `SetBatteryHealthControl` with `uBatteryNo = 1`, `uFunctionMask = 1`, `uFunctionStatus = 1` (80 %) or `0` (100 %), and five zero bytes in
   `uReservedIn`.
 - **`uFunctionMask = 2` starts a battery calibration that takes hours.**
+
+## Power use
+
+- **Battery:** `CallNtPowerInformation(SystemBatteryState)` gives the power of the battery in mW, negative while it feeds the laptop. In light use the
+  whole laptop took about 14.5 W with the NVIDIA GPU asleep, and about 23 W with it awake and idle.
+- **Charger:** no sensor was found for the total. With the charger, the battery only says how fast it charges.
+- **CPU:** the energy counter of Windows measures only the processor package.
 
 ## Lights
 
@@ -184,6 +206,7 @@ Windows or the laptop does what these keys say. They only announce it, each one 
   - It survives the sleep of the GPU. A restart removes it.
   - "0 MHz at 0 %" is a GPU that is awake but idle.
 - The power limit cannot be changed with `nvidia-smi -pl` on this laptop.
+- Its power: `nvidia-smi -i 0 --query-gpu=power.draw`, in about 0.1 s with the GPU awake. Single readings: 14.7 W awake and idle, 19 W just after waking.
 
 What a lock does, in one scene of one game with Daily:
 

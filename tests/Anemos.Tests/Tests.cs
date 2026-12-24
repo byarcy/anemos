@@ -18,11 +18,12 @@ namespace Anemos.Tests
         {
             if (args.Length == 2 && args[0] == ModeChangeTests.ChildSwitch) return ModeChangeTests.Child(args[1]);
             if (args.Length >= 2 && args[0] == "--screenshots") return Screenshot.Run(args[1], args.ElementAtOrDefault(2));
+            if (args.Length >= 1 && args[0] == "--measure") return Measure.Run(args.ElementAtOrDefault(1) == "open");
             // "--only Name" runs one test. "--part 2 4" runs the second of four parts. build.ps1 runs them at the same time.
             int part = args.Length == 3 && args[0] == "--part" ? int.Parse(args[1]) - 1 : 0, parts = args.Length == 3 && args[0] == "--part" ? int.Parse(args[2]) : 1;
             int failed = 0, total = 0;
             foreach (var test in new[] { typeof(ConfigTests), typeof(ControllerTests), typeof(LoopTests), typeof(SteadyTests), typeof(ManagerTests), typeof(ActivityTests), typeof(FrameTests), typeof(LightTests), typeof(WindowTests), typeof(InstallerTests), typeof(LookTests),
-                typeof(EdidTests), typeof(ChangerTests), typeof(ScreenFileTests), typeof(NvidiaTests), typeof(NvidiaChangerTests), typeof(ScreenStateTests), typeof(ScreenManagerTests), typeof(GpuClockTests), typeof(MonitorTests), typeof(LimitTests), typeof(ModeChangeTests), typeof(StartTests), typeof(ProfileTests), typeof(WelcomeTests), typeof(SafeFolderTests), typeof(KeepControlTests), typeof(RunLockTests), typeof(KeyTests) }
+                typeof(EdidTests), typeof(ChangerTests), typeof(ScreenFileTests), typeof(NvidiaTests), typeof(NvidiaChangerTests), typeof(ScreenStateTests), typeof(ScreenManagerTests), typeof(GpuClockTests), typeof(MonitorTests), typeof(LimitTests), typeof(ModeChangeTests), typeof(StartTests), typeof(ProfileTests), typeof(WelcomeTests), typeof(SafeFolderTests), typeof(KeepControlTests), typeof(RunLockTests), typeof(KeyTests), typeof(NoiseAndPowerTests) }
                 .SelectMany(type => type.GetMethods(BindingFlags.Public | BindingFlags.Static | BindingFlags.DeclaredOnly)).Where((method, i) => args.Length == 2 && args[0] == "--only" ? method.Name == args[1] : i % parts == part))
             {
                 total++;
@@ -1296,7 +1297,7 @@ namespace Anemos.Tests
                     var row = (System.Windows.FrameworkElement)window.FindName("RestRow");
                     var on = (System.Windows.FrameworkElement)window.FindName("RestOn");
                     var time = (System.Windows.FrameworkElement)window.FindName("RestTimeRow");
-                    if (time.IsVisible) Check.That(on.TranslatePoint(new System.Windows.Point(on.ActualWidth, 0), row).X + 4 <= time.TranslatePoint(new System.Windows.Point(0, 0), row).X, $"{where}: the time covers the choice");
+                    if (time.IsVisible) Check.That(on.TranslatePoint(new System.Windows.Point(0, on.ActualHeight), row).Y <= time.TranslatePoint(new System.Windows.Point(0, 0), row).Y, $"{where}: the time covers the choice");
                 }
                 try
                 {
@@ -1307,6 +1308,8 @@ namespace Anemos.Tests
                         {
                             pages.SelectedItem = tab;
                             Screenshot.Wait(tab.Name == "AboutTab" ? 1.5 : 0.3);
+                            window.ShowPower(new HistoryPoint { CpuWatts = 45, Gpu = 70, GpuLoad = 90, GpuWatts = 110, Plugged = true, BatteryPercent = 72, BatteryWatts = 38.4 });
+                            window.UpdateLayout();
                             Look_($"{tab.Header} with {theme}");
                         }
                         // The longest page: every color, and the logo with its speed.
@@ -1344,11 +1347,13 @@ namespace Anemos.Tests
         {
             var large = MainWindow.Fit(new System.Windows.Size(1834, 1099));
             Check.That(large.Zoom == 1 && large.Content.Width == MainWindow.NormalWidth && large.Content.Height == MainWindow.NormalHeight, "the screen of this laptop");
-            var small = MainWindow.Fit(new System.Windows.Size(1280, 752));
-            Check.Between(small.Zoom, 0.88, 0.92, "zoom on a small screen");
-            Check.That(small.Content.Height <= 712, "it fits");
-            var tiny = MainWindow.Fit(new System.Windows.Size(1024, 560));
-            Check.That(tiny.Zoom == 0.8 && tiny.Content.Height == 520, "under 80 % the tabs scroll");
+            Check.That(MainWindow.Fit(new System.Windows.Size(1280, 752)).Zoom == 1, "a usual laptop screen");
+            var low = MainWindow.Fit(new System.Windows.Size(1366, 598));
+            Check.That(low.Zoom == 0.9 && low.Content.Height == 558 && low.Content.Width == 864, "a low screen");
+            var narrow = MainWindow.Fit(new System.Windows.Size(864, 1000));
+            Check.That(narrow.Zoom == 0.9 && narrow.Content.Width == 864, "a narrow screen");
+            var tiny = MainWindow.Fit(new System.Windows.Size(1024, 500));
+            Check.That(tiny.Zoom == 0.8 && tiny.Content.Height == 460, "under 80 % the tabs scroll");
             Check.Equal(MainWindow.NormalHeight + 60, MainWindow.Fit(new System.Windows.Size(1834, 1099), 60).Content.Height, "with a warning");
         }
 
@@ -2209,7 +2214,7 @@ namespace Anemos.Tests
         {
             foreach (ColorSet c in Themes)
             {
-                string name = c == ColorSet.WindowsLight ? "light" : c == ColorSet.WindowsDark ? "dark" : c.Style.ToString();
+                string name = c.Name;
                 foreach (var text in new[] { c.Text, c.Muted, c.Daily, c.Games, c.Maximum, c.NoMode, c.Cpu, c.Gpu, c.Chassis, c.Warning, c.Cool, c.Normal, c.Warm, c.Hot })
                     foreach (var back in new[] { c.Night, c.Dusk, c.Card, c.Raised })
                         Check.Between(Contrast(text, back), 4.5, 21, $"{name}: contrast of {text} on {back}");
@@ -2217,6 +2222,13 @@ namespace Anemos.Tests
                     Check.Between(Contrast(c.OnAccent, c.Mode(mode)), 4.5, 21, $"{name}: contrast of the letter in the {mode} icon");
                 foreach (var line in new[] { c.CpuLine, c.GpuLine, c.ChassisLine, c.SsdLine, c.Outline })
                     Check.Between(Contrast(line, c.Card), 2.5, 21, $"{name}: contrast of the line {line}");
+                // An icon may have a darker or a lighter line, but its metal as a whole has to stand out. So does the metal of each mode.
+                foreach (var metal in new[] { c.Metal, Metal.Of(c.Daily, c.Dark), Metal.Of(c.Games, c.Dark), Metal.Of(c.Maximum, c.Dark) })
+                    foreach (var back in new[] { c.Night, c.Card, c.Raised })
+                    {
+                        Check.Between(metal.Colors.Average(color => Contrast(color, back)), 3.5, 21, $"{name}: contrast of a metal on {back}");
+                        Check.Between(metal.Colors.Min(color => Contrast(color, back)), 2, 21, $"{name}: contrast of the weakest part of a metal on {back}");
+                    }
             }
         }
 

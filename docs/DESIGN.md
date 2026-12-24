@@ -217,6 +217,15 @@ laptop's sensor shows a temperature and Windows does not say that the GPU sleeps
 
 ## Window
 
+- The pages are in a bar on the left, and every page fits in the window without a scroll bar at 100 %. On a small screen the window shrinks down to 80 %.
+- **Themes:** each one is a single dictionary of colors that is made once. A change of theme swaps that dictionary, so the window is drawn again
+  once and not once for each color. The color of the mode is only set when it changes.
+- **Icons:** one set of solid shapes for every theme. The theme gives the metal: a face that reflects light, an edge and a shadow. The detail of an
+  icon has the color of the mode. On a colored button the icon is flat.
+- **Fans:** the picture is drawn in code, once for each theme and size, and kept. It does not turn (see the animations below).
+- While the window waits in the tray, a thread makes the icons and the picture of the fan (`DrawAhead.cs`). Made at the first opening, they
+  delayed it by about 70 ms.
+- `Anemos.Tests.exe --measure` says what the window costs, with a simulated laptop. It serves to compare two versions on the same computer.
 - Every text except the signature has a contrast of at least 4.5 in every theme. In the window, a level of temperature has a word besides its color.
 - The colors of the chart lines were checked for color blindness.
 - There are no animations, and a minimized window is not drawn: the window is drawn by the processor, and this was most of the processor time of
@@ -229,6 +238,18 @@ laptop's sensor shows a temperature and Windows does not say that the GPU sleeps
   take the place of the first one: both are shown.
 - The overlay has two shortcuts for every program: one changes its view and the other moves it to the next corner, clockwise.
 - The overlay uses the readings of the fan control. It reads no sensor and does not wake the GPU.
+
+## Noise and power use
+
+Both numbers help to choose the values of a mode. Nothing in the control uses them.
+
+- **Noise:** calculated from the speed of the two fans ([formula](HARDWARE.md#noise-of-the-fans)). In the Modes tab, the minimum extra speed is on top of the
+  factory speed of a cool laptop, and the maximum on top of the one under load. Under 26 dB the window only says so, because a room is usually louder.
+- **Power use on battery:** the battery measures the total. The processor measures its part, and the rest is the difference.
+- **Power use with the charger:** no sensor gives the total. Anemos adds the processor, the NVIDIA GPU and 9 W for the screen and the rest, and the
+  window says that it is an estimate. A bright screen or something connected by USB uses more. What charges the battery is not included.
+- The GPU is only asked for its power while the window shows readings and its load is 5 % or more, and every 6 s at most, because `nvidia-smi` would wake
+  one that sleeps. Awake with less load it counts as 14 W, and asleep as 0.
 
 ## Activity log
 

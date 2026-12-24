@@ -119,11 +119,13 @@ namespace Anemos.UI
 
             protected override void OnRender(DrawingContext drawing)
             {
-                var edge = new SolidColorBrush(Palette.Night);
-                var fill = new SolidColorBrush(color);
-                ThemeIcon.Draw(drawing, icon, new Rect((ActualWidth - IconSize) / 2, Edge, IconSize, IconSize), fill, false, Look.Colors, edge, Edge);
+                var edge = Metal.Solid(Palette.Night);
+                var fill = Metal.Solid(color);
+                var place = new Rect((ActualWidth - IconSize) / 2, Edge, IconSize, IconSize);
+                ThemeIcon.DrawEdge(drawing, icon, place, edge, Edge);
+                ThemeIcon.Draw(drawing, icon, place, Metal.Of(color, Look.Colors.Dark), null);
                 double y = Edge + IconSize + Gap;
-                y += Line(drawing, Text(name), y, new SolidColorBrush(Palette.Text), edge);
+                y += Line(drawing, Text(name), y, Metal.Solid(Palette.Text), edge);
                 Line(drawing, Text(state), y, fill, edge);
             }
 

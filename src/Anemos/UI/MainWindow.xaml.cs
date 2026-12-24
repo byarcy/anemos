@@ -84,6 +84,7 @@ namespace Anemos.UI
                 Rest();
                 if (OnScreen && last != null) Show(last);
             };
+            DrawAhead.Start(Look.Colors, FanGauge.PicturePixels(this));
         }
 
         /// <summary>Set when the app really ends. Until then, closing the window only hides it.</summary>
@@ -107,45 +108,44 @@ namespace Anemos.UI
             void SetAttribute(int attribute, int value) => DwmSetWindowAttribute(handle, attribute, ref value, sizeof(int));
         }
 
-        /// <summary>The resources that the window takes its colors from. Every one is used as a dynamic resource, so a new value is drawn at once.</summary>
+        private Color? accent, editAccent;
+
+        /// <summary>
+        /// Puts the colors of the theme in the window. They are one dictionary that every theme makes once, so the window is drawn again once, and not once for
+        /// each color. Everything uses them as dynamic resources.
+        /// </summary>
         private void UseColors()
         {
-            ColorSet c = Look.Colors;
-            void Set(string name, Color color) => Resources[name] = new SolidColorBrush(color);
-            Set("Text", c.Text);
-            Set("Muted", c.Muted);
-            Set("Faint", c.Faint);
-            Set("Cpu", c.Cpu);
-            Set("Gpu", c.Gpu);
-            Set("Chassis", c.Chassis);
-            Set("Warning", c.Warning);
-            Set("Dusk", c.Dusk);
-            Set("Card", c.Card);
-            Set("CardEdge", c.CardEdge);
-            Set("Raised", c.Raised);
-            Set("Line", c.Line);
-            Set("Outline", c.Outline);
-            Set("OnAccent", c.OnAccent);
-            Set("Accent", c.Mode(last?.Mode));
-            Set("EditAccent", c.Mode(last?.Mode));
-            Resources["Sky"] = new LinearGradientBrush(c.Night, c.Dusk, 90);
-            Resources["Sunset"] = new LinearGradientBrush(new GradientStopCollection(c.Strip.Select((color, i) => new GradientStop(color, i / (c.Strip.Length - 1.0)))), 0);
-            Resources["Round"] = new CornerRadius(c.Round);
-            Resources["RoundSmall"] = new CornerRadius(c.RoundSmall);
-            Resources["CardEdgeSize"] = c.Style == DrawingStyle.Cyberpunk ? new Thickness(2, 0, 0, 0) : new Thickness(c.Dark ? 0 : 1);
-            Resources["IconSet"] = c;
+            var now = Resources.MergedDictionaries;
+            if (now.Count == 0) now.Add(Look.Colors.Resources); else if (now[0] != Look.Colors.Resources) now[0] = Look.Colors.Resources;
+            ShowAccent();
+        }
+
+        /// <summary>The color of the mode in use. A resource that is set reaches the whole window, so only a new color is set.</summary>
+        private void ShowAccent()
+        {
+            Color color = Palette.Mode(last?.Mode);
+            if (accent == color) return;
+            accent = color;
+            Resources["Accent"] = Resources["EditAccent"] = Metal.Solid(color);
+        }
+
+        /// <summary>In the Modes tab, the color of the mode that is edited there.</summary>
+        private void ShowEditAccent()
+        {
+            Color color = Palette.Mode(editing);
+            if (editAccent == color) return;
+            editAccent = color;
+            ModesPage.Resources["EditAccent"] = Metal.Solid(color);
         }
 
         private void Paint()
         {
             UseColors();
-            DailyButton.Tag = EditDaily.Tag = new SolidColorBrush(Look.Colors.Daily);
-            GamesButton.Tag = EditGames.Tag = new SolidColorBrush(Look.Colors.Games);
-            MaximumButton.Tag = EditMaximum.Tag = new SolidColorBrush(Look.Colors.Maximum);
-            if (loaded != null) ModesPage.Resources["EditAccent"] = new SolidColorBrush(Palette.Mode(editing));
+            if (loaded != null) ShowEditAccent();
             PaintTitleBar();
             tabs.Paint();
-            foreach (var drawing in new ThemeDrawing[] { CpuFanGauge, GpuFanGauge, Shades, Hues }) drawing.InvalidateVisual();
+            foreach (var drawing in new ThemeDrawing[] { CpuFanGauge, GpuFanGauge, PowerNow, Shades, Hues }) drawing.InvalidateVisual();
             if (last != null) Show(last);
         }
 
@@ -163,7 +163,7 @@ namespace Anemos.UI
         private static extern int DwmSetWindowAttribute(IntPtr window, int attribute, ref int value, int size);
 
         // The size of the content in which the longest tab fits at 100 %.
-        internal const double NormalWidth = 560, NormalHeight = 790;
+        internal const double NormalWidth = 960, NormalHeight = 620;
         private const double SmallestZoom = 0.8, TitleBar = 40;
 
         /// <summary>The zoom and the size of the content for a work area. The window is never resized by hand: it is always as large as its longest tab. On a small
@@ -221,14 +221,17 @@ namespace Anemos.UI
         private void Rest()
         {
             if (OnScreen) countdown.Start(); else countdown.Stop();
-            tabs.Watch(OnScreen && Pages.SelectedItem == ActivityTab);
+            WatchReadings();
         }
+
+        /// <summary>The tabs with readings that are not in the snapshots: the charts, the power use and the battery.</summary>
+        private void WatchReadings() => tabs.Watch(OnScreen && (Pages.SelectedItem == ActivityTab || Pages.SelectedItem == HomeTab || Pages.SelectedItem == BatteryTab), Pages.SelectedItem == ActivityTab);
 
         public void Update(ScreenView view) => screen.Show(view);
 
         private void Show(Snapshot s)
         {
-            Resources["Accent"] = Resources["EditAccent"] = new SolidColorBrush(Palette.Mode(s.Mode));
+            ShowAccent();
             bool usable = s.ReadOnlyReason == null && !s.Stopped;
             DailyButton.IsEnabled = GamesButton.IsEnabled = MaximumButton.IsEnabled = GraphicsOptions.IsEnabled = !s.Stopped;
             DailyButton.Opacity = GamesButton.Opacity = MaximumButton.Opacity = s.Stopped ? 0.4 : 1;
@@ -249,6 +252,7 @@ namespace Anemos.UI
             BoostText.Text = $"Extra speed {s.Boost} %";
             CpuFanGauge.Show(s.Trouble == null ? s.Reading.CpuFan : (int?)null, Palette.Mode(s.Mode));
             GpuFanGauge.Show(s.Trouble == null ? s.Reading.GpuFan : (int?)null, Palette.Mode(s.Mode));
+            ShowNoise(s.Trouble == null ? Noise.Of(s.Reading.CpuFan, s.Reading.GpuFan) : null);
 
             PowerTitle.Content = DescribePower(s);
             ShowLimits(s);
@@ -280,6 +284,31 @@ namespace Anemos.UI
             WarningBar.Visibility = warning == null ? Visibility.Collapsed : Visibility.Visible;
             SaveButton.IsEnabled = ProfilesButton.IsEnabled = LightsPage.IsEnabled = ScreenPage.IsEnabled = usable;
             ShowTimes();
+        }
+
+        private void ShowNoise(int? noise)
+        {
+            NoiseRow.Visibility = noise == null ? Visibility.Hidden : Visibility.Visible;
+            if (noise == null) return;
+            NoiseNow.Text = "Noise " + Noise.Text(noise.Value);
+            NoiseWord.Text = Noise.Describe(noise.Value);
+        }
+
+        /// <summary>The power of the whole laptop and the battery, from the same reading as the charts.</summary>
+        internal void ShowPower(HistoryPoint point)
+        {
+            PowerUse use = PowerUse.Of(point);
+            PowerNow.Show(use);
+            CpuWattsNow.Text = use == null ? "-" : $"{use.Cpu:0} W";
+            GpuWattsNow.Text = use == null ? "-" : point.Gpu == null ? "asleep" : use.GpuMeasured ? $"{use.Gpu:0} W" : $"about {use.Gpu:0} W";
+            RestWattsNow.Text = use == null ? "-" : $"about {use.Rest:0} W";
+            PowerNote.Text = use == null ? "Waiting for the first readings." : use.Measured ? "The battery measures the total." : "Estimated: nothing measures the total with the charger.";
+            PowerSource.Text = point?.Plugged == null ? "" : point.Plugged == false ? "On battery" : "On the charger";
+
+            BatteryPercentNow.Text = point?.BatteryPercent is int percent ? $"{percent} %" : "-";
+            BatteryStateNow.Text = point?.Plugged == null ? "Waiting for the first readings." : point.Plugged == false
+                ? "On battery" + (point.BatteryWatts < 0 ? $", giving {-point.BatteryWatts:0.0} W" : "")
+                : "On the charger, " + (point.BatteryWatts > 0 ? $"charging with {point.BatteryWatts:0.0} W" : "not charging");
         }
 
         private void ShowGraphics(Snapshot s)
@@ -321,7 +350,7 @@ namespace Anemos.UI
             Heat heat = HeatLevel.Of(source, value);
             number.Text = value > 0 ? value + " °C" : "-";
             level.Text = heat == Heat.Unknown ? source == HeatSource.Gpu ? "Inactive" : "Not read" : "● " + heat;
-            level.Foreground = new SolidColorBrush(HeatLevel.ColorOf(heat));
+            level.Foreground = Metal.Solid(HeatLevel.ColorOf(heat));
         }
 
         /// <summary>The limits as they were read from the laptop, not as the mode wants them.</summary>
@@ -566,7 +595,7 @@ namespace Anemos.UI
             // Values that were moved and not saved stay while the window is open.
             if (Pages.SelectedItem == ModesTab && (loaded == null || editor.ToSettings().SameAs(loaded))) LoadEditor(last?.Mode ?? ModeId.Daily);
             if (Pages.SelectedItem == LightsTab) lights.Load();
-            tabs.Watch(OnScreen && Pages.SelectedItem == ActivityTab);
+            WatchReadings();
             if (IsVisible && Pages.SelectedItem == AboutTab) { tabs.ShowLogonStart(); tabs.LoadInfo(); }
             if (IsLoaded) Dispatcher.BeginInvoke(new Action(FitScreen), DispatcherPriority.Loaded);
         }
@@ -587,7 +616,7 @@ namespace Anemos.UI
             editing = mode;
             loaded = manager.GetSettings(mode);
             profiles.Forget();
-            ModesPage.Resources["EditAccent"] = new SolidColorBrush(Palette.Mode(mode));
+            ShowEditAccent();
             EditDaily.IsChecked = mode == ModeId.Daily;
             EditGames.IsChecked = mode == ModeId.Games;
             EditMaximum.IsChecked = mode == ModeId.Maximum;

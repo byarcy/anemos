@@ -28,7 +28,7 @@ namespace Anemos.UI
         private HistoryKeeper history;
         private List<KeyValuePair<string, string>> sheet;
         private Snapshot last;
-        private bool watched, loading;
+        private bool watched, charts, loading;
         private ShortcutUse? asking;
         private string shortcutProblem;
 
@@ -45,9 +45,9 @@ namespace Anemos.UI
             foreach (ThemeChoice choice in Enum.GetValues(typeof(ThemeChoice)))
             {
                 var picture = new StackPanel();
-                picture.Children.Add(new ThemePreview { Choice = choice, Width = 80, Height = 50 });
+                picture.Children.Add(new ThemePreview { Choice = choice, Width = 116, Height = 52 });
                 picture.Children.Add(new TextBlock { Text = choice.ToString(), HorizontalAlignment = HorizontalAlignment.Center, Margin = new Thickness(0, 4, 0, 0), FontSize = 13 });
-                var option = new RadioButton { Style = (Style)window.FindResource("BoxChoice"), GroupName = "Theme", Padding = new Thickness(4, 5, 4, 3), Content = picture };
+                var option = new RadioButton { Style = (Style)window.FindResource("BoxChoice"), GroupName = "Theme", Padding = new Thickness(4, 5, 4, 3), HorizontalContentAlignment = HorizontalAlignment.Center, Content = picture };
                 AutomationProperties.SetName(option, choice.ToString());
                 if (choice == ThemeChoice.Windows) option.ToolTip = "Follows the light or dark mode of the system";
                 option.Click += (sender, e) => window.ChooseTheme(choice);
@@ -71,18 +71,19 @@ namespace Anemos.UI
             window.TempLegend.Children.Clear();
             foreach (var line in temperatures)
             {
-                window.TempLegend.Children.Add(new Border { Width = 14, Height = 3, Background = new SolidColorBrush(line.Color()), Margin = new Thickness(14, 2, 6, 0), VerticalAlignment = VerticalAlignment.Center });
+                window.TempLegend.Children.Add(new Border { Width = 14, Height = 3, Background = Metal.Solid(line.Color()), Margin = new Thickness(14, 2, 6, 0), VerticalAlignment = VerticalAlignment.Center });
                 window.TempLegend.Children.Add(Text(line.Name, Look.Colors.Muted, 12));
             }
 
             window.HeatTable.Children.Clear();
             var levels = new[] { Heat.Cool, Heat.Normal, Heat.Warm, Heat.Hot };
+            var sources = new[] { (HeatSource.Cpu, "CPU"), (HeatSource.Gpu, "GPU"), (HeatSource.Chassis, "System") };
             window.HeatTable.Children.Add(new TextBlock());
-            foreach (Heat heat in levels) window.HeatTable.Children.Add(Text("● " + heat, HeatLevel.ColorOf(heat), 13, true));
-            foreach (var source in new[] { (HeatSource.Cpu, "CPU"), (HeatSource.Gpu, "GPU"), (HeatSource.Chassis, "System") })
+            foreach (var source in sources) window.HeatTable.Children.Add(Text(source.Item2, Look.Colors.Muted, 13));
+            foreach (Heat heat in levels)
             {
-                window.HeatTable.Children.Add(Text(source.Item2, Look.Colors.Muted, 13));
-                foreach (Heat heat in levels) window.HeatTable.Children.Add(Text(HeatLevel.Describe(source.Item1, heat), Look.Colors.Text, 13));
+                window.HeatTable.Children.Add(Text("● " + heat, HeatLevel.ColorOf(heat), 13, true));
+                foreach (var source in sources) window.HeatTable.Children.Add(Text(HeatLevel.Describe(source.Item1, heat), Look.Colors.Text, 13));
             }
             ShowShortcut();
             ShowInfo();
@@ -90,22 +91,29 @@ namespace Anemos.UI
 
         private static TextBlock Text(string text, Color color, double size, bool bold = false) => new TextBlock
         {
-            Text = text, FontSize = size, Foreground = new SolidColorBrush(color), FontWeight = bold ? FontWeights.SemiBold : FontWeights.Normal, Margin = new Thickness(0, 2, 0, 2), TextWrapping = TextWrapping.Wrap
+            Text = text, FontSize = size, Foreground = Metal.Solid(color), FontWeight = bold ? FontWeights.SemiBold : FontWeights.Normal, Margin = new Thickness(0, 2, 0, 2), TextWrapping = TextWrapping.Wrap
         };
 
         public void Use(HistoryKeeper keeper)
         {
             history = keeper;
-            history.Added += () => window.Dispatcher.BeginInvoke(new Action(() => { if (watched) Draw(); }));
+            history.Added += () => window.Dispatcher.BeginInvoke(new Action(() => { if (watched) ShowReadings(); }));
         }
 
-        /// <summary>More readings only while the charts are on the screen.</summary>
-        public void Watch(bool now)
+        /// <summary>More readings only while somebody can see them.</summary>
+        /// <param name="withCharts">The charts are on the screen too, not only the power.</param>
+        public void Watch(bool now, bool withCharts)
         {
-            if (now == watched) return;
+            if (now == watched && withCharts == charts) return;
+            charts = withCharts;
+            if (now != watched) history?.Watch(now);
             watched = now;
-            history?.Watch(now);
-            if (now) Draw();
+            if (now) ShowReadings();
+        }
+
+        private void ShowReadings()
+        {
+            if (charts) Draw(); else if (history != null) window.ShowPower(history.Latest);
         }
 
         public void Show(Snapshot snapshot) => last = snapshot;
@@ -207,7 +215,7 @@ namespace Anemos.UI
             window.FnNote.Text = asking == ShortcutUse.FnLock && shortcutProblem != null ? shortcutProblem
                 : "F1 to F8 and F10 do what is drawn on them, without Fn. F8 looks for wireless displays.";
             window.ShortcutNote.Text = asking != null && asking != ShortcutUse.FnLock && shortcutProblem != null ? shortcutProblem
-                : "The first one changes between Full, Compact and Off. Games need a borderless window.";
+                : "View changes between Full, Compact and Off. Games need a borderless window.";
         }
 
         /// <summary>Reads the sheet once, apart from the window.</summary>

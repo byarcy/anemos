@@ -13,63 +13,33 @@ namespace Anemos.UI
     /// <summary>An element that draws itself with the colors of the theme. It draws only when something changes, so it costs nothing while it waits.</summary>
     public abstract class ThemeDrawing : FrameworkElement
     {
-        protected static Brush Solid(Color color, double opacity = 1) => new SolidColorBrush(color) { Opacity = opacity };
+        protected static Brush Solid(Color color, double opacity = 1) => Metal.Solid(opacity == 1 ? color : Color.FromArgb((byte)(255 * opacity), color.R, color.G, color.B));
 
         protected static FormattedText Label(string text, double size, Color color, bool bold = false) => new FormattedText(text, CultureInfo.InvariantCulture, FlowDirection.LeftToRight,
-            new Typeface(new FontFamily("Segoe UI"), FontStyles.Normal, bold ? FontWeights.SemiBold : FontWeights.Normal, FontStretches.Normal), size, Solid(color), 1.25);
+            bold ? BoldFont : NormalFont, size, Solid(color), 1.25);
+
+        private static readonly Typeface NormalFont = new Typeface(new FontFamily("Segoe UI"), FontStyles.Normal, FontWeights.Normal, FontStretches.Normal),
+            BoldFont = new Typeface(new FontFamily("Segoe UI"), FontStyles.Normal, FontWeights.SemiBold, FontStretches.Normal);
 
         protected static Point On(Point center, double radius, double degrees) =>
             new Point(center.X + radius * Math.Cos(degrees * Math.PI / 180), center.Y + radius * Math.Sin(degrees * Math.PI / 180));
-    }
 
-    /// <summary>The speed of one fan as a dial.</summary>
-    public sealed class FanGauge : ThemeDrawing
-    {
-        /// <summary>The fastest speed seen on this laptop was 6830 RPM (docs/HARDWARE.md).</summary>
-        internal const int FullSpeed = 6830;
-        private const double Start = 135, Sweep = 270, Radius = 50, Thick = 9;
-        private int? rpm = 0;
-        private Color accent;
-
-        public string Title { get; set; } = "";
-
-        /// <param name="speed">In RPM, or null when nobody reads it.</param>
-        public void Show(int? speed, Color color)
+        protected static Geometry Arc(Point center, double radius, double from, double sweep)
         {
-            if (speed == rpm && color == accent) return;
-            rpm = speed;
-            accent = color;
-            System.Windows.Automation.AutomationProperties.SetName(this, rpm == null ? $"{Title}: speed not read" : $"{Title}: {rpm} RPM");
-            InvalidateVisual();
+            var arc = new StreamGeometry();
+            using (var draw = arc.Open())
+            {
+                draw.BeginFigure(On(center, radius, from), false, false);
+                draw.ArcTo(On(center, radius, from + sweep), new Size(radius, radius), 0, sweep > 180, SweepDirection.Clockwise, true, false);
+            }
+            arc.Freeze();
+            return arc;
         }
 
-        protected override Size MeasureOverride(Size available) => new Size(140, 134);
-
-        protected override void OnRender(DrawingContext drawing)
+        protected static Pen Line(Color color, double thick, bool flat = false)
         {
-            var center = new Point(RenderSize.Width / 2, 60);
-            double part = Math.Max(0, Math.Min(1, (rpm ?? 0) / (double)FullSpeed));
-            drawing.DrawGeometry(null, Line(Palette.Raised), Arc(center, Sweep));
-            if (part > 0.005) drawing.DrawGeometry(null, Line(accent), Arc(center, Sweep * part));
-            ThemeIcon.Draw(drawing, "fan", new Rect(center.X - 12, center.Y - 38, 24, 24), Solid(accent), false, Look.Colors);
-            void Write(FormattedText text, double top) => drawing.DrawText(text, new Point(center.X - text.Width / 2, top));
-            Write(Label(rpm?.ToString(CultureInfo.InvariantCulture) ?? "-", 24, Palette.Text, true), center.Y - 14);
-            Write(Label("RPM", 12, Palette.Muted), center.Y + 14);
-            if (rpm != null) Write(Label($"{part * 100:0} %", 12, Palette.Muted), center.Y + 34);
-            Write(Label(Title, 14, Palette.Text, true), center.Y + 54);
-        }
-
-        private static Pen Line(Color color)
-        {
-            PenLineCap cap = Look.Colors.Style == DrawingStyle.Cyberpunk ? PenLineCap.Flat : PenLineCap.Round;
-            return new Pen(Solid(color), Thick) { StartLineCap = cap, EndLineCap = cap };
-        }
-
-        private static Geometry Arc(Point center, double sweep)
-        {
-            var figure = new PathFigure { StartPoint = On(center, Radius, Start) };
-            figure.Segments.Add(new ArcSegment(On(center, Radius, Start + sweep), new Size(Radius, Radius), 0, sweep > 180, SweepDirection.Clockwise, true));
-            return new PathGeometry(new[] { figure });
+            PenLineCap cap = flat || Look.Colors.Sharp ? PenLineCap.Flat : PenLineCap.Round;
+            return new Pen(Solid(color), thick) { StartLineCap = cap, EndLineCap = cap };
         }
     }
 
@@ -249,6 +219,8 @@ namespace Anemos.UI
 
         public Brush Fill { get => (Brush)GetValue(FillProperty); set => SetValue(FillProperty, value); }
 
+        private static readonly Geometry LidLogo = Geometry.Parse("M0,-22 L17,-6 L11,14 L0,23 L-11,14 L-17,-6 Z");
+
         protected override void OnRender(DrawingContext drawing)
         {
             const int columns = 4, rows = 5;
@@ -256,9 +228,9 @@ namespace Anemos.UI
             if (Equals((TemplatedParent as FrameworkElement)?.Tag, "Logo"))
             {
                 double scale = Math.Min(RenderSize.Width, RenderSize.Height) / 64, left = RenderSize.Width / 2, top = RenderSize.Height / 2;
-                var shape = Geometry.Parse("M0,-22 L17,-6 L11,14 L0,23 L-11,14 L-17,-6 Z").Clone();
-                shape.Transform = new MatrixTransform(scale, 0, 0, scale, left, top);
-                drawing.DrawGeometry(Fill, null, shape);
+                drawing.PushTransform(new MatrixTransform(scale, 0, 0, scale, left, top));
+                drawing.DrawGeometry(Fill, null, LidLogo);
+                drawing.Pop();
                 return;
             }
             double width = (RenderSize.Width - gap * (columns - 1)) / columns, height = (RenderSize.Height - gap * (rows - 1)) / rows;
@@ -394,7 +366,7 @@ namespace Anemos.UI
             drawing.DrawRectangle(Solid(colors.Dusk), new Pen(Solid(colors.Line), 1), new Rect(left, 0, width, height));
             drawing.DrawRectangle(Solid(colors.Strip[colors.Strip.Length / 2]), null, new Rect(left, 0, width, 2));
             drawing.DrawRoundedRectangle(Solid(colors.Card), null, new Rect(left + 5, 8, width - 10, height - 14), colors.RoundSmall / 2, colors.RoundSmall / 2);
-            ThemeIcon.Draw(drawing, IconSet.Home, new Rect(left + width / 2 - 9, 11, 18, 18), Solid(colors.Text), true, colors);
+            ThemeIcon.Draw(drawing, IconSet.Home, new Rect(left + width / 2 - 10, 10, 20, 20), colors.Metal, colors.Daily);
             drawing.DrawRectangle(Solid(colors.Daily), null, new Rect(left + 10, height - 15, (width - 20) * 0.6, 4));
         }
     }

@@ -48,7 +48,8 @@
         <Style x:Key="Icon" TargetType="ui:ThemeIcon">
             <Setter Property="VerticalAlignment" Value="Center" />
             <Setter Property="Margin" Value="0,0,9,0" />
-            <Setter Property="IconSet" Value="{DynamicResource IconSet}" />
+            <Setter Property="Accent" Value="{DynamicResource EditAccent}" />
+            <Setter Property="Colors" Value="{DynamicResource Theme}" />
             <Style.Triggers>
                 <Trigger Property="Text" Value="">
                     <Setter Property="Visibility" Value="Collapsed" />
@@ -64,7 +65,7 @@
                 <Setter.Value>
                     <ControlTemplate TargetType="ContentControl">
                         <StackPanel Orientation="Horizontal">
-                            <ui:ThemeIcon Style="{StaticResource Icon}" Text="{TemplateBinding ui:Glyph.Icon}" Foreground="{DynamicResource EditAccent}" TwoColors="True" />
+                            <ui:ThemeIcon Style="{StaticResource Icon}" Text="{TemplateBinding ui:Glyph.Icon}" Size="20" />
                             <TextBlock Text="{TemplateBinding Content}" FontWeight="SemiBold" VerticalAlignment="Center" />
                         </StackPanel>
                     </ControlTemplate>
@@ -85,7 +86,7 @@
                         <Border x:Name="Box" Background="{TemplateBinding Background}" CornerRadius="{DynamicResource RoundSmall}"
                                 BorderThickness="2" BorderBrush="Transparent" Padding="{TemplateBinding Padding}">
                             <StackPanel Orientation="Horizontal" HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}">
-                                <ui:ThemeIcon Style="{StaticResource Icon}" Text="{TemplateBinding ui:Glyph.Icon}" Size="14" />
+                                <ui:ThemeIcon Style="{StaticResource Icon}" Text="{TemplateBinding ui:Glyph.Icon}" Finish="{TemplateBinding ui:Glyph.Finish}" Size="17" />
                                 <ContentPresenter VerticalAlignment="Center" />
                             </StackPanel>
                         </Border>
@@ -108,6 +109,7 @@
             <Setter Property="Background" Value="{DynamicResource Accent}" />
             <Setter Property="Foreground" Value="{DynamicResource OnAccent}" />
             <Setter Property="FontWeight" Value="SemiBold" />
+            <Setter Property="ui:Glyph.Finish" Value="Flat" />
         </Style>
 
         <!-- A mode: its color comes in the Tag. -->
@@ -122,7 +124,7 @@
                         <Border x:Name="Box" Background="{DynamicResource Card}" CornerRadius="{DynamicResource Round}" BorderThickness="2"
                                 BorderBrush="{DynamicResource Line}" Padding="{TemplateBinding Padding}">
                             <StackPanel Orientation="Horizontal" HorizontalAlignment="Center">
-                                <ui:ThemeIcon Style="{StaticResource Icon}" Text="{TemplateBinding ui:Glyph.Icon}" />
+                                <ui:ThemeIcon x:Name="Picture" Style="{StaticResource Icon}" Text="{TemplateBinding ui:Glyph.Icon}" Size="24" />
                                 <ContentPresenter VerticalAlignment="Center" />
                             </StackPanel>
                         </Border>
@@ -132,6 +134,7 @@
                             </Trigger>
                             <Trigger Property="IsChecked" Value="True">
                                 <Setter TargetName="Box" Property="BorderBrush" Value="{Binding Tag, RelativeSource={RelativeSource TemplatedParent}}" />
+                                <Setter TargetName="Picture" Property="Finish" Value="Tinted" />
                                 <Setter Property="Foreground" Value="{Binding Tag, RelativeSource={RelativeSource Self}}" />
                                 <Setter Property="FontWeight" Value="SemiBold" />
                             </Trigger>
@@ -272,15 +275,16 @@
             </Setter>
         </Style>
 
+        <!-- The tabs are a list at the left, and the page has the rest. -->
         <Style TargetType="TabControl">
             <Setter Property="Focusable" Value="False" />
             <Setter Property="Template">
                 <Setter.Value>
                     <ControlTemplate TargetType="TabControl">
                         <DockPanel>
-                            <UniformGrid DockPanel.Dock="Top" IsItemsHost="True" Rows="1" Margin="16,0,16,6" />
+                            <StackPanel DockPanel.Dock="Left" Width="140" IsItemsHost="True" Margin="10,12,0,10" />
                             <ScrollViewer x:Name="PageScroll" VerticalScrollBarVisibility="Auto" Focusable="False">
-                                <ContentPresenter x:Name="PART_SelectedContentHost" ContentSource="SelectedContent" Margin="16,0,16,14" />
+                                <ContentPresenter x:Name="PART_SelectedContentHost" ContentSource="SelectedContent" Margin="12,10,12,12" />
                             </ScrollViewer>
                         </DockPanel>
                     </ControlTemplate>
@@ -293,12 +297,12 @@
             <Setter Property="Template">
                 <Setter.Value>
                     <ControlTemplate TargetType="TabItem">
-                        <Border x:Name="Box" Background="Transparent" CornerRadius="{DynamicResource Round}" Margin="2,4,2,2" Padding="2,8,2,5">
-                            <StackPanel>
-                                <ui:ThemeIcon Style="{StaticResource Icon}" Text="{TemplateBinding ui:Glyph.Icon}" Size="20" Margin="0" HorizontalAlignment="Center" TwoColors="True" />
-                                <ContentPresenter ContentSource="Header" HorizontalAlignment="Center" Margin="0,4,0,5" />
-                                <Border x:Name="Line" Height="2" Width="28" CornerRadius="1" Background="Transparent" />
-                            </StackPanel>
+                        <Border x:Name="Box" Background="Transparent" CornerRadius="{DynamicResource Round}" Margin="0,0,0,4" Height="46">
+                            <DockPanel>
+                                <Border x:Name="Line" Width="3" Height="22" CornerRadius="1.5" Background="Transparent" Margin="3,0,9,0" />
+                                <ui:ThemeIcon Style="{StaticResource Icon}" Text="{TemplateBinding ui:Glyph.Icon}" Size="24" Margin="0,0,11,0" />
+                                <ContentPresenter ContentSource="Header" VerticalAlignment="Center" />
+                            </DockPanel>
                         </Border>
                         <ControlTemplate.Triggers>
                             <Trigger Property="IsMouseOver" Value="True">
@@ -394,13 +398,14 @@
             <Setter Property="FocusVisualStyle" Value="{x:Null}" />
             <Setter Property="Margin" Value="3" />
             <Setter Property="Padding" Value="8,5" />
+            <Setter Property="HorizontalContentAlignment" Value="Left" />
             <Setter Property="Template">
                 <Setter.Value>
                     <ControlTemplate TargetType="RadioButton">
                         <Border x:Name="Box" Background="Transparent" CornerRadius="{DynamicResource RoundSmall}" BorderThickness="2"
                                 BorderBrush="{DynamicResource Line}" Padding="{TemplateBinding Padding}">
-                            <StackPanel Orientation="Horizontal">
-                                <ui:ThemeIcon Style="{StaticResource Icon}" Text="{TemplateBinding ui:Glyph.Icon}" Size="18" />
+                            <StackPanel Orientation="Horizontal" HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}">
+                                <ui:ThemeIcon Style="{StaticResource Icon}" Text="{TemplateBinding ui:Glyph.Icon}" Size="20" Margin="0,0,7,0" />
                                 <ContentPresenter VerticalAlignment="Center" />
                             </StackPanel>
                         </Border>
@@ -489,7 +494,7 @@
         <DataTemplate x:Key="TitleSlider">
             <StackPanel Orientation="Horizontal" Background="Transparent" ToolTip="{Binding Hint}">
                 <TextBlock Text="{Binding Label}" VerticalAlignment="Center" Margin="0,0,10,0" />
-                <Slider Width="150" Margin="0,-6" VerticalAlignment="Center" AutomationProperties.Name="{Binding Label}"
+                <Slider Width="110" Margin="0,-6" VerticalAlignment="Center" AutomationProperties.Name="{Binding Label}"
                         Minimum="{Binding Minimum}" Maximum="{Binding Maximum}" Ticks="{Binding Ticks}"
                         TickFrequency="{Binding Step}" SmallChange="{Binding Step}" LargeChange="5"
                         IsSnapToTickEnabled="True" Value="{Binding Value, Mode=TwoWay}" />
@@ -499,14 +504,14 @@
         <!-- The same with more room for the value and without the name. -->
         <DataTemplate x:Key="TimeSlider">
             <StackPanel Orientation="Horizontal" Background="Transparent">
-                <Slider Width="150" Margin="0,-6" VerticalAlignment="Center" AutomationProperties.Name="{Binding Label}" AutomationProperties.ItemStatus="{Binding Text}"
+                <Slider Width="280" Margin="0,-6" VerticalAlignment="Center" AutomationProperties.Name="{Binding Label}" AutomationProperties.ItemStatus="{Binding Text}"
                         Minimum="{Binding Minimum}" Maximum="{Binding Maximum}" TickFrequency="{Binding Step}" SmallChange="{Binding Step}" LargeChange="3"
                         IsSnapToTickEnabled="True" Value="{Binding Value, Mode=TwoWay}" />
                 <TextBlock Width="54" Text="{Binding Text}" TextAlignment="Right" VerticalAlignment="Center" />
             </StackPanel>
         </DataTemplate>
         <DataTemplate x:Key="SliderRow">
-            <Grid Margin="0,5" IsEnabled="{Binding Enabled}" Background="Transparent" ToolTip="{Binding Hint}" ToolTipService.ShowOnDisabled="True">
+            <Grid Margin="0,4" IsEnabled="{Binding Enabled}" Background="Transparent" ToolTip="{Binding Hint}" ToolTipService.ShowOnDisabled="True">
                 <Grid.Style>
                     <Style TargetType="Grid">
                         <Style.Triggers>
@@ -516,17 +521,16 @@
                         </Style.Triggers>
                     </Style>
                 </Grid.Style>
-                <Grid.ColumnDefinitions>
-                    <ColumnDefinition Width="160" />
-                    <ColumnDefinition />
-                    <ColumnDefinition Width="76" />
-                </Grid.ColumnDefinitions>
-                <TextBlock Text="{Binding Label}" VerticalAlignment="Center" />
-                <Slider Grid.Column="1" VerticalAlignment="Center" AutomationProperties.Name="{Binding Label}"
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto" />
+                    <RowDefinition Height="Auto" />
+                </Grid.RowDefinitions>
+                <TextBlock Text="{Binding Label}" />
+                <TextBlock Text="{Binding Text}" HorizontalAlignment="Right" />
+                <Slider Grid.Row="1" AutomationProperties.Name="{Binding Label}"
                         Minimum="{Binding Minimum}" Maximum="{Binding Maximum}" Ticks="{Binding Ticks}"
                         TickFrequency="{Binding Step}" SmallChange="{Binding Step}" LargeChange="5"
                         IsSnapToTickEnabled="True" Value="{Binding Value, Mode=TwoWay}" />
-                <TextBlock Grid.Column="2" Text="{Binding Text}" TextAlignment="Right" VerticalAlignment="Center" />
             </Grid>
         </DataTemplate>
     </Window.Resources>
@@ -536,20 +540,20 @@
             <ScaleTransform x:Name="Zoom" />
         </DockPanel.LayoutTransform>
         <Rectangle DockPanel.Dock="Top" Height="2" Fill="{DynamicResource Sunset}" />
-        <StackPanel x:Name="Bars" DockPanel.Dock="Top" Margin="16,8,16,0" SizeChanged="Bars_SizeChanged">
+        <StackPanel x:Name="Bars" DockPanel.Dock="Top" Margin="12,8,12,0" SizeChanged="Bars_SizeChanged">
             <Border x:Name="ConfirmBar" Style="{StaticResource CardBox}" BorderBrush="{DynamicResource Accent}" BorderThickness="1" Visibility="Collapsed">
-                <StackPanel>
-                    <TextBlock x:Name="ConfirmText" TextWrapping="Wrap" />
-                    <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,10,0,0">
+                <DockPanel>
+                    <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
                         <Button Style="{StaticResource FlatButton}" Content="Restore previous" Click="Revert_Click" />
                         <Button Style="{StaticResource MainButton}" Content="Keep" Click="Confirm_Click" />
                     </StackPanel>
-                </StackPanel>
+                    <TextBlock x:Name="ConfirmText" TextWrapping="Wrap" VerticalAlignment="Center" />
+                </DockPanel>
             </Border>
 
             <Border x:Name="WarningBar" Style="{StaticResource CardBox}" BorderBrush="{DynamicResource Warning}" BorderThickness="1" Visibility="Collapsed">
                 <DockPanel>
-                    <ui:ThemeIcon Style="{StaticResource Icon}" Text="&#xE7BA;" Foreground="{DynamicResource Warning}" VerticalAlignment="Top" Margin="0,2,10,0" />
+                    <ui:ThemeIcon Style="{StaticResource Icon}" Text="&#xE7BA;" Finish="Tinted" Foreground="{DynamicResource Warning}" VerticalAlignment="Top" Margin="0,1,10,0" />
                     <TextBlock x:Name="WarningText" TextWrapping="Wrap" />
                 </DockPanel>
             </Border>
@@ -559,67 +563,111 @@
                 <TabItem x:Name="HomeTab" Header="Home" ui:Glyph.Icon="&#xE80F;">
                     <StackPanel>
                         <UniformGrid Columns="3">
-                            <RadioButton x:Name="DailyButton" Style="{StaticResource Choice}" Padding="8,17" GroupName="Mode" Content="Daily" ui:Glyph.Icon="&#xE8BE;" Click="Mode_Click" />
-                            <RadioButton x:Name="GamesButton" Style="{StaticResource Choice}" Padding="8,17" GroupName="Mode" Content="Games" ui:Glyph.Icon="&#xE7FC;" Click="Mode_Click" />
-                            <RadioButton x:Name="MaximumButton" Style="{StaticResource Choice}" Padding="8,17" GroupName="Mode" Content="Maximum" ui:Glyph.Icon="&#xE945;" Click="Mode_Click" />
+                            <RadioButton x:Name="DailyButton" Style="{StaticResource Choice}" Padding="8,13" GroupName="Mode" Content="Daily" ui:Glyph.Icon="&#xE8BE;" Tag="{DynamicResource DailyColor}" Click="Mode_Click" />
+                            <RadioButton x:Name="GamesButton" Style="{StaticResource Choice}" Padding="8,13" GroupName="Mode" Content="Games" ui:Glyph.Icon="&#xE7FC;" Tag="{DynamicResource GamesColor}" Click="Mode_Click" />
+                            <RadioButton x:Name="MaximumButton" Style="{StaticResource Choice}" Padding="8,13" GroupName="Mode" Content="Maximum" ui:Glyph.Icon="&#xE945;" Tag="{DynamicResource MaximumColor}" Click="Mode_Click" />
                         </UniformGrid>
-                        <StackPanel Orientation="Horizontal" HorizontalAlignment="Center" Margin="0,2,0,8">
-                            <ui:ThemeIcon Style="{StaticResource Icon}" Text="&#xE765;" Foreground="{DynamicResource Muted}" VerticalAlignment="Center" />
+                        <StackPanel Orientation="Horizontal" HorizontalAlignment="Center" Margin="0,3,0,5">
+                            <ui:ThemeIcon Style="{StaticResource Icon}" Text="&#xE765;" />
                             <TextBlock x:Name="KeyHint" Style="{StaticResource Small}" Text="Mode key: next mode" VerticalAlignment="Center" />
                         </StackPanel>
 
                         <UniformGrid Columns="3">
                             <Border Style="{StaticResource CardBox}">
                                 <StackPanel>
-                                    <StackPanel Orientation="Horizontal">
-                                        <ui:ThemeIcon Style="{StaticResource Icon}" Text="&#xEEA1;" Foreground="{DynamicResource Cpu}" />
+                                    <DockPanel>
+                                        <ui:ThemeIcon Style="{StaticResource Icon}" Text="&#xEEA1;" Size="22" Accent="{DynamicResource Cpu}" />
+                                        <TextBlock x:Name="CpuHeat" DockPanel.Dock="Right" FontSize="12" FontWeight="SemiBold" VerticalAlignment="Center" />
                                         <TextBlock Text="CPU" FontWeight="SemiBold" Foreground="{DynamicResource Cpu}" VerticalAlignment="Center" />
-                                    </StackPanel>
+                                    </DockPanel>
                                     <TextBlock x:Name="CpuTemp" Style="{StaticResource Big}" Text="-" />
-                                    <TextBlock x:Name="CpuHeat" FontSize="12" FontWeight="SemiBold" />
-                                    <TextBlock x:Name="CpuNote" Style="{StaticResource Small}" Margin="0,3,0,0" />
+                                    <TextBlock x:Name="CpuNote" Style="{StaticResource Small}" />
                                 </StackPanel>
                             </Border>
                             <Border Style="{StaticResource CardBox}">
                                 <StackPanel>
-                                    <StackPanel Orientation="Horizontal">
-                                        <ui:ThemeIcon Style="{StaticResource Icon}" Text="&#xF211;" Foreground="{DynamicResource Gpu}" />
+                                    <DockPanel>
+                                        <ui:ThemeIcon Style="{StaticResource Icon}" Text="&#xF211;" Size="22" Accent="{DynamicResource Gpu}" />
+                                        <TextBlock x:Name="GpuHeat" DockPanel.Dock="Right" FontSize="12" FontWeight="SemiBold" VerticalAlignment="Center" />
                                         <TextBlock Text="GPU" FontWeight="SemiBold" Foreground="{DynamicResource Gpu}" VerticalAlignment="Center" />
-                                    </StackPanel>
+                                    </DockPanel>
                                     <TextBlock x:Name="GpuTemp" Style="{StaticResource Big}" Text="-" />
-                                    <TextBlock x:Name="GpuHeat" FontSize="12" FontWeight="SemiBold" />
-                                    <TextBlock x:Name="GpuNote" Style="{StaticResource Small}" Margin="0,3,0,0" />
+                                    <TextBlock x:Name="GpuNote" Style="{StaticResource Small}" />
                                 </StackPanel>
                             </Border>
                             <Border Style="{StaticResource CardBox}">
                                 <StackPanel>
-                                    <StackPanel Orientation="Horizontal">
-                                        <ui:ThemeIcon Style="{StaticResource Icon}" Text="&#xE7F8;" Foreground="{DynamicResource Chassis}" />
+                                    <DockPanel>
+                                        <ui:ThemeIcon Style="{StaticResource Icon}" Text="&#xE7F8;" Size="22" Accent="{DynamicResource Chassis}" />
+                                        <TextBlock x:Name="ChassisHeat" DockPanel.Dock="Right" FontSize="12" FontWeight="SemiBold" VerticalAlignment="Center" />
                                         <TextBlock Text="System" FontWeight="SemiBold" Foreground="{DynamicResource Chassis}" VerticalAlignment="Center" />
-                                    </StackPanel>
+                                    </DockPanel>
                                     <TextBlock x:Name="ChassisTemp" Style="{StaticResource Big}" Text="-" />
-                                    <TextBlock x:Name="ChassisHeat" FontSize="12" FontWeight="SemiBold" />
+                                    <TextBlock Style="{StaticResource Small}" Text="The laptop's third sensor" />
                                 </StackPanel>
                             </Border>
                         </UniformGrid>
 
-                        <Border Style="{StaticResource CardBox}">
-                            <StackPanel>
-                                <DockPanel>
-                                    <TextBlock x:Name="BoostText" DockPanel.Dock="Right" VerticalAlignment="Center" />
-                                    <ContentControl x:Name="FanStateText" Style="{StaticResource CardTitle}" Content="Starting" ui:Glyph.Icon="fan" />
-                                </DockPanel>
-                                <UniformGrid Columns="2" Margin="0,12,0,0">
-                                    <ui:FanGauge x:Name="CpuFanGauge" Title="CPU fan" HorizontalAlignment="Center" />
-                                    <ui:FanGauge x:Name="GpuFanGauge" Title="GPU fan" HorizontalAlignment="Center" />
-                                </UniformGrid>
-                            </StackPanel>
-                        </Border>
+                        <Grid>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="1.32*" />
+                                <ColumnDefinition />
+                            </Grid.ColumnDefinitions>
+                            <Border Style="{StaticResource CardBox}">
+                                <StackPanel>
+                                    <DockPanel>
+                                        <TextBlock x:Name="BoostText" DockPanel.Dock="Right" VerticalAlignment="Center" />
+                                        <ContentControl x:Name="FanStateText" Style="{StaticResource CardTitle}" Content="Starting" ui:Glyph.Icon="fan" />
+                                    </DockPanel>
+                                    <UniformGrid Columns="2" Margin="0,12,0,6">
+                                        <ui:FanGauge x:Name="CpuFanGauge" Title="CPU fan" HorizontalAlignment="Center" />
+                                        <ui:FanGauge x:Name="GpuFanGauge" Title="GPU fan" HorizontalAlignment="Center" />
+                                    </UniformGrid>
+                                    <StackPanel x:Name="NoiseRow" Orientation="Horizontal" HorizontalAlignment="Center" Background="Transparent" Margin="0,4,0,0"
+                                                ToolTip="Calculated from the speed of both fans with measurements made on this model. The laptop has no meter for it, and the desk and the room change it.">
+                                        <ui:ThemeIcon Style="{StaticResource Icon}" Text="&#xE767;" />
+                                        <TextBlock x:Name="NoiseNow" FontWeight="SemiBold" VerticalAlignment="Center" />
+                                        <TextBlock x:Name="NoiseWord" Foreground="{DynamicResource Muted}" Margin="6,0,0,0" VerticalAlignment="Center" />
+                                    </StackPanel>
+                                </StackPanel>
+                            </Border>
+                            <Border Grid.Column="1" Style="{StaticResource CardBox}">
+                                <StackPanel>
+                                    <DockPanel>
+                                        <TextBlock x:Name="PowerSource" DockPanel.Dock="Right" Style="{StaticResource Small}" VerticalAlignment="Center" />
+                                        <ContentControl Style="{StaticResource CardTitle}" Content="Power use" ui:Glyph.Icon="&#xE83E;" />
+                                    </DockPanel>
+                                    <ui:PowerDial x:Name="PowerNow" HorizontalAlignment="Center" Margin="0,10,0,6" />
+                                    <Grid>
+                                        <Grid.RowDefinitions>
+                                            <RowDefinition />
+                                            <RowDefinition />
+                                            <RowDefinition />
+                                        </Grid.RowDefinitions>
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="18" />
+                                            <ColumnDefinition />
+                                            <ColumnDefinition Width="Auto" />
+                                        </Grid.ColumnDefinitions>
+                                        <Rectangle Width="10" Height="10" HorizontalAlignment="Left" Fill="{DynamicResource CpuLine}" />
+                                        <TextBlock Grid.Column="1" Text="CPU" FontSize="13" Margin="0,1" />
+                                        <TextBlock x:Name="CpuWattsNow" Grid.Column="2" FontSize="13" Margin="0,1" TextAlignment="Right" />
+                                        <Rectangle Grid.Row="1" Width="10" Height="10" HorizontalAlignment="Left" Fill="{DynamicResource GpuLine}" />
+                                        <TextBlock Grid.Row="1" Grid.Column="1" Text="NVIDIA GPU" FontSize="13" Margin="0,1" />
+                                        <TextBlock x:Name="GpuWattsNow" Grid.Row="1" Grid.Column="2" FontSize="13" Margin="0,1" TextAlignment="Right" />
+                                        <Rectangle Grid.Row="2" Width="10" Height="10" HorizontalAlignment="Left" Fill="{DynamicResource ChassisLine}" />
+                                        <TextBlock Grid.Row="2" Grid.Column="1" Text="Screen and the rest" FontSize="13" Margin="0,1" />
+                                        <TextBlock x:Name="RestWattsNow" Grid.Row="2" Grid.Column="2" FontSize="13" Margin="0,1" TextAlignment="Right" />
+                                    </Grid>
+                                    <TextBlock x:Name="PowerNote" Style="{StaticResource Small}" Margin="0,8,0,0" />
+                                </StackPanel>
+                            </Border>
+                        </Grid>
 
                         <Border x:Name="PowerCard" Style="{StaticResource CardBox}">
                             <StackPanel>
                                 <ContentControl x:Name="PowerTitle" Style="{StaticResource CardTitle}" Content="CPU power limits" ui:Glyph.Icon="&#xEC4A;" />
-                                <UniformGrid Rows="1" Margin="0,10,0,2">
+                                <UniformGrid Rows="1" Margin="0,8,0,2">
                                     <StackPanel>
                                         <TextBlock Style="{StaticResource Small}" Text="Sustained" />
                                         <TextBlock x:Name="SustainedNow" Style="{StaticResource Figure}" />
@@ -649,65 +697,70 @@
                 <TabItem x:Name="ModesTab" Header="Modes" ui:Glyph.Icon="&#xE9E9;">
                     <StackPanel x:Name="ModesPage">
                         <UniformGrid Columns="3">
-                            <RadioButton x:Name="EditDaily" Style="{StaticResource Choice}" Padding="6" GroupName="Edit" Content="Daily" ui:Glyph.Icon="&#xE8BE;" Click="EditMode_Click" />
-                            <RadioButton x:Name="EditGames" Style="{StaticResource Choice}" Padding="6" GroupName="Edit" Content="Games" ui:Glyph.Icon="&#xE7FC;" Click="EditMode_Click" />
-                            <RadioButton x:Name="EditMaximum" Style="{StaticResource Choice}" Padding="6" GroupName="Edit" Content="Maximum" ui:Glyph.Icon="&#xE945;" Click="EditMode_Click" />
+                            <RadioButton x:Name="EditDaily" Style="{StaticResource Choice}" Padding="6,8" GroupName="Edit" Content="Daily" ui:Glyph.Icon="&#xE8BE;" Tag="{DynamicResource DailyColor}" Click="EditMode_Click" />
+                            <RadioButton x:Name="EditGames" Style="{StaticResource Choice}" Padding="6,8" GroupName="Edit" Content="Games" ui:Glyph.Icon="&#xE7FC;" Tag="{DynamicResource GamesColor}" Click="EditMode_Click" />
+                            <RadioButton x:Name="EditMaximum" Style="{StaticResource Choice}" Padding="6,8" GroupName="Edit" Content="Maximum" ui:Glyph.Icon="&#xE945;" Tag="{DynamicResource MaximumColor}" Click="EditMode_Click" />
                         </UniformGrid>
-                        <Border Style="{StaticResource CardBox}">
-                            <StackPanel>
-                                <Grid Margin="0,0,0,4">
-                                    <ContentControl Style="{StaticResource CardTitle}" Content="Fans" ui:Glyph.Icon="fan" />
-                                    <Border Style="{StaticResource Segments}">
-                                        <StackPanel Orientation="Horizontal">
-                                            <RadioButton x:Name="FansTarget" Style="{StaticResource Segment}" GroupName="Fans" Content="Temperature target" Click="Fans_Click" />
-                                            <RadioButton x:Name="FansAuto" Style="{StaticResource Segment}" GroupName="Fans" Content="Factory"
-                                                         ToolTip="The laptop controls the fans." Click="Fans_Click" />
-                                        </StackPanel>
-                                    </Border>
-                                </Grid>
-                                <ItemsControl x:Name="FanRows" Focusable="False" ItemTemplate="{StaticResource SliderRow}" />
-                            </StackPanel>
-                        </Border>
-                        <Border Style="{StaticResource CardBox}">
-                            <StackPanel>
-                                <ContentControl Style="{StaticResource CardTitle}" Content="CPU" ui:Glyph.Icon="&#xEEA1;" Margin="0,0,0,4" />
-                                <ItemsControl x:Name="CpuRows" Focusable="False" ItemTemplate="{StaticResource SliderRow}" />
-                            </StackPanel>
-                        </Border>
-                        <Border Style="{StaticResource CardBox}">
-                            <StackPanel>
-                                <Grid Margin="0,0,0,8" Background="Transparent"
-                                      ToolTip="How much power the graphics card can use.">
-                                    <ContentControl Style="{StaticResource CardTitle}" Content="Laptop mode and GPU" ui:Glyph.Icon="&#xE7F8;" />
-                                    <!-- Eco is not offered until it is tested with the charger: only a test configuration chooses it. -->
-                                    <TextBlock x:Name="LaptopEcoNote" Style="{StaticResource Small}" HorizontalAlignment="Right" VerticalAlignment="Center" Visibility="Collapsed"
-                                               Text="Eco, from a test" ToolTip="The mode that the laptop uses on battery." />
-                                </Grid>
-                                <UniformGrid Columns="4" Background="Transparent"
-                                             ToolTip="How much power the graphics card can use.">
-                                    <RadioButton x:Name="LaptopQuiet" Style="{StaticResource Option}" GroupName="Laptop" Content="Quiet" Click="Laptop_Click" />
-                                    <RadioButton x:Name="LaptopBalanced" Style="{StaticResource Option}" GroupName="Laptop" Content="Balanced" Click="Laptop_Click" />
-                                    <RadioButton x:Name="LaptopPerformance" Style="{StaticResource Option}" GroupName="Laptop" Content="Performance" Click="Laptop_Click" />
-                                    <RadioButton x:Name="LaptopTurbo" Style="{StaticResource Option}" GroupName="Laptop" Content="Turbo" Margin="18,0,0,0" Click="Laptop_Click" />
-                                </UniformGrid>
-                                <Grid Margin="0,14,0,6">
-                                    <Grid.ColumnDefinitions>
-                                        <ColumnDefinition Width="160" />
-                                        <ColumnDefinition />
-                                    </Grid.ColumnDefinitions>
-                                    <TextBlock Text="GPU clock" VerticalAlignment="Center" />
-                                    <Border Style="{StaticResource Segments}" Grid.Column="1" Margin="0,-6" HorizontalAlignment="Left">
-                                        <StackPanel Orientation="Horizontal">
-                                            <RadioButton x:Name="GpuNone" Style="{StaticResource Segment}" GroupName="GpuClock" Content="No limit" Click="GpuClock_Click" />
-                                            <RadioButton x:Name="GpuFixed" Style="{StaticResource Segment}" GroupName="GpuClock" Content="Fixed" Click="GpuClock_Click" />
-                                            <RadioButton x:Name="GpuAuto" Style="{StaticResource Segment}" GroupName="GpuClock" Content="Automatic" Click="GpuClock_Click"
-                                                         ToolTip="Lowers the clock when the fans are not enough to hold the target temperature." />
-                                        </StackPanel>
-                                    </Border>
-                                </Grid>
-                                <ItemsControl x:Name="GpuRows" Focusable="False" ItemTemplate="{StaticResource SliderRow}" />
-                            </StackPanel>
-                        </Border>
+                        <UniformGrid Columns="2">
+                          <StackPanel>
+                            <Border Style="{StaticResource CardBox}">
+                                <StackPanel>
+                                    <Grid Margin="0,2,0,8">
+                                        <ContentControl Style="{StaticResource CardTitle}" Content="Fans" ui:Glyph.Icon="fan" />
+                                        <Border Style="{StaticResource Segments}">
+                                            <StackPanel Orientation="Horizontal">
+                                                <RadioButton x:Name="FansTarget" Style="{StaticResource Segment}" GroupName="Fans" Content="Temperature target" Click="Fans_Click" />
+                                                <RadioButton x:Name="FansAuto" Style="{StaticResource Segment}" GroupName="Fans" Content="Factory"
+                                                             ToolTip="The laptop controls the fans." Click="Fans_Click" />
+                                            </StackPanel>
+                                        </Border>
+                                    </Grid>
+                                    <ItemsControl x:Name="FanRows" Focusable="False" ItemTemplate="{StaticResource SliderRow}" />
+                                    <TextBlock Style="{StaticResource Small}" Margin="0,4,0,2" Text="The noise is calculated for a cool laptop at the minimum, and for one under load at the maximum." />
+                                </StackPanel>
+                            </Border>
+                            <Border Style="{StaticResource CardBox}">
+                                <StackPanel>
+                                    <Grid Margin="0,2,0,8">
+                                        <ContentControl Style="{StaticResource CardTitle}" Content="GPU clock" ui:Glyph.Icon="&#xF211;" />
+                                        <Border Style="{StaticResource Segments}">
+                                            <StackPanel Orientation="Horizontal">
+                                                <RadioButton x:Name="GpuNone" Style="{StaticResource Segment}" GroupName="GpuClock" Content="No limit" Click="GpuClock_Click" />
+                                                <RadioButton x:Name="GpuFixed" Style="{StaticResource Segment}" GroupName="GpuClock" Content="Fixed" Click="GpuClock_Click" />
+                                                <RadioButton x:Name="GpuAuto" Style="{StaticResource Segment}" GroupName="GpuClock" Content="Automatic" Click="GpuClock_Click"
+                                                             ToolTip="Lowers the clock when the fans are not enough to hold the target temperature." />
+                                            </StackPanel>
+                                        </Border>
+                                    </Grid>
+                                    <ItemsControl x:Name="GpuRows" Focusable="False" ItemTemplate="{StaticResource SliderRow}" />
+                                </StackPanel>
+                            </Border>
+                          </StackPanel>
+                          <StackPanel>
+                            <Border Style="{StaticResource CardBox}">
+                                <StackPanel>
+                                    <ContentControl Style="{StaticResource CardTitle}" Content="CPU" ui:Glyph.Icon="&#xEEA1;" Margin="0,2,0,8" />
+                                    <ItemsControl x:Name="CpuRows" Focusable="False" ItemTemplate="{StaticResource SliderRow}" />
+                                </StackPanel>
+                            </Border>
+                            <Border Style="{StaticResource CardBox}">
+                                <StackPanel Background="Transparent" ToolTip="How much power the graphics card can use.">
+                                    <Grid Margin="0,2,0,10">
+                                        <ContentControl Style="{StaticResource CardTitle}" Content="Laptop mode" ui:Glyph.Icon="&#xE7F8;" />
+                                        <!-- Eco is not offered until it is tested with the charger: only a test configuration chooses it. -->
+                                        <TextBlock x:Name="LaptopEcoNote" Style="{StaticResource Small}" HorizontalAlignment="Right" VerticalAlignment="Center" Visibility="Collapsed"
+                                                   Text="Eco, from a test" ToolTip="The mode that the laptop uses on battery." />
+                                    </Grid>
+                                    <UniformGrid Columns="2">
+                                        <RadioButton x:Name="LaptopQuiet" Style="{StaticResource Option}" GroupName="Laptop" Content="Quiet" Margin="0,3" Click="Laptop_Click" />
+                                        <RadioButton x:Name="LaptopBalanced" Style="{StaticResource Option}" GroupName="Laptop" Content="Balanced" Margin="0,3" Click="Laptop_Click" />
+                                        <RadioButton x:Name="LaptopPerformance" Style="{StaticResource Option}" GroupName="Laptop" Content="Performance" Margin="0,3" Click="Laptop_Click" />
+                                        <RadioButton x:Name="LaptopTurbo" Style="{StaticResource Option}" GroupName="Laptop" Content="Turbo" Margin="0,3" Click="Laptop_Click" />
+                                    </UniformGrid>
+                                </StackPanel>
+                            </Border>
+                          </StackPanel>
+                        </UniformGrid>
                         <DockPanel Margin="4,8,4,0">
                             <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
                                 <Button Style="{StaticResource FlatButton}" Content="Restore defaults" ui:Glyph.Icon="&#xE777;" Click="Defaults_Click"
@@ -718,7 +771,7 @@
                             <TextBlock x:Name="ProfileNote" Style="{StaticResource Small}" Margin="10,0,0,0" VerticalAlignment="Center" TextWrapping="NoWrap" TextTrimming="CharacterEllipsis" />
                         </DockPanel>
                         <Popup x:Name="ProfilePopup" PlacementTarget="{Binding ElementName=ProfilesButton}" Placement="Top" VerticalOffset="-6" StaysOpen="False" AllowsTransparency="True">
-                            <Border Width="430" Padding="16,12,16,14" Background="{DynamicResource Card}" CornerRadius="{DynamicResource Round}" BorderThickness="1" BorderBrush="{DynamicResource Outline}">
+                            <Border Width="430" Padding="16,12,16,12" Background="{DynamicResource Card}" CornerRadius="{DynamicResource Round}" BorderThickness="1" BorderBrush="{DynamicResource Outline}">
                                 <StackPanel>
                                     <ContentControl Style="{StaticResource CardTitle}" Content="Profiles" ui:Glyph.Icon="&#xE81E;" />
                                     <TextBlock Style="{StaticResource Small}" Margin="0,4,0,10" Text="Click a profile to fill in this tab. Save the mode to apply it." />
@@ -727,7 +780,8 @@
                                         <StackPanel x:Name="ProfileList" />
                                     </ScrollViewer>
                                     <TextBlock Style="{StaticResource Small}" Margin="0,6,0,4" Text="Save these values as" />
-                                    <DockPanel>
+                                    <!-- The margin below: rounding can leave this panel one pixel short, and that pixel was the lower edge of the box. -->
+                                    <DockPanel Margin="0,0,0,2">
                                         <Button x:Name="ProfileSave" DockPanel.Dock="Right" Style="{StaticResource MainButton}" Background="{DynamicResource EditAccent}" Content="Save profile" />
                                         <TextBox x:Name="ProfileName" Padding="7,0" VerticalContentAlignment="Center" Foreground="{DynamicResource Text}" CaretBrush="{DynamicResource Text}"
                                                  Background="{DynamicResource Dusk}" BorderBrush="{DynamicResource Outline}" AutomationProperties.Name="Name of the profile" />
@@ -753,114 +807,117 @@
                                 </Border>
                             </Grid>
                         </Border>
-                        <StackPanel x:Name="LightOptions">
-                            <StackPanel.Style>
-                                <Style TargetType="StackPanel">
+                        <UniformGrid x:Name="LightOptions" Columns="2">
+                            <UniformGrid.Style>
+                                <Style TargetType="UniformGrid">
                                     <Style.Triggers>
                                         <Trigger Property="IsEnabled" Value="False">
                                             <Setter Property="Opacity" Value="0.4" />
                                         </Trigger>
                                     </Style.Triggers>
                                 </Style>
-                            </StackPanel.Style>
-                            <Border Style="{StaticResource CardBox}">
-                                <StackPanel>
-                                    <Grid Margin="0,0,0,8">
-                                        <ContentControl Style="{StaticResource CardTitle}" Content="Keyboard effect" ui:Glyph.Icon="&#xE765;" />
-                                        <ItemsControl x:Name="SpeedRow" HorizontalAlignment="Right" Focusable="False" ItemTemplate="{StaticResource TitleSlider}" />
-                                    </Grid>
-                                    <UniformGrid x:Name="LightEffects" Columns="4" Margin="-3,0" />
-                                    <TextBlock x:Name="EffectNote" Style="{StaticResource Small}" Text="This effect uses its own colors." Margin="0,4,0,2" />
-                                    <Grid x:Name="DirectionRow" Margin="0,5">
-                                        <TextBlock Text="Wave direction" VerticalAlignment="Center" />
-                                        <Border Style="{StaticResource Segments}" Margin="160,-6,0,-6" HorizontalAlignment="Left">
-                                            <StackPanel Orientation="Horizontal">
-                                                <RadioButton x:Name="WaveRight" Style="{StaticResource Segment}" GroupName="LightDirection" Content="To the right" Click="Lights_Click" />
-                                                <RadioButton x:Name="WaveLeft" Style="{StaticResource Segment}" GroupName="LightDirection" Content="To the left" Click="Lights_Click" />
-                                            </StackPanel>
-                                        </Border>
-                                    </Grid>
-                                    <Grid x:Name="RestRow" Margin="0,5,0,2" Background="Transparent"
-                                          ToolTip="Only keys count, not the mouse or the touchpad. The next key lights the keyboard again.">
-                                        <TextBlock Text="Turn off when unused" VerticalAlignment="Center" />
-                                        <Border Style="{StaticResource Segments}" Margin="160,-6,0,-6" HorizontalAlignment="Left">
-                                            <StackPanel Orientation="Horizontal">
-                                                <RadioButton x:Name="RestOff" Style="{StaticResource Segment}" GroupName="LightRest" Content="Off" Click="Lights_Click" />
-                                                <RadioButton x:Name="RestOn" Style="{StaticResource Segment}" GroupName="LightRest" Content="On" Click="Lights_Click" />
-                                            </StackPanel>
-                                        </Border>
-                                        <ItemsControl x:Name="RestTimeRow" HorizontalAlignment="Right" VerticalAlignment="Center" Focusable="False" ItemTemplate="{StaticResource TimeSlider}" />
-                                    </Grid>
-                                </StackPanel>
-                            </Border>
-                            <Border Style="{StaticResource CardBox}">
-                                <StackPanel>
-                                    <Grid Margin="0,0,0,8">
-                                        <ContentControl Style="{StaticResource CardTitle}" Content="Lid logo effect" ui:Glyph.Icon="&#xE7F8;" />
-                                        <ItemsControl x:Name="LogoSpeedRow" HorizontalAlignment="Right" Focusable="False" ItemTemplate="{StaticResource TitleSlider}" />
-                                    </Grid>
-                                    <UniformGrid x:Name="LogoEffects" Columns="4" Margin="-3,0" />
-                                </StackPanel>
-                            </Border>
-                            <Border x:Name="ColorCard" Style="{StaticResource CardBox}">
-                                <StackPanel>
-                                    <Grid>
-                                        <ContentControl x:Name="ColorTitle" Style="{StaticResource CardTitle}" Content="Color" ui:Glyph.Icon="&#xE790;" />
-                                        <Border Style="{StaticResource Segments}">
-                                            <StackPanel Orientation="Horizontal">
-                                                <RadioButton x:Name="ColorMode" Style="{StaticResource Segment}" GroupName="LightColor" Content="Current mode" Click="Lights_Click" />
-                                                <RadioButton x:Name="ColorCustom" Style="{StaticResource Segment}" GroupName="LightColor" Content="Custom" Click="Lights_Click" />
-                                            </StackPanel>
-                                        </Border>
-                                    </Grid>
-                                    <StackPanel x:Name="CustomColors" Margin="0,8,0,0">
-                                        <StackPanel Orientation="Horizontal" HorizontalAlignment="Center" Background="Transparent">
-                                            <Border x:Name="KeyboardBox" CornerRadius="{DynamicResource Round}" BorderThickness="2" BorderBrush="{DynamicResource Line}" Background="{DynamicResource Dusk}" Padding="3" Margin="0,0,10,0">
-                                                <UniformGrid x:Name="KeyboardParts" Columns="4" Width="368" />
-                                            </Border>
-                                            <Border x:Name="LogoBox" CornerRadius="{DynamicResource Round}" BorderThickness="2" BorderBrush="{DynamicResource Line}" Background="{DynamicResource Dusk}" Padding="3">
-                                                <Grid x:Name="LogoPart" Width="88" />
-                                            </Border>
-                                        </StackPanel>
-                                        <Grid Margin="0,3,0,5">
-                                            <Grid x:Name="WholePart" HorizontalAlignment="Left" />
-                                            <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
-                                                <TextBlock Text="Painting:" Foreground="{DynamicResource Muted}" Margin="0,0,5,0" />
-                                                <TextBlock x:Name="PartName" FontWeight="SemiBold" />
-                                            </StackPanel>
+                            </UniformGrid.Style>
+                            <StackPanel>
+                                <Border Style="{StaticResource CardBox}">
+                                    <StackPanel>
+                                        <Grid Margin="0,0,0,8">
+                                            <ContentControl Style="{StaticResource CardTitle}" Content="Keyboard effect" ui:Glyph.Icon="&#xE765;" />
+                                            <ItemsControl x:Name="SpeedRow" HorizontalAlignment="Right" VerticalAlignment="Center" Focusable="False" ItemTemplate="{StaticResource TitleSlider}" />
                                         </Grid>
-                                        <DockPanel>
-                                            <ui:ColorField x:Name="Shades" Width="190" Height="90" AutomationProperties.Name="Shade of the color" />
-                                            <StackPanel Margin="16,0,0,0">
-                                                <ui:ColorField x:Name="Hues" Hues="True" Height="14" AutomationProperties.Name="Color" />
-                                                <StackPanel Orientation="Horizontal" Margin="0,9,0,7">
-                                                    <Border x:Name="NowColor" Width="30" Height="26" CornerRadius="{DynamicResource RoundSmall}" BorderThickness="1" BorderBrush="{DynamicResource Outline}" />
-                                                    <TextBox x:Name="ColorCode" Width="82" MaxLength="7" Margin="9,0" Padding="5,3" VerticalAlignment="Center" FontFamily="Consolas" Foreground="{DynamicResource Text}" CaretBrush="{DynamicResource Text}"
-                                                             Background="{DynamicResource Dusk}" BorderBrush="{DynamicResource Outline}" AutomationProperties.Name="Color code" ToolTip="For example #FF0050" />
-                                                    <TextBlock Text="Color code" Style="{StaticResource Small}" VerticalAlignment="Center" />
+                                        <UniformGrid x:Name="LightEffects" Columns="3" Margin="-3,0" />
+                                        <TextBlock x:Name="EffectNote" Style="{StaticResource Small}" Text="This effect uses its own colors." Margin="0,4,0,2" />
+                                        <Grid x:Name="DirectionRow" Margin="0,8,0,5">
+                                            <TextBlock Text="Wave direction" VerticalAlignment="Center" />
+                                            <Border Style="{StaticResource Segments}">
+                                                <StackPanel Orientation="Horizontal">
+                                                    <RadioButton x:Name="WaveRight" Style="{StaticResource Segment}" GroupName="LightDirection" Content="To the right" Click="Lights_Click" />
+                                                    <RadioButton x:Name="WaveLeft" Style="{StaticResource Segment}" GroupName="LightDirection" Content="To the left" Click="Lights_Click" />
                                                 </StackPanel>
-                                                <UniformGrid x:Name="Swatches" Columns="6" Margin="-4,0" />
-                                            </StackPanel>
-                                        </DockPanel>
+                                            </Border>
+                                        </Grid>
+                                        <Grid x:Name="RestRow" Margin="0,10,0,2" Background="Transparent"
+                                              ToolTip="Only keys count, not the mouse or the touchpad. The next key lights the keyboard again.">
+                                            <Grid.RowDefinitions>
+                                                <RowDefinition Height="Auto" />
+                                                <RowDefinition Height="Auto" />
+                                            </Grid.RowDefinitions>
+                                            <TextBlock Text="Turn off when unused" VerticalAlignment="Center" />
+                                            <Border Style="{StaticResource Segments}">
+                                                <StackPanel Orientation="Horizontal">
+                                                    <RadioButton x:Name="RestOff" Style="{StaticResource Segment}" GroupName="LightRest" Content="Off" Click="Lights_Click" />
+                                                    <RadioButton x:Name="RestOn" Style="{StaticResource Segment}" GroupName="LightRest" Content="On" Click="Lights_Click" />
+                                                </StackPanel>
+                                            </Border>
+                                            <ItemsControl x:Name="RestTimeRow" Grid.Row="1" Margin="0,14,0,2" HorizontalAlignment="Right" Focusable="False" ItemTemplate="{StaticResource TimeSlider}" />
+                                        </Grid>
                                     </StackPanel>
-                                </StackPanel>
-                            </Border>
-                            <Border Style="{StaticResource CardBox}">
-                                <StackPanel>
-                                    <ItemsControl x:Name="BrightnessRow" Focusable="False" ItemTemplate="{StaticResource SliderRow}" />
-                                    <Grid Margin="0,4">
-                                        <TextBlock Text="Mode key" VerticalAlignment="Center" />
-                                        <Border Style="{StaticResource Segments}" Margin="160,-6,0,-6" HorizontalAlignment="Left">
-                                            <StackPanel Orientation="Horizontal">
-                                                <RadioButton x:Name="KeyMode" Style="{StaticResource Segment}" GroupName="LightKey" Content="Current mode" Click="Lights_Click" />
-                                                <RadioButton x:Name="KeyFactory" Style="{StaticResource Segment}" GroupName="LightKey" Content="Factory"
-                                                             ToolTip="The keyboard blinks once when you choose it." Click="Lights_Click" />
+                                </Border>
+                                <Border Style="{StaticResource CardBox}">
+                                    <StackPanel>
+                                        <Grid Margin="0,0,0,8">
+                                            <ContentControl Style="{StaticResource CardTitle}" Content="Lid logo effect" ui:Glyph.Icon="&#xE7F8;" />
+                                            <ItemsControl x:Name="LogoSpeedRow" HorizontalAlignment="Right" VerticalAlignment="Center" Focusable="False" ItemTemplate="{StaticResource TitleSlider}" />
+                                        </Grid>
+                                        <UniformGrid x:Name="LogoEffects" Columns="3" Margin="-3,0" />
+                                    </StackPanel>
+                                </Border>
+                            </StackPanel>
+                            <StackPanel>
+                                <Border Style="{StaticResource CardBox}">
+                                    <StackPanel>
+                                        <ItemsControl x:Name="BrightnessRow" Focusable="False" ItemTemplate="{StaticResource SliderRow}" />
+                                        <Grid Margin="0,9,0,5">
+                                            <TextBlock Text="Mode key" VerticalAlignment="Center" />
+                                            <Border Style="{StaticResource Segments}">
+                                                <StackPanel Orientation="Horizontal">
+                                                    <RadioButton x:Name="KeyMode" Style="{StaticResource Segment}" GroupName="LightKey" Content="Current mode" Click="Lights_Click" />
+                                                    <RadioButton x:Name="KeyFactory" Style="{StaticResource Segment}" GroupName="LightKey" Content="Factory"
+                                                                 ToolTip="The keyboard blinks once when you choose it." Click="Lights_Click" />
+                                                </StackPanel>
+                                            </Border>
+                                        </Grid>
+                                    </StackPanel>
+                                </Border>
+                                <Border x:Name="ColorCard" Style="{StaticResource CardBox}">
+                                    <StackPanel>
+                                        <Grid Margin="0,2">
+                                            <ContentControl x:Name="ColorTitle" Style="{StaticResource CardTitle}" Content="Color" ui:Glyph.Icon="&#xE790;" />
+                                            <Border Style="{StaticResource Segments}">
+                                                <StackPanel Orientation="Horizontal">
+                                                    <RadioButton x:Name="ColorMode" Style="{StaticResource Segment}" GroupName="LightColor" Content="Current mode" Click="Lights_Click" />
+                                                    <RadioButton x:Name="ColorCustom" Style="{StaticResource Segment}" GroupName="LightColor" Content="Custom" Click="Lights_Click" />
+                                                </StackPanel>
+                                            </Border>
+                                        </Grid>
+                                        <StackPanel x:Name="CustomColors" Margin="0,8,0,0">
+                                            <StackPanel Orientation="Horizontal" HorizontalAlignment="Center" Background="Transparent">
+                                                <Border x:Name="KeyboardBox" CornerRadius="{DynamicResource Round}" BorderThickness="2" BorderBrush="{DynamicResource Line}" Background="{DynamicResource Dusk}" Padding="2" Margin="0,0,8,0">
+                                                    <UniformGrid x:Name="KeyboardParts" Columns="4" Width="252" />
+                                                </Border>
+                                                <Border x:Name="LogoBox" CornerRadius="{DynamicResource Round}" BorderThickness="2" BorderBrush="{DynamicResource Line}" Background="{DynamicResource Dusk}" Padding="2">
+                                                    <Grid x:Name="LogoPart" Width="72" />
+                                                </Border>
                                             </StackPanel>
-                                        </Border>
-                                    </Grid>
-                                </StackPanel>
-                            </Border>
-                        </StackPanel>
+                                            <Grid Margin="0,5,0,8">
+                                                <Grid x:Name="WholePart" HorizontalAlignment="Left" />
+                                                <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
+                                                    <TextBlock Text="Painting:" Foreground="{DynamicResource Muted}" Margin="0,0,5,0" />
+                                                    <TextBlock x:Name="PartName" FontWeight="SemiBold" />
+                                                </StackPanel>
+                                            </Grid>
+                                            <ui:ColorField x:Name="Shades" Height="96" AutomationProperties.Name="Shade of the color" />
+                                            <ui:ColorField x:Name="Hues" Hues="True" Height="14" Margin="0,10,0,0" AutomationProperties.Name="Color" />
+                                            <DockPanel Margin="0,10,0,0">
+                                                <Border x:Name="NowColor" Width="30" Height="28" CornerRadius="{DynamicResource RoundSmall}" BorderThickness="1" BorderBrush="{DynamicResource Outline}" />
+                                                <TextBox x:Name="ColorCode" Width="78" MaxLength="7" Margin="9,0,12,0" Padding="5,3" VerticalAlignment="Center" FontFamily="Consolas" Foreground="{DynamicResource Text}" CaretBrush="{DynamicResource Text}"
+                                                         Background="{DynamicResource Dusk}" BorderBrush="{DynamicResource Outline}" AutomationProperties.Name="Color code" ToolTip="For example #FF0050" />
+                                                <UniformGrid x:Name="Swatches" Columns="6" />
+                                            </DockPanel>
+                                        </StackPanel>
+                                    </StackPanel>
+                                </Border>
+                            </StackPanel>
+                        </UniformGrid>
                         <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,4,4,0">
                             <Button x:Name="DefaultColors" Style="{StaticResource FlatButton}" Content="Default colors" ui:Glyph.Icon="&#xE790;" Click="DefaultColors_Click" />
                             <Button x:Name="DefaultLights" Style="{StaticResource FlatButton}" Content="Restore defaults" ui:Glyph.Icon="&#xE777;" Click="DefaultLights_Click" />
@@ -870,110 +927,127 @@
 
                 <TabItem x:Name="ScreenTab" Header="Screen" ui:Glyph.Icon="&#xE7F4;">
                     <StackPanel x:Name="ScreenPage">
-                        <Border Style="{StaticResource CardBox}">
-                            <StackPanel>
-                                <Grid Margin="0,0,0,10">
-                                    <ContentControl Style="{StaticResource CardTitle}" Content="Refresh rate" ui:Glyph.Icon="&#xE72C;" />
-                                    <TextBlock x:Name="ScreenGpu" Style="{StaticResource Small}" HorizontalAlignment="Right" VerticalAlignment="Center" />
-                                </Grid>
-                                <UniformGrid x:Name="Rates" Columns="4" />
-                                <TextBlock x:Name="DynamicNote" Style="{StaticResource Small}" Text="Dynamic refresh rate is on. Choosing a rate turns it off." />
-                            </StackPanel>
-                        </Border>
-                        <Border x:Name="SlowCard" Style="{StaticResource CardBox}">
-                            <StackPanel>
-                                <Grid>
-                                    <ContentControl Style="{StaticResource CardTitle}" Content="60 Hz on battery" ui:Glyph.Icon="&#xEBAA;" />
-                                    <Border Style="{StaticResource Segments}">
-                                        <StackPanel Orientation="Horizontal">
-                                            <RadioButton x:Name="SlowOn" Style="{StaticResource Segment}" GroupName="SlowOnBattery" Content="On" />
-                                            <RadioButton x:Name="SlowOff" Style="{StaticResource Segment}" GroupName="SlowOnBattery" Content="Off" />
-                                        </StackPanel>
-                                    </Border>
-                                </Grid>
-                                <TextBlock Style="{StaticResource Small}" Margin="0,8,0,0"
-                                           Text="Only from 120, 144 or 165 Hz. The rate comes back with the charger." />
-                            </StackPanel>
-                        </Border>
-                        <Border Style="{StaticResource CardBox}">
-                            <StackPanel>
-                                <ContentControl Style="{StaticResource CardTitle}" Content="Extra rates" ui:Glyph.Icon="&#xE710;" Margin="0,0,0,10"
-                                                ToolTip="Added rates stay, also without Anemos." />
-                                <UniformGrid x:Name="MissingRates" Columns="4" />
-                                <TextBlock x:Name="AddNote" Style="{StaticResource Small}" />
-                                <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,10,0,2">
-                                    <Button x:Name="RemoveRates" Style="{StaticResource FlatButton}" Content="Remove added rates" ui:Glyph.Icon="&#xE74D;"
-                                            ToolTip="The screen flickers or goes dark meanwhile." />
-                                    <Button x:Name="AddRates" Style="{StaticResource MainButton}" Content="Add" ui:Glyph.Icon="&#xE710;" />
+                        <UniformGrid Columns="2">
+                          <StackPanel>
+                            <Border Style="{StaticResource CardBox}">
+                                <StackPanel>
+                                    <Grid Margin="0,0,0,10">
+                                        <ContentControl Style="{StaticResource CardTitle}" Content="Refresh rate" ui:Glyph.Icon="&#xE72C;" />
+                                        <TextBlock x:Name="ScreenGpu" Style="{StaticResource Small}" HorizontalAlignment="Right" VerticalAlignment="Center" />
+                                    </Grid>
+                                    <UniformGrid x:Name="Rates" Columns="3" />
+                                    <TextBlock x:Name="DynamicNote" Style="{StaticResource Small}" Text="Dynamic refresh rate is on. Choosing a rate turns it off." />
                                 </StackPanel>
-                            </StackPanel>
-                        </Border>
-                        <Border Style="{StaticResource CardBox}">
-                            <StackPanel>
-                                <Grid Margin="0,0,0,10">
-                                    <ContentControl Style="{StaticResource CardTitle}" Content="GPU mode" ui:Glyph.Icon="&#xF211;" />
-                                    <TextBlock x:Name="GraphicsInUseText" Style="{StaticResource Small}" HorizontalAlignment="Right" VerticalAlignment="Center" />
-                                </Grid>
-                                <UniformGrid x:Name="GraphicsOptions" Columns="3">
-                                    <RadioButton x:Name="GraphicsOptimus" Style="{StaticResource Option}" GroupName="Graphics" Content="Optimus" Click="Graphics_Click"
-                                                 ToolTip="The NVIDIA GPU sleeps when no game needs it." />
-                                    <RadioButton x:Name="GraphicsAutomatic" Style="{StaticResource Option}" GroupName="Graphics" Content="Automatic" Click="Graphics_Click"
-                                                 ToolTip="The NVIDIA GPU drives the screen while a game fills it. It sleeps less than in Optimus." />
-                                    <RadioButton x:Name="GraphicsNvidia" Style="{StaticResource Option}" GroupName="Graphics" Content="NVIDIA only" Click="Graphics_Click"
-                                                 ToolTip="The NVIDIA GPU never sleeps. The video outputs and the refresh rates can change." />
-                                </UniformGrid>
-                                <TextBlock x:Name="GraphicsNote" Style="{StaticResource Small}" Margin="0,8,0,0" TextWrapping="Wrap" />
-                                <StackPanel x:Name="GraphicsRestartPanel" Margin="0,10,0,0" Visibility="Collapsed">
-                                    <TextBlock x:Name="GraphicsRestart" TextWrapping="Wrap" Foreground="{DynamicResource Warning}" />
-                                    <StackPanel x:Name="GraphicsRestartButtons" Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,10,0,2">
-                                        <Button x:Name="RestartLater" Style="{StaticResource FlatButton}" Content="Later" Click="RestartLater_Click" />
-                                        <Button x:Name="RestartNow" Style="{StaticResource MainButton}" Content="Restart now" ui:Glyph.Icon="&#xE777;" Click="RestartNow_Click" />
+                            </Border>
+                            <Border x:Name="SlowCard" Style="{StaticResource CardBox}">
+                                <StackPanel>
+                                    <Grid Margin="0,2,0,0">
+                                        <ContentControl Style="{StaticResource CardTitle}" Content="60 Hz on battery" ui:Glyph.Icon="&#xEBAA;" />
+                                        <Border Style="{StaticResource Segments}">
+                                            <StackPanel Orientation="Horizontal">
+                                                <RadioButton x:Name="SlowOn" Style="{StaticResource Segment}" GroupName="SlowOnBattery" Content="On" />
+                                                <RadioButton x:Name="SlowOff" Style="{StaticResource Segment}" GroupName="SlowOnBattery" Content="Off" />
+                                            </StackPanel>
+                                        </Border>
+                                    </Grid>
+                                    <TextBlock Style="{StaticResource Small}" Margin="0,8,0,0"
+                                               Text="Only from 120, 144 or 165 Hz. The rate comes back with the charger." />
+                                </StackPanel>
+                            </Border>
+                            <TextBlock x:Name="ScreenMessage" Margin="18,8,18,0" TextWrapping="Wrap" />
+                            <TextBlock x:Name="RestartNote" Style="{StaticResource Small}" Margin="18,8,18,0" Visibility="Collapsed"
+                                       Text="Restart Windows when you can. Until then, the NVIDIA GPU stays awake." />
+                          </StackPanel>
+                          <StackPanel>
+                            <Border Style="{StaticResource CardBox}">
+                                <StackPanel>
+                                    <Grid Margin="0,0,0,10">
+                                        <ContentControl Style="{StaticResource CardTitle}" Content="GPU mode" ui:Glyph.Icon="&#xF211;" />
+                                        <TextBlock x:Name="GraphicsInUseText" Style="{StaticResource Small}" HorizontalAlignment="Right" VerticalAlignment="Center" />
+                                    </Grid>
+                                    <UniformGrid x:Name="GraphicsOptions" Columns="3">
+                                        <RadioButton x:Name="GraphicsOptimus" Style="{StaticResource Option}" GroupName="Graphics" Content="Optimus" Click="Graphics_Click"
+                                                     ToolTip="The NVIDIA GPU sleeps when no game needs it." />
+                                        <RadioButton x:Name="GraphicsAutomatic" Style="{StaticResource Option}" GroupName="Graphics" Content="Automatic" Click="Graphics_Click"
+                                                     ToolTip="The NVIDIA GPU drives the screen while a game fills it. It sleeps less than in Optimus." />
+                                        <RadioButton x:Name="GraphicsNvidia" Style="{StaticResource Option}" GroupName="Graphics" Content="NVIDIA only" Click="Graphics_Click"
+                                                     ToolTip="The NVIDIA GPU never sleeps. The video outputs and the refresh rates can change." />
+                                    </UniformGrid>
+                                    <TextBlock x:Name="GraphicsNote" Style="{StaticResource Small}" Margin="0,8,0,0" TextWrapping="Wrap" />
+                                    <StackPanel x:Name="GraphicsRestartPanel" Margin="0,10,0,0" Visibility="Collapsed">
+                                        <TextBlock x:Name="GraphicsRestart" TextWrapping="Wrap" Foreground="{DynamicResource Warning}" />
+                                        <StackPanel x:Name="GraphicsRestartButtons" Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,10,0,2">
+                                            <Button x:Name="RestartLater" Style="{StaticResource FlatButton}" Content="Later" Click="RestartLater_Click" />
+                                            <Button x:Name="RestartNow" Style="{StaticResource MainButton}" Content="Restart now" ui:Glyph.Icon="&#xE777;" Click="RestartNow_Click" />
+                                        </StackPanel>
                                     </StackPanel>
                                 </StackPanel>
-                            </StackPanel>
-                        </Border>
-                        <TextBlock x:Name="ScreenMessage" Margin="18,8" TextWrapping="Wrap" />
-                        <TextBlock x:Name="RestartNote" Style="{StaticResource Small}" Margin="18,0,18,8" Visibility="Collapsed"
-                                   Text="Restart Windows when you can. Until then, the NVIDIA GPU stays awake." />
+                            </Border>
+                            <Border Style="{StaticResource CardBox}">
+                                <StackPanel>
+                                    <ContentControl Style="{StaticResource CardTitle}" Content="Extra rates" ui:Glyph.Icon="&#xE710;" Margin="0,0,0,10"
+                                                    ToolTip="Added rates stay, also without Anemos." />
+                                    <UniformGrid x:Name="MissingRates" Columns="3" />
+                                    <TextBlock x:Name="AddNote" Style="{StaticResource Small}" />
+                                    <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,10,0,2">
+                                        <Button x:Name="RemoveRates" Style="{StaticResource FlatButton}" Content="Remove added rates" ui:Glyph.Icon="&#xE74D;"
+                                                ToolTip="The screen flickers or goes dark meanwhile." />
+                                        <Button x:Name="AddRates" Style="{StaticResource MainButton}" Content="Add" ui:Glyph.Icon="&#xE710;" />
+                                    </StackPanel>
+                                </StackPanel>
+                            </Border>
+                          </StackPanel>
+                        </UniformGrid>
                     </StackPanel>
                 </TabItem>
 
                 <TabItem x:Name="BatteryTab" Header="Battery" ui:Glyph.Icon="&#xEBAA;">
                   <StackPanel>
                     <Border Style="{StaticResource CardBox}">
-                        <StackPanel>
-                            <Grid>
-                                <ContentControl Style="{StaticResource CardTitle}" Content="Charge limit" ui:Glyph.Icon="&#xEBAA;" />
-                                <Border x:Name="BatteryOptions" Style="{StaticResource Segments}">
-                                    <StackPanel Orientation="Horizontal">
-                                        <RadioButton x:Name="Battery80" Style="{StaticResource Segment}" GroupName="Battery" Content="80 %" Click="Battery_Click" />
-                                        <RadioButton x:Name="Battery100" Style="{StaticResource Segment}" GroupName="Battery" Content="100 %" Click="Battery_Click" />
-                                    </StackPanel>
-                                </Border>
-                            </Grid>
-                            <TextBlock x:Name="BatteryNote" Style="{StaticResource Small}" Margin="0,8,0,0" />
-                        </StackPanel>
+                        <DockPanel>
+                            <ui:ThemeIcon Style="{StaticResource Icon}" Text="&#xEBAA;" Size="52" Margin="4,0,20,0" />
+                            <StackPanel VerticalAlignment="Center">
+                                <TextBlock x:Name="BatteryPercentNow" Style="{StaticResource Big}" Text="-" />
+                                <TextBlock x:Name="BatteryStateNow" Style="{StaticResource Small}" />
+                            </StackPanel>
+                        </DockPanel>
                     </Border>
-                    <Border Style="{StaticResource CardBox}">
-                        <StackPanel>
-                            <Grid>
-                                <ContentControl Style="{StaticResource CardTitle}" Content="Daily mode on battery" ui:Glyph.Icon="&#xE945;" />
-                                <Border Style="{StaticResource Segments}">
-                                    <StackPanel x:Name="DailyOptions" Orientation="Horizontal">
-                                        <RadioButton x:Name="DailyOn" Style="{StaticResource Segment}" GroupName="DailyOnBattery" Content="On" Click="DailyOnBattery_Click" />
-                                        <RadioButton x:Name="DailyOff" Style="{StaticResource Segment}" GroupName="DailyOnBattery" Content="Off" Click="DailyOnBattery_Click" />
-                                    </StackPanel>
-                                </Border>
-                            </Grid>
-                            <TextBlock x:Name="DailyNote" Style="{StaticResource Small}" Margin="0,8,0,0" />
-                        </StackPanel>
-                    </Border>
+                    <UniformGrid Columns="2">
+                        <Border Style="{StaticResource CardBox}">
+                            <StackPanel>
+                                <Grid Margin="0,2,0,0">
+                                    <ContentControl Style="{StaticResource CardTitle}" Content="Charge limit" ui:Glyph.Icon="&#xEBAA;" />
+                                    <Border x:Name="BatteryOptions" Style="{StaticResource Segments}">
+                                        <StackPanel Orientation="Horizontal">
+                                            <RadioButton x:Name="Battery80" Style="{StaticResource Segment}" GroupName="Battery" Content="80 %" Click="Battery_Click" />
+                                            <RadioButton x:Name="Battery100" Style="{StaticResource Segment}" GroupName="Battery" Content="100 %" Click="Battery_Click" />
+                                        </StackPanel>
+                                    </Border>
+                                </Grid>
+                                <TextBlock x:Name="BatteryNote" Style="{StaticResource Small}" Margin="0,8,0,0" />
+                            </StackPanel>
+                        </Border>
+                        <Border Style="{StaticResource CardBox}">
+                            <StackPanel>
+                                <Grid Margin="0,2,0,0">
+                                    <ContentControl Style="{StaticResource CardTitle}" Content="Daily mode on battery" ui:Glyph.Icon="&#xE8BE;" />
+                                    <Border Style="{StaticResource Segments}">
+                                        <StackPanel x:Name="DailyOptions" Orientation="Horizontal">
+                                            <RadioButton x:Name="DailyOn" Style="{StaticResource Segment}" GroupName="DailyOnBattery" Content="On" Click="DailyOnBattery_Click" />
+                                            <RadioButton x:Name="DailyOff" Style="{StaticResource Segment}" GroupName="DailyOnBattery" Content="Off" Click="DailyOnBattery_Click" />
+                                        </StackPanel>
+                                    </Border>
+                                </Grid>
+                                <TextBlock x:Name="DailyNote" Style="{StaticResource Small}" Margin="0,8,0,0" />
+                            </StackPanel>
+                        </Border>
+                    </UniformGrid>
                   </StackPanel>
                 </TabItem>
 
                 <TabItem x:Name="ActivityTab" Header="Activity" ui:Glyph.Icon="&#xE9D2;">
                   <StackPanel>
-                    <Grid Margin="4,0,4,4">
+                    <Grid Margin="4,4,4,4">
                         <ContentControl Style="{StaticResource CardTitle}" Content="Monitor" ui:Glyph.Icon="&#xE9D2;" Margin="4,0" />
                         <Border Style="{StaticResource Segments}" Margin="0">
                             <StackPanel Orientation="Horizontal">
@@ -1021,12 +1095,21 @@
                                 <ContentControl Style="{StaticResource CardTitle}" Content="Temperatures (°C)" ui:Glyph.Icon="&#xE9CA;" />
                                 <StackPanel x:Name="TempLegend" Orientation="Horizontal" HorizontalAlignment="Right" />
                             </Grid>
-                            <ui:LineChart x:Name="TempChart" Height="262" AutomationProperties.Name="Chart of the temperatures" />
+                            <ui:LineChart x:Name="TempChart" Height="220" AutomationProperties.Name="Chart of the temperatures" />
                         </StackPanel>
                     </Border>
                     <Border Style="{StaticResource CardBox}">
-                        <StackPanel>
-                            <Grid x:Name="ActivityRow" Background="Transparent">
+                        <Grid>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition />
+                                <ColumnDefinition Width="28" />
+                                <ColumnDefinition />
+                            </Grid.ColumnDefinitions>
+                            <Grid.RowDefinitions>
+                                <RowDefinition />
+                                <RowDefinition />
+                            </Grid.RowDefinitions>
+                            <Grid x:Name="ActivityRow" Background="Transparent" Margin="0,4,0,0">
                                 <ContentControl Style="{StaticResource CardTitle}" Content="Save the activity" ui:Glyph.Icon="&#xE8A5;" />
                                 <Border Style="{StaticResource Segments}">
                                     <StackPanel x:Name="ActivityOptions" Orientation="Horizontal">
@@ -1035,7 +1118,7 @@
                                     </StackPanel>
                                 </Border>
                             </Grid>
-                            <Grid x:Name="FramesRow" Background="Transparent" Margin="0,18,0,0">
+                            <Grid x:Name="FramesRow" Grid.Column="2" Background="Transparent" Margin="0,4,0,0">
                                 <ContentControl Style="{StaticResource CardTitle}" Content="Frames per second in games" ui:Glyph.Icon="&#xE7FC;" />
                                 <Border Style="{StaticResource Segments}">
                                     <StackPanel x:Name="FrameOptions" Orientation="Horizontal">
@@ -1044,12 +1127,10 @@
                                     </StackPanel>
                                 </Border>
                             </Grid>
-                            <DockPanel Margin="0,14,0,0">
-                                <Button Style="{StaticResource FlatButton}" DockPanel.Dock="Right" Padding="12,4" Content="Open folder" ui:Glyph.Icon="&#xE838;" Click="ActivityFolder_Click"
-                                        ToolTip="One CSV file per day" />
-                                <TextBlock x:Name="ActivityNote" Style="{StaticResource Small}" VerticalAlignment="Center" />
-                            </DockPanel>
-                        </StackPanel>
+                            <TextBlock x:Name="ActivityNote" Grid.Row="1" Style="{StaticResource Small}" VerticalAlignment="Center" Margin="0,12,0,0" />
+                            <Button Style="{StaticResource FlatButton}" Grid.Row="1" Grid.Column="2" HorizontalAlignment="Right" Margin="0,12,0,0" Padding="12,4" Content="Open folder" ui:Glyph.Icon="&#xE838;" Click="ActivityFolder_Click"
+                                    ToolTip="One CSV file per day" />
+                        </Grid>
                     </Border>
                   </StackPanel>
                 </TabItem>
@@ -1062,155 +1143,164 @@
                             <UniformGrid x:Name="Themes" Columns="5" Margin="-3,0" />
                         </StackPanel>
                     </Border>
-                    <Border Style="{StaticResource CardBox}">
-                        <StackPanel>
-                            <Grid Margin="0,0,0,8">
-                                <ContentControl Style="{StaticResource CardTitle}" Content="Temperature colors (°C)" ui:Glyph.Icon="&#xE9CA;" />
-                            </Grid>
-                            <UniformGrid x:Name="HeatTable" Columns="5" />
-                        </StackPanel>
-                    </Border>
-                    <Border Style="{StaticResource CardBox}">
-                        <Grid>
-                            <ContentControl Style="{StaticResource CardTitle}" Content="Temperatures in the tray" ui:Glyph.Icon="&#xE7F4;" />
-                            <Border Style="{StaticResource Segments}">
-                                <StackPanel Orientation="Horizontal">
-                                    <RadioButton x:Name="MetersOn" Style="{StaticResource Segment}" GroupName="Meters" Content="On" Click="Meters_Click" />
-                                    <RadioButton x:Name="MetersOff" Style="{StaticResource Segment}" GroupName="Meters" Content="Off" Click="Meters_Click" />
-                                </StackPanel>
-                            </Border>
-                        </Grid>
-                    </Border>
-                    <Border Style="{StaticResource CardBox}">
-                        <StackPanel>
-                            <Grid>
-                                <ContentControl Style="{StaticResource CardTitle}" Content="Predator key" ui:Glyph.Icon="Predator" />
+                    <UniformGrid Columns="2">
+                      <StackPanel>
+                        <Border x:Name="OverlayCard" Style="{StaticResource CardBox}" Visibility="Collapsed">
+                            <StackPanel>
+                                <Grid Margin="0,2,0,0">
+                                    <ContentControl Style="{StaticResource CardTitle}" Content="Temperature overlay" ui:Glyph.Icon="&#xE81E;" />
+                                    <Border Style="{StaticResource Segments}">
+                                        <StackPanel x:Name="OverlayViews" Orientation="Horizontal">
+                                            <RadioButton x:Name="OverlayFull" Style="{StaticResource Segment}" GroupName="Overlay" Content="Full" Tag="Full" Click="Overlay_Click" />
+                                            <RadioButton x:Name="OverlayCompact" Style="{StaticResource Segment}" GroupName="Overlay" Content="Compact" Tag="Compact" Click="Overlay_Click" />
+                                            <RadioButton x:Name="OverlayOff" Style="{StaticResource Segment}" GroupName="Overlay" Content="Off" Tag="Off" Click="Overlay_Click" />
+                                        </StackPanel>
+                                    </Border>
+                                </Grid>
+                                <UniformGrid x:Name="OverlayCorners" Columns="2" Margin="0,12,0,8">
+                                    <RadioButton x:Name="OverlayTopLeft" Style="{StaticResource Option}" GroupName="OverlayCorner" Content="Top left" Tag="TopLeft" Margin="0,3" Click="OverlayCorner_Click" />
+                                    <RadioButton x:Name="OverlayTopRight" Style="{StaticResource Option}" GroupName="OverlayCorner" Content="Top right" Tag="TopRight" Margin="0,3" Click="OverlayCorner_Click" />
+                                    <RadioButton x:Name="OverlayBottomLeft" Style="{StaticResource Option}" GroupName="OverlayCorner" Content="Bottom left" Tag="BottomLeft" Margin="0,3" Click="OverlayCorner_Click" />
+                                    <RadioButton x:Name="OverlayBottomRight" Style="{StaticResource Option}" GroupName="OverlayCorner" Content="Bottom right" Tag="BottomRight" Margin="0,3" Click="OverlayCorner_Click" />
+                                </UniformGrid>
+                                <DockPanel>
+                                    <Button x:Name="ChangeShortcut" Style="{StaticResource FlatButton}" DockPanel.Dock="Right" Margin="2,0,0,0" Padding="10,4" Content="Change" Click="ChangeShortcut_Click" LostKeyboardFocus="ChangeShortcut_LostFocus" />
+                                    <TextBlock Text="View shortcut" VerticalAlignment="Center" />
+                                    <StackPanel x:Name="ShortcutKeys" Orientation="Horizontal" HorizontalAlignment="Right" />
+                                </DockPanel>
+                                <DockPanel Margin="0,6,0,0">
+                                    <Button x:Name="ChangePosition" Style="{StaticResource FlatButton}" DockPanel.Dock="Right" Margin="2,0,0,0" Padding="10,4" Content="Change" Click="ChangeShortcut_Click" LostKeyboardFocus="ChangeShortcut_LostFocus" />
+                                    <TextBlock Text="Position shortcut" VerticalAlignment="Center" />
+                                    <StackPanel x:Name="PositionKeys" Orientation="Horizontal" HorizontalAlignment="Right" />
+                                </DockPanel>
+                                <TextBlock x:Name="ShortcutNote" Style="{StaticResource Small}" Margin="0,10,0,0" />
+                            </StackPanel>
+                        </Border>
+                        <Border Style="{StaticResource CardBox}">
+                            <Grid Margin="0,3">
+                                <ContentControl Style="{StaticResource CardTitle}" Content="Temperatures in the tray" ui:Glyph.Icon="&#xE7F4;" />
                                 <Border Style="{StaticResource Segments}">
                                     <StackPanel Orientation="Horizontal">
-                                        <RadioButton x:Name="PredatorOpens" Style="{StaticResource Segment}" GroupName="PredatorKey" Content="Open Anemos" IsChecked="True" Click="Keys_Click" ToolTip="Opens and closes this window. It also opens Anemos after you quit it" />
-                                        <RadioButton x:Name="PredatorOverlay" Style="{StaticResource Segment}" GroupName="PredatorKey" Content="Overlay" Click="Keys_Click" ToolTip="Each press changes the overlay, like its shortcut" />
-                                        <RadioButton x:Name="PredatorOff" Style="{StaticResource Segment}" GroupName="PredatorKey" Content="Off" Click="Keys_Click" />
+                                        <RadioButton x:Name="MetersOn" Style="{StaticResource Segment}" GroupName="Meters" Content="On" Click="Meters_Click" />
+                                        <RadioButton x:Name="MetersOff" Style="{StaticResource Segment}" GroupName="Meters" Content="Off" Click="Meters_Click" />
                                     </StackPanel>
                                 </Border>
                             </Grid>
-                            <Grid Margin="0,12,0,0">
-                                <ContentControl Style="{StaticResource CardTitle}" Content="On-screen display" ui:Glyph.Icon="&#xE765;" />
-                                <Border Style="{StaticResource Segments}">
-                                    <StackPanel Orientation="Horizontal">
-                                        <RadioButton x:Name="NoticesOn" Style="{StaticResource Segment}" GroupName="KeyNotices" Content="On" IsChecked="True" Click="Keys_Click" />
-                                        <RadioButton x:Name="NoticesOff" Style="{StaticResource Segment}" GroupName="KeyNotices" Content="Off" Click="Keys_Click" />
-                                    </StackPanel>
-                                </Border>
-                            </Grid>
-                            <TextBlock x:Name="PredatorNote" Style="{StaticResource Small}" Margin="0,8,0,0" Visibility="Collapsed"
-                                       Text="To use the Predator key in another program, also turn off the on-screen display." />
-                            <TextBlock x:Name="NoticesNote" Style="{StaticResource Small}" Margin="0,8,0,0"
-                                       Text="For Caps Lock, Num Lock, Windows key lock, touchpad, keyboard light and microphone." />
-                            <DockPanel Margin="0,12,0,0">
-                                <Border Style="{StaticResource Segments}" DockPanel.Dock="Right" Margin="8,0,0,0">
-                                    <StackPanel x:Name="FnChoices" Orientation="Horizontal">
-                                        <RadioButton x:Name="FnOn" Style="{StaticResource Segment}" GroupName="FnLock" Content="On" Click="Fn_Click" />
-                                        <RadioButton x:Name="FnOff" Style="{StaticResource Segment}" GroupName="FnLock" Content="Off" IsChecked="True" Click="Fn_Click" />
-                                    </StackPanel>
-                                </Border>
-                                <Button x:Name="ChangeFn" Style="{StaticResource FlatButton}" DockPanel.Dock="Right" Padding="12,4" Content="Change" Click="ChangeShortcut_Click" LostKeyboardFocus="ChangeShortcut_LostFocus" />
-                                <StackPanel x:Name="FnKeys" Orientation="Horizontal" DockPanel.Dock="Right" VerticalAlignment="Center" />
-                                <ContentControl Style="{StaticResource CardTitle}" Content="Fn lock" ui:Glyph.Icon="FnLock" />
-                            </DockPanel>
-                            <TextBlock x:Name="FnNote" Style="{StaticResource Small}" Margin="0,8,0,0" />
-                        </StackPanel>
-                    </Border>
-                    <Border x:Name="OverlayCard" Style="{StaticResource CardBox}" Visibility="Collapsed">
-                        <StackPanel>
-                            <Grid>
-                                <ContentControl Style="{StaticResource CardTitle}" Content="Temperature overlay" ui:Glyph.Icon="&#xE81E;" />
-                                <Border Style="{StaticResource Segments}">
-                                    <StackPanel x:Name="OverlayViews" Orientation="Horizontal">
-                                        <RadioButton x:Name="OverlayFull" Style="{StaticResource Segment}" GroupName="Overlay" Content="Full" Tag="Full" Click="Overlay_Click" />
-                                        <RadioButton x:Name="OverlayCompact" Style="{StaticResource Segment}" GroupName="Overlay" Content="Compact" Tag="Compact" Click="Overlay_Click" />
-                                        <RadioButton x:Name="OverlayOff" Style="{StaticResource Segment}" GroupName="Overlay" Content="Off" Tag="Off" Click="Overlay_Click" />
-                                    </StackPanel>
-                                </Border>
-                            </Grid>
-                            <UniformGrid x:Name="OverlayCorners" Columns="4" Margin="0,14,0,12">
-                                <RadioButton x:Name="OverlayTopLeft" Style="{StaticResource Option}" GroupName="OverlayCorner" Content="Top left" Tag="TopLeft" Click="OverlayCorner_Click" />
-                                <RadioButton x:Name="OverlayTopRight" Style="{StaticResource Option}" GroupName="OverlayCorner" Content="Top right" Tag="TopRight" Click="OverlayCorner_Click" />
-                                <RadioButton x:Name="OverlayBottomLeft" Style="{StaticResource Option}" GroupName="OverlayCorner" Content="Bottom left" Tag="BottomLeft" Click="OverlayCorner_Click" />
-                                <RadioButton x:Name="OverlayBottomRight" Style="{StaticResource Option}" GroupName="OverlayCorner" Content="Bottom right" Tag="BottomRight" Click="OverlayCorner_Click" />
-                            </UniformGrid>
-                            <DockPanel>
-                                <Button x:Name="ChangeShortcut" Style="{StaticResource FlatButton}" DockPanel.Dock="Right" Padding="12,4" Content="Change" Click="ChangeShortcut_Click" LostKeyboardFocus="ChangeShortcut_LostFocus" />
-                                <TextBlock Text="Shortcut for the view" VerticalAlignment="Center" />
-                                <StackPanel x:Name="ShortcutKeys" Orientation="Horizontal" HorizontalAlignment="Right" />
-                            </DockPanel>
-                            <DockPanel Margin="0,6,0,0">
-                                <Button x:Name="ChangePosition" Style="{StaticResource FlatButton}" DockPanel.Dock="Right" Padding="12,4" Content="Change" Click="ChangeShortcut_Click" LostKeyboardFocus="ChangeShortcut_LostFocus" />
-                                <TextBlock Text="Shortcut for the position" VerticalAlignment="Center" />
-                                <StackPanel x:Name="PositionKeys" Orientation="Horizontal" HorizontalAlignment="Right" />
-                            </DockPanel>
-                            <TextBlock x:Name="ShortcutNote" Style="{StaticResource Small}" Margin="0,10,0,0" />
-                        </StackPanel>
-                    </Border>
+                        </Border>
+                      </StackPanel>
+                      <StackPanel>
+                        <Border Style="{StaticResource CardBox}">
+                            <StackPanel>
+                                <Grid Margin="0,2,0,0">
+                                    <ContentControl Style="{StaticResource CardTitle}" Content="Predator key" ui:Glyph.Icon="Predator" />
+                                    <Border Style="{StaticResource Segments}">
+                                        <StackPanel Orientation="Horizontal">
+                                            <RadioButton x:Name="PredatorOpens" Style="{StaticResource Segment}" GroupName="PredatorKey" Content="Open Anemos" IsChecked="True" Click="Keys_Click" ToolTip="Opens and closes this window. It also opens Anemos after you quit it" />
+                                            <RadioButton x:Name="PredatorOverlay" Style="{StaticResource Segment}" GroupName="PredatorKey" Content="Overlay" Click="Keys_Click" ToolTip="Each press changes the overlay, like its shortcut" />
+                                            <RadioButton x:Name="PredatorOff" Style="{StaticResource Segment}" GroupName="PredatorKey" Content="Off" Click="Keys_Click" />
+                                        </StackPanel>
+                                    </Border>
+                                </Grid>
+                                <Grid Margin="0,16,0,0">
+                                    <ContentControl Style="{StaticResource CardTitle}" Content="On-screen display" ui:Glyph.Icon="&#xE765;" />
+                                    <Border Style="{StaticResource Segments}">
+                                        <StackPanel Orientation="Horizontal">
+                                            <RadioButton x:Name="NoticesOn" Style="{StaticResource Segment}" GroupName="KeyNotices" Content="On" IsChecked="True" Click="Keys_Click" />
+                                            <RadioButton x:Name="NoticesOff" Style="{StaticResource Segment}" GroupName="KeyNotices" Content="Off" Click="Keys_Click" />
+                                        </StackPanel>
+                                    </Border>
+                                </Grid>
+                                <TextBlock x:Name="PredatorNote" Style="{StaticResource Small}" Margin="0,8,0,0" Visibility="Collapsed"
+                                           Text="To use the Predator key in another program, also turn off the on-screen display." />
+                                <TextBlock x:Name="NoticesNote" Style="{StaticResource Small}" Margin="0,8,0,0"
+                                           Text="For Caps Lock, Num Lock, Windows key lock, touchpad, keyboard light and microphone." />
+                                <DockPanel Margin="0,12,0,0">
+                                    <Border Style="{StaticResource Segments}" DockPanel.Dock="Right" Margin="6,0,0,0">
+                                        <StackPanel x:Name="FnChoices" Orientation="Horizontal">
+                                            <RadioButton x:Name="FnOn" Style="{StaticResource Segment}" GroupName="FnLock" Content="On" Click="Fn_Click" />
+                                            <RadioButton x:Name="FnOff" Style="{StaticResource Segment}" GroupName="FnLock" Content="Off" IsChecked="True" Click="Fn_Click" />
+                                        </StackPanel>
+                                    </Border>
+                                    <Button x:Name="ChangeFn" Style="{StaticResource FlatButton}" DockPanel.Dock="Right" Margin="0" Padding="10,4" Content="Change" Click="ChangeShortcut_Click" LostKeyboardFocus="ChangeShortcut_LostFocus" />
+                                    <StackPanel x:Name="FnKeys" Orientation="Horizontal" DockPanel.Dock="Right" VerticalAlignment="Center" />
+                                    <ContentControl Style="{StaticResource CardTitle}" Content="Fn lock" ui:Glyph.Icon="FnLock" />
+                                </DockPanel>
+                                <TextBlock x:Name="FnNote" Style="{StaticResource Small}" Margin="0,8,0,0" />
+                            </StackPanel>
+                        </Border>
+                        <Border Style="{StaticResource CardBox}">
+                            <StackPanel>
+                                <ContentControl Style="{StaticResource CardTitle}" Content="Temperature colors (°C)" ui:Glyph.Icon="&#xE9CA;" Margin="0,0,0,6" />
+                                <UniformGrid x:Name="HeatTable" Columns="4" />
+                            </StackPanel>
+                        </Border>
+                      </StackPanel>
+                    </UniformGrid>
                   </StackPanel>
                 </TabItem>
 
                 <TabItem x:Name="AboutTab" Header="About" ui:Glyph.Icon="&#xE946;">
-                  <StackPanel>
-                    <Border Style="{StaticResource CardBox}">
-                        <DockPanel>
-                            <Image x:Name="Logo" Width="56" Height="56" Margin="2,0,18,0" VerticalAlignment="Center" RenderOptions.BitmapScalingMode="HighQuality" />
-                            <StackPanel>
-                                <TextBlock x:Name="VersionText" FontSize="18" FontWeight="SemiBold" />
-                                <TextBlock Style="{StaticResource Small}" Margin="0,4,0,0"
-                                           Text="Fans, power, lights, screen and battery of the Acer Predator PHN16S-71. Uses Intel XTU and Intel PresentMon." />
-                            </StackPanel>
-                        </DockPanel>
-                    </Border>
-                    <Border Style="{StaticResource CardBox}">
-                        <StackPanel>
-                            <Grid>
-                                <ContentControl Style="{StaticResource CardTitle}" Content="Run at startup" ui:Glyph.Icon="&#xE945;" />
-                                <Border Style="{StaticResource Segments}">
-                                    <StackPanel x:Name="StartupChoices" Orientation="Horizontal">
-                                        <RadioButton x:Name="StartupOn" Style="{StaticResource Segment}" GroupName="Startup" Content="On" Click="Startup_Click" />
-                                        <RadioButton x:Name="StartupOff" Style="{StaticResource Segment}" GroupName="Startup" Content="Off" Click="Startup_Click" />
-                                    </StackPanel>
-                                </Border>
-                            </Grid>
-                            <TextBlock x:Name="StartupNote" Style="{StaticResource Small}" Margin="0,6,0,0" />
-                            <Grid Margin="0,10,0,0">
-                                <TextBlock Text="Mode at start" FontWeight="SemiBold" VerticalAlignment="Center" />
-                                <Border Style="{StaticResource Segments}">
-                                    <StackPanel x:Name="StartModeChoices" Orientation="Horizontal">
-                                        <RadioButton x:Name="StartDaily" Style="{StaticResource Segment}" GroupName="StartMode" Content="Daily" Click="StartMode_Click" />
-                                        <RadioButton x:Name="StartLast" Style="{StaticResource Segment}" GroupName="StartMode" Content="Last used" Click="StartMode_Click" />
-                                    </StackPanel>
-                                </Border>
-                            </Grid>
-                        </StackPanel>
-                    </Border>
-                    <Border Style="{StaticResource CardBox}">
-                        <StackPanel>
-                            <DockPanel Margin="0,0,0,6">
-                                <Button x:Name="CopyInfo" Style="{StaticResource FlatButton}" DockPanel.Dock="Right" Padding="12,4" Content="Copy" ui:Glyph.Icon="&#xE8C8;" Click="CopyInfo_Click"
-                                        ToolTip="Without serial numbers or names" />
-                                <ContentControl Style="{StaticResource CardTitle}" Content="Laptop information" ui:Glyph.Icon="&#xE946;" />
-                            </DockPanel>
-                            <StackPanel x:Name="InfoRows" />
-                        </StackPanel>
-                    </Border>
-                    <Border Style="{StaticResource CardBox}">
-                        <StackPanel>
-                            <ContentControl Style="{StaticResource CardTitle}" Content="What the numbers mean" ui:Glyph.Icon="&#xE9CE;" Margin="0,0,0,6" />
-                            <TextBlock Style="{StaticResource Small}"><Run Text="Target:" Foreground="{DynamicResource Text}" FontWeight="SemiBold" /> the temperature that the fans try to keep.<LineBreak /><Run
-                                Text="Limit:" Foreground="{DynamicResource Text}" FontWeight="SemiBold" /> where the processor slows down to protect itself.<LineBreak /><Run
-                                Text="Extra speed:" Foreground="{DynamicResource Text}" FontWeight="SemiBold" /> what Anemos adds to the factory speed of the fans.<LineBreak /><Run
-                                Text="Sustained and peak:" Foreground="{DynamicResource Text}" FontWeight="SemiBold" /> the power of the processor all the time, and in short bursts.<LineBreak /><Run
-                                Text="System:" Foreground="{DynamicResource Text}" FontWeight="SemiBold" /> the laptop's third temperature sensor.</TextBlock>
-                        </StackPanel>
-                    </Border>
-                    <TextBlock Text="byarcy 2026" FontSize="11" Foreground="{DynamicResource Faint}" Margin="18,6,0,0" />
-                  </StackPanel>
+                  <UniformGrid Columns="2">
+                    <StackPanel>
+                      <Border Style="{StaticResource CardBox}">
+                          <DockPanel>
+                              <Image x:Name="Logo" Width="56" Height="56" Margin="2,0,18,0" VerticalAlignment="Center" RenderOptions.BitmapScalingMode="HighQuality" />
+                              <StackPanel>
+                                  <TextBlock x:Name="VersionText" FontSize="18" FontWeight="SemiBold" />
+                                  <TextBlock Style="{StaticResource Small}" Margin="0,4,0,0"
+                                             Text="Fans, power, lights, screen and battery of the Acer Predator PHN16S-71. Uses Intel XTU and Intel PresentMon." />
+                              </StackPanel>
+                          </DockPanel>
+                      </Border>
+                      <Border Style="{StaticResource CardBox}">
+                          <StackPanel>
+                              <Grid Margin="0,2,0,0">
+                                  <ContentControl Style="{StaticResource CardTitle}" Content="Run at startup" ui:Glyph.Icon="&#xE7E8;" />
+                                  <Border Style="{StaticResource Segments}">
+                                      <StackPanel x:Name="StartupChoices" Orientation="Horizontal">
+                                          <RadioButton x:Name="StartupOn" Style="{StaticResource Segment}" GroupName="Startup" Content="On" Click="Startup_Click" />
+                                          <RadioButton x:Name="StartupOff" Style="{StaticResource Segment}" GroupName="Startup" Content="Off" Click="Startup_Click" />
+                                      </StackPanel>
+                                  </Border>
+                              </Grid>
+                              <TextBlock x:Name="StartupNote" Style="{StaticResource Small}" Margin="0,8,0,0" />
+                              <Grid Margin="0,12,0,4">
+                                  <TextBlock Text="Mode at start" FontWeight="SemiBold" VerticalAlignment="Center" />
+                                  <Border Style="{StaticResource Segments}">
+                                      <StackPanel x:Name="StartModeChoices" Orientation="Horizontal">
+                                          <RadioButton x:Name="StartDaily" Style="{StaticResource Segment}" GroupName="StartMode" Content="Daily" Click="StartMode_Click" />
+                                          <RadioButton x:Name="StartLast" Style="{StaticResource Segment}" GroupName="StartMode" Content="Last used" Click="StartMode_Click" />
+                                      </StackPanel>
+                                  </Border>
+                              </Grid>
+                          </StackPanel>
+                      </Border>
+                      <Border Style="{StaticResource CardBox}">
+                          <StackPanel>
+                              <ContentControl Style="{StaticResource CardTitle}" Content="What the numbers mean" ui:Glyph.Icon="&#xE9CE;" Margin="0,0,0,6" />
+                              <TextBlock Style="{StaticResource Small}"><Run Text="Target:" Foreground="{DynamicResource Text}" FontWeight="SemiBold" /> the temperature that the fans try to keep.<LineBreak /><Run
+                                  Text="Limit:" Foreground="{DynamicResource Text}" FontWeight="SemiBold" /> where the processor slows down to protect itself.<LineBreak /><Run
+                                  Text="Extra speed:" Foreground="{DynamicResource Text}" FontWeight="SemiBold" /> what Anemos adds to the factory speed of the fans.<LineBreak /><Run
+                                  Text="Sustained and peak:" Foreground="{DynamicResource Text}" FontWeight="SemiBold" /> the power of the processor all the time, and in short bursts.<LineBreak /><Run
+                                  Text="Noise:" Foreground="{DynamicResource Text}" FontWeight="SemiBold" /> calculated from the speed of the fans. 10 dB more sound about twice as loud.<LineBreak /><Run
+                                  Text="Power use:" Foreground="{DynamicResource Text}" FontWeight="SemiBold" /> measured on battery. With the charger, the part of the screen and the rest is an estimate.</TextBlock>
+                          </StackPanel>
+                      </Border>
+                      <TextBlock Text="byarcy 2026" FontSize="11" Foreground="{DynamicResource Faint}" Margin="18,6,0,0" />
+                    </StackPanel>
+                    <StackPanel>
+                      <Border Style="{StaticResource CardBox}">
+                          <StackPanel>
+                              <DockPanel Margin="0,0,0,6">
+                                  <Button x:Name="CopyInfo" Style="{StaticResource FlatButton}" DockPanel.Dock="Right" Padding="12,4" Content="Copy" ui:Glyph.Icon="&#xE8C8;" Click="CopyInfo_Click"
+                                          ToolTip="Without serial numbers or names" />
+                                  <ContentControl Style="{StaticResource CardTitle}" Content="Laptop information" ui:Glyph.Icon="&#xE946;" />
+                              </DockPanel>
+                              <StackPanel x:Name="InfoRows" />
+                          </StackPanel>
+                      </Border>
+                    </StackPanel>
+                  </UniformGrid>
                 </TabItem>
             </TabControl>
       </DockPanel>

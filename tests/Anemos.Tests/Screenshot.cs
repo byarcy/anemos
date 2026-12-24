@@ -270,6 +270,9 @@ namespace Anemos.Tests
             }
             history.Load(folder, now);
             Directory.Delete(folder, true);
+            history.Latest.Plugged = true;
+            history.Latest.BatteryPercent = 72;
+            history.Latest.BatteryWatts = 38.4;
             return history;
         }
 
@@ -280,18 +283,17 @@ namespace Anemos.Tests
             var names = new System.Collections.Generic.List<string>();
             foreach (var field in typeof(IconSet).GetFields()) if (field.IsLiteral) names.Add((string)field.GetRawConstantValue());
             names.AddRange(Enum.GetNames(typeof(LightEffect)));
-            names.Add("fan");
             using (var context = picture.RenderOpen())
             {
-                context.DrawRectangle(new SolidColorBrush(Palette.Card), null, new Rect(0, 0, 800, 500));
+                context.DrawRectangle(new SolidColorBrush(Palette.Card), null, new Rect(0, 0, 800, 580));
                 for (int i = 0; i < names.Count; i++)
                 {
                     double x = 10 + i % 10 * 78, y = 10 + i / 10 * 80;
-                    ThemeIcon.Draw(context, names[i], new Rect(x, y, 44, 44), new SolidColorBrush(Palette.Text), true, Look.Colors);
-                    ThemeIcon.Draw(context, names[i], new Rect(x + 50, y + 24, 18, 18), new SolidColorBrush(Palette.Text), true, Look.Colors);
+                    ThemeIcon.Draw(context, names[i], new Rect(x, y, 44, 44), Look.Colors.Metal, Look.Colors.Daily);
+                    ThemeIcon.Draw(context, names[i], new Rect(x + 50, y + 24, 18, 18), Look.Colors.Metal, Look.Colors.Daily);
                 }
             }
-            var bitmap = new RenderTargetBitmap(1200, 750, 144, 144, PixelFormats.Pbgra32);
+            var bitmap = new RenderTargetBitmap(1200, 870, 144, 144, PixelFormats.Pbgra32);
             bitmap.Render(picture);
             var encoder = new PngBitmapEncoder();
             encoder.Frames.Add(BitmapFrame.Create(bitmap));

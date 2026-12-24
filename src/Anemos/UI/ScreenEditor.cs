@@ -52,6 +52,7 @@ namespace Anemos.UI
 
             window.RestartNote.Visibility = Visible(view.RestartAdvised);
             window.ScreenMessage.Text = state == null && view.Message == "" ? "The laptop's screen is off." : view.Message;
+            window.ScreenMessage.Visibility = Visible(window.ScreenMessage.Text != "");
         }
 
         // A new list loses the keyboard focus, so it is only made when the rates are others.

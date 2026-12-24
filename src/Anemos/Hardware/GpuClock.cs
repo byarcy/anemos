@@ -103,6 +103,13 @@ namespace Anemos.Hardware
             return answer == null ? GpuClockResult.Failed(failure) : ParseReading(answer);
         }
 
+        /// <summary>The power that the GPU uses now, or null. Only a reading.</summary>
+        public double? ReadWatts() => ParseWatts(Run("-i 0 --query-gpu=power.draw --format=csv,noheader,nounits", out _));
+
+        /// <summary>"14.72", or "[N/A]" when the GPU does not say.</summary>
+        internal static double? ParseWatts(string answer) =>
+            double.TryParse(answer?.Trim(), NumberStyles.AllowDecimalPoint, CultureInfo.InvariantCulture, out double watts) && watts > 0 && watts < 400 ? watts : (double?)null;
+
         /// <summary>"1485, 98": the clock in MHz and the load in percent. "0, 0" is a GPU that is awake but idle.</summary>
         internal static GpuClockResult ParseReading(string answer)
         {

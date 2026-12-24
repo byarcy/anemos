@@ -173,10 +173,11 @@ namespace Anemos
                     };
                     var screens = new ScreenManager(new ScreenClient(reason != null, Log.Write), OnBattery, manager.ScreenSettings, manager.KeepScreenSettings, Log.Write);
                     using (var around = new SurroundingsReader(() => screens.View.State?.Chosen, Log.Write))
-                    using (var vitals = new VitalsReader(Log.Write))
+                    using (var vitals = new VitalsReader(new NvidiaSmi(true).ReadWatts, Log.Write))
                     using (var history = new HistoryKeeper(vitals.Read, Log.Write))
                     using (var activity = new ActivityLog(Log.ActivityFolder, () => reason == null && manager.ActivityLogged, () => AddVitals(around.Read(), history.Latest), game => frames.Measure(manager.FramesLogged ? game : null), Log.Write))
                     {
+                        vitals.Watched = () => history.Watched;
                         manager.Updated += activity.Add;
                         manager.Updated += history.Add;
                         history.Start();

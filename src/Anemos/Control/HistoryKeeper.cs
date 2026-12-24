@@ -20,6 +20,11 @@ namespace Anemos.Control
         public double? CpuWatts { get; set; }
         public double? GpuLoad { get; set; }
         public double? MemoryGb { get; set; }
+        /// <summary>The next ones are only for the power meter, see <see cref="PowerUse"/>. The files do not have them.</summary>
+        public double? GpuWatts { get; set; }
+        public double? BatteryWatts { get; set; }
+        public int? BatteryPercent { get; set; }
+        public bool? Plugged { get; set; }
     }
 
     /// <summary>
@@ -53,9 +58,15 @@ namespace Anemos.Control
 
         public void Start() => timer = new Timer(state => Tick(DateTime.Now), null, TimeSpan.Zero, TimeSpan.FromSeconds(Seconds));
 
-        /// <summary>The charts are on the screen, or not any more.</summary>
-        public void Watch(bool watched) =>
+        /// <summary>The readings are on the screen now.</summary>
+        public bool Watched { get; private set; }
+
+        /// <summary>The readings are on the screen, or not any more.</summary>
+        public void Watch(bool watched)
+        {
+            Watched = watched;
             timer?.Change(TimeSpan.FromSeconds(watched ? 0 : Seconds), TimeSpan.FromSeconds(watched ? SecondsWatched : Seconds));
+        }
 
         public void Add(Snapshot snapshot)
         {
@@ -80,7 +91,8 @@ namespace Anemos.Control
                     points.Add(new HistoryPoint
                     {
                         Time = now, Cpu = Known(reading?.Cpu), Gpu = Known(reading?.Gpu), Chassis = Known(reading?.Chassis), Ssd = vitals.Ssd,
-                        CpuLoad = vitals.CpuLoad, CpuWatts = vitals.CpuWatts, GpuLoad = vitals.GpuLoad, MemoryGb = vitals.MemoryGb
+                        CpuLoad = vitals.CpuLoad, CpuWatts = vitals.CpuWatts, GpuLoad = vitals.GpuLoad, MemoryGb = vitals.MemoryGb,
+                        GpuWatts = vitals.GpuWatts, BatteryWatts = vitals.BatteryWatts, BatteryPercent = vitals.BatteryPercent, Plugged = vitals.Plugged
                     });
                 }
                 Added?.Invoke();

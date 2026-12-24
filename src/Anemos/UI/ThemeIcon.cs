@@ -1,71 +1,103 @@
 using System;
-using System.Globalization;
 using System.Windows;
 using System.Windows.Documents;
 using System.Windows.Media;
 
 namespace Anemos.UI
 {
-    /// <summary>An icon that changes with the theme. Its style gives it the resource IconSet, so that it is drawn again when the theme changes.</summary>
+    /// <summary>Metal: the one of the theme, with a detail in the accent color. Tinted: a metal of the foreground color. Flat: only that color, for a colored button.</summary>
+    public enum IconFinish { Metal, Tinted, Flat }
+
+    /// <summary>An icon that changes with the theme. Its style gives it the resource Theme, so that it is drawn again when the theme changes.</summary>
     public sealed class ThemeIcon : FrameworkElement
     {
-        private static readonly Typeface Font = new Typeface(new FontFamily("Segoe Fluent Icons, Segoe MDL2 Assets"), FontStyles.Normal, FontWeights.Normal, FontStretches.Normal);
-
         public static readonly DependencyProperty TextProperty = Register("Text", typeof(string), "");
         public static readonly DependencyProperty SizeProperty = DependencyProperty.Register("Size", typeof(double), typeof(ThemeIcon),
-            new FrameworkPropertyMetadata(16.0, FrameworkPropertyMetadataOptions.AffectsMeasure | FrameworkPropertyMetadataOptions.AffectsRender));
-        public static readonly DependencyProperty TwoColorsProperty = Register("TwoColors", typeof(bool), false);
-        public static readonly DependencyProperty IconSetProperty = Register("IconSet", typeof(object), null);
+            new FrameworkPropertyMetadata(18.0, FrameworkPropertyMetadataOptions.AffectsMeasure | FrameworkPropertyMetadataOptions.AffectsRender));
+        public static readonly DependencyProperty FinishProperty = Register("Finish", typeof(IconFinish), IconFinish.Metal);
+        public static readonly DependencyProperty AccentProperty = Register("Accent", typeof(Brush), null);
+        public static readonly DependencyProperty ColorsProperty = Register("Colors", typeof(object), null);
         public static readonly DependencyProperty ForegroundProperty = TextElement.ForegroundProperty.AddOwner(typeof(ThemeIcon),
             new FrameworkPropertyMetadata(Brushes.Black, FrameworkPropertyMetadataOptions.Inherits | FrameworkPropertyMetadataOptions.AffectsRender));
 
         private static DependencyProperty Register(string name, Type type, object value) =>
             DependencyProperty.Register(name, type, typeof(ThemeIcon), new FrameworkPropertyMetadata(value, FrameworkPropertyMetadataOptions.AffectsRender));
 
-        /// <summary>A character of the icon font, or a name of IconSet.</summary>
+        /// <summary>A key of IconSet.</summary>
         public string Text { get => (string)GetValue(TextProperty); set => SetValue(TextProperty, value); }
         public double Size { get => (double)GetValue(SizeProperty); set => SetValue(SizeProperty, value); }
-        /// <summary>The detail in the second color of the theme. Not on a colored button, where it could not be seen well.</summary>
-        public bool TwoColors { get => (bool)GetValue(TwoColorsProperty); set => SetValue(TwoColorsProperty, value); }
-        public object IconSet { get => GetValue(IconSetProperty); set => SetValue(IconSetProperty, value); }
+        public IconFinish Finish { get => (IconFinish)GetValue(FinishProperty); set => SetValue(FinishProperty, value); }
+        /// <summary>The color of the detail.</summary>
+        public Brush Accent { get => (Brush)GetValue(AccentProperty); set => SetValue(AccentProperty, value); }
+        /// <summary>The ColorSet of the theme.</summary>
+        public object Colors { get => GetValue(ColorsProperty); set => SetValue(ColorsProperty, value); }
         public Brush Foreground { get => (Brush)GetValue(ForegroundProperty); set => SetValue(ForegroundProperty, value); }
 
         protected override Size MeasureOverride(Size available) => new Size(Size, Size);
 
         protected override void OnRender(DrawingContext drawing)
         {
-            if (!string.IsNullOrEmpty(Text)) Draw(drawing, Text, new Rect(0, 0, Size, Size), Foreground, TwoColors, Look.Colors);
+            if (string.IsNullOrEmpty(Text)) return;
+            var place = new Rect(0, 0, Size, Size);
+            ColorSet colors = Colors as ColorSet ?? Look.Colors;
+            if (Finish == IconFinish.Flat) DrawFlat(drawing, Text, place, Foreground);
+            else if (Finish == IconFinish.Tinted) Draw(drawing, Text, place, Metal.Of(ColorOf(Foreground, colors.Text), colors.Dark), null);
+            else Draw(drawing, Text, place, colors.Metal, ColorOf(Accent, colors.NoMode));
         }
 
-        /// <param name="edge">The color of an edge around the icon, to read it over anything, or null for none.</param>
-        internal static void Draw(DrawingContext drawing, string text, Rect place, Brush brush, bool twoColors, ColorSet colors, Brush edge = null, double edgeWidth = 0)
+        private static Color ColorOf(Brush brush, Color other) => (brush as SolidColorBrush)?.Color ?? other;
+
+        /// <param name="accent">The color of the detail, or null for the same metal.</param>
+        internal static void Draw(DrawingContext drawing, string text, Rect place, Metal metal, Color? accent)
         {
-            IconDrawing icon = UI.IconSet.Find(text, colors.Style);
-            if (icon == null)
-            {
-                var glyph = new FormattedText(text, CultureInfo.InvariantCulture, FlowDirection.LeftToRight, Font, place.Width, brush, 1.25);
-                var corner = new Point(place.X + (place.Width - glyph.Width) / 2, place.Y + (place.Height - glyph.Height) / 2);
-                if (edge != null) drawing.DrawGeometry(null, new Pen(edge, 2 * edgeWidth) { LineJoin = PenLineJoin.Round }, glyph.BuildGeometry(corner));
-                drawing.DrawText(glyph, corner);
-                return;
-            }
-            bool sharp = colors.Style == DrawingStyle.Cyberpunk;
-            Pen Line(Brush color, double wider = 0) => new Pen(color, (sharp ? 2 : 1.9) + wider)
-            {
-                StartLineCap = sharp ? PenLineCap.Flat : PenLineCap.Round, EndLineCap = sharp ? PenLineCap.Flat : PenLineCap.Round, LineJoin = sharp ? PenLineJoin.Miter : PenLineJoin.Round
-            };
+            IconDrawing icon = IconSet.Find(text);
+            if (icon == null) return;
+            Push(drawing, place);
+            drawing.PushTransform(Below);
+            drawing.DrawGeometry(metal.Shadow, null, icon.Body);
+            drawing.Pop();
+            drawing.DrawGeometry(metal.Face, metal.Edge, icon.Body);
+            if (icon.Detail != null) drawing.DrawGeometry(accent is Color color ? Metal.Enamel(color) : metal.Face, accent == null ? metal.Edge : null, icon.Detail);
+            drawing.Pop();
+            drawing.Pop();
+        }
+
+        internal static void DrawFlat(DrawingContext drawing, string text, Rect place, Brush brush)
+        {
+            IconDrawing icon = IconSet.Find(text);
+            if (icon == null) return;
+            Push(drawing, place);
+            drawing.DrawGeometry(brush, null, icon.Body);
+            if (icon.Detail != null) drawing.DrawGeometry(brush, null, icon.Detail);
+            drawing.Pop();
+            drawing.Pop();
+        }
+
+        /// <summary>An edge around the icon, to see it over anything.</summary>
+        internal static void DrawEdge(DrawingContext drawing, string text, Rect place, Brush brush, double width)
+        {
+            IconDrawing icon = IconSet.Find(text);
+            if (icon == null) return;
+            Push(drawing, place);
+            var pen = new Pen(brush, 2 * width * 24 / place.Width) { LineJoin = PenLineJoin.Round };
+            drawing.DrawGeometry(brush, pen, icon.Body);
+            if (icon.Detail != null) drawing.DrawGeometry(brush, pen, icon.Detail);
+            drawing.Pop();
+            drawing.Pop();
+        }
+
+        private static readonly Transform Below = Frozen(new TranslateTransform(0, 0.9));
+
+        private static Transform Frozen(Transform transform)
+        {
+            transform.Freeze();
+            return transform;
+        }
+
+        private static void Push(DrawingContext drawing, Rect place)
+        {
             drawing.PushTransform(new TranslateTransform(place.X, place.Y));
             drawing.PushTransform(new ScaleTransform(place.Width / 24, place.Height / 24));
-            if (edge != null)
-            {
-                Pen around = Line(edge, 2 * edgeWidth * 24 / place.Width);
-                drawing.DrawGeometry(null, around, icon.Main);
-                if (icon.Detail != null) drawing.DrawGeometry(null, around, icon.Detail);
-            }
-            drawing.DrawGeometry(icon.Filled ? brush : null, icon.Filled ? null : Line(brush), icon.Main);
-            if (icon.Detail != null) drawing.DrawGeometry(null, Line(twoColors && colors.IconDetail is Color detail ? new SolidColorBrush(detail) : brush), icon.Detail);
-            drawing.Pop();
-            drawing.Pop();
         }
     }
 }

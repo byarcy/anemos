@@ -16,28 +16,45 @@ namespace Anemos.Hardware
         public double? CpuWatts { get; set; }
         /// <summary>Of the NVIDIA GPU, or null while it sleeps.</summary>
         public double? GpuLoad { get; set; }
+        /// <summary>Of the NVIDIA GPU, only while it works and somebody looks at the window.</summary>
+        public double? GpuWatts { get; set; }
         public double? MemoryGb { get; set; }
         public double? Ssd { get; set; }
+        public bool? Plugged { get; set; }
+        public int? BatteryPercent { get; set; }
+        /// <summary>Negative while the battery gives power, and positive while it charges.</summary>
+        public double? BatteryWatts { get; set; }
     }
 
-    /// <summary>Reads them with functions of Windows only: no driver, no nvidia-smi, and nothing that wakes the NVIDIA GPU.</summary>
+    /// <summary>Reads them with functions of Windows, and nothing here wakes the NVIDIA GPU: its power is only asked while it works.</summary>
     internal sealed class VitalsReader : IDisposable
     {
         private readonly Meter load, power;
         private readonly GpuLoad gpu;
+        private readonly GpuWatts gpuWatts;
 
-        public VitalsReader(Action<string> log)
+        /// <summary>Somebody looks at the readings now.</summary>
+        public Func<bool> Watched { get; set; } = () => false;
+
+        public VitalsReader(Func<double?> readGpuWatts, Action<string> log)
         {
             load = Meter.Load(log);
             power = Meter.CpuPower(log);
             gpu = new GpuLoad(log);
+            gpuWatts = new GpuWatts(readGpuWatts);
         }
 
-        public Vitals Read(bool gpuAwake) => new Vitals
+        public Vitals Read(bool gpuAwake)
         {
-            CpuLoad = load.Read() is double value ? Math.Min(100, value) : (double?)null, CpuWatts = power.Read() / 1000, GpuLoad = gpuAwake ? gpu.Read() : null,
-            MemoryGb = Memory()?.Used, Ssd = SsdTemperature()
-        };
+            BatteryReading battery = BatteryReading.Read();
+            double? busy = gpuAwake ? gpu.Read() : null;
+            return new Vitals
+            {
+                CpuLoad = load.Read() is double value ? Math.Min(100, value) : (double?)null, CpuWatts = power.Read() / 1000, GpuLoad = busy,
+                GpuWatts = gpuWatts.Read(Watched() ? busy : null, Control.SteadyClock.Now), MemoryGb = Memory()?.Used, Ssd = SsdTemperature(),
+                Plugged = battery?.Plugged, BatteryPercent = battery?.Percent, BatteryWatts = battery?.Watts
+            };
+        }
 
         public void Dispose()
         {
@@ -91,6 +108,29 @@ namespace Anemos.Hardware
         [DllImport("kernel32.dll", SetLastError = true)]
         [return: MarshalAs(UnmanagedType.Bool)]
         private static extern bool DeviceIoControl(SafeFileHandle device, uint code, byte[] input, int inputSize, byte[] output, int outputSize, out int returned, IntPtr overlapped);
+    }
+
+    /// <summary>
+    /// The power of the NVIDIA GPU. Asking takes a short process of about 0.1 s and would wake a GPU that sleeps, so it is only asked while it works, and
+    /// not often.
+    /// </summary>
+    internal sealed class GpuWatts
+    {
+        internal static readonly TimeSpan Between = TimeSpan.FromSeconds(6);
+        private readonly Func<double?> ask;
+        private double? last;
+        private DateTime next = DateTime.MinValue;
+
+        public GpuWatts(Func<double?> ask) => this.ask = ask;
+
+        /// <param name="load">In percent, or null when it is not known or nobody needs the power.</param>
+        public double? Read(double? load, DateTime now)
+        {
+            if (!(load >= Control.PowerUse.BusyLoad)) return null;
+            if (now < next) return last;        // also when it gave no answer
+            next = now + Between;
+            return last = ask();
+        }
     }
 
     /// <summary>

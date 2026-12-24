@@ -45,11 +45,11 @@ namespace Anemos.Hardware
             GetWindowThreadProcessId(window, out int process);
             string path = PathOf(process);
             var now = new Surroundings { Program = path == null ? null : Path.GetFileName(path), Game = CanBeGame(path) && FillsTheScreen(window) ? process : (int?)null, IdleSeconds = (int)Unused.TotalSeconds, Load = load.Read(), CpuWatts = power.Read() / 1000, ScreenHz = screenHz() };
-            if (CallNtPowerInformation(SystemBatteryState, IntPtr.Zero, 0, out BatteryState battery, Marshal.SizeOf(typeof(BatteryState))) != 0) return now;
+            BatteryReading battery = BatteryReading.Read();
+            if (battery == null) return now;
             now.OnBattery = !battery.Plugged;
-            if (battery.Present && battery.Capacity > 0) now.BatteryPercent = (int)Math.Round(100.0 * battery.Remaining / battery.Capacity);
-            // Negative while it discharges, and the lowest number when the battery does not know.
-            if (!battery.Plugged && battery.Rate < 0 && battery.Rate != int.MinValue) now.BatteryWatts = -battery.Rate / 1000.0;
+            now.BatteryPercent = battery.Percent;
+            if (!battery.Plugged && battery.Watts < 0) now.BatteryWatts = -battery.Watts;
             return now;
         }
 
@@ -98,7 +98,7 @@ namespace Anemos.Hardware
             }
         }
 
-        private const int SystemBatteryState = 5, QueryLimitedInformation = 0x1000, WindowStyle = -16, TitleBar = 0x00C00000, NearestMonitor = 2;
+        private const int QueryLimitedInformation = 0x1000, WindowStyle = -16, TitleBar = 0x00C00000, NearestMonitor = 2;
 
         [StructLayout(LayoutKind.Sequential)]
         private struct Bounds { public int Left, Top, Right, Bottom; }
@@ -107,23 +107,7 @@ namespace Anemos.Hardware
         private struct MonitorInfo { public int Size; public Bounds Whole, Work; public int Flags; }
 
         [StructLayout(LayoutKind.Sequential)]
-        private struct BatteryState
-        {
-            [MarshalAs(UnmanagedType.I1)] public bool Plugged;
-            [MarshalAs(UnmanagedType.I1)] public bool Present;
-            [MarshalAs(UnmanagedType.I1)] public bool Charging;
-            [MarshalAs(UnmanagedType.I1)] public bool Discharging;
-            public byte Spare1, Spare2, Spare3, Tag;
-            public uint Capacity, Remaining;
-            public int Rate;
-            public uint EstimatedTime, Alert1, Alert2;
-        }
-
-        [StructLayout(LayoutKind.Sequential)]
         private struct LastInput { public int Size; public uint Time; }
-
-        [DllImport("powrprof.dll")]
-        private static extern int CallNtPowerInformation(int level, IntPtr input, int inputSize, out BatteryState output, int outputSize);
 
         [DllImport("user32.dll")]
         private static extern IntPtr GetForegroundWindow();

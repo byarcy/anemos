@@ -4,6 +4,7 @@ using System.ComponentModel;
 using System.Linq;
 using System.Windows.Media;
 using Anemos.Config;
+using Anemos.Control;
 
 namespace Anemos.UI
 {
@@ -84,12 +85,17 @@ namespace Anemos.UI
             baseBoost = Row("Minimum extra speed", "What this mode always adds to the factory fan speed.", "%", 0, Ranges.MaxBoost);
             boost = Row("Maximum extra speed", "Noise limit. Anemos passes it only to protect the laptop.", "%", Ranges.MinBoost, Ranges.MaxBoost);
             baseBoost.Step = boost.Step = 5;
+            // The minimum is what a cool laptop does all day, and the maximum what one under load can reach.
+            baseBoost.Format = percent => WithNoise(percent, false);
+            boost.Format = percent => WithNoise(percent, true);
             gpuClock = Row("Clock limit", "", "MHz", Ranges.MinGpuClock, Ranges.MaxGpuClock);
             gpuClock.Step = Ranges.GpuClockStep;
             FanRows = new[] { target, baseBoost, boost };
             CpuRows = new[] { limit, sustained, shortPower, window };
             GpuRows = new[] { gpuClock };
         }
+
+        private static string WithNoise(int percent, bool underLoad) => $"{percent} %, {Noise.Text(Noise.WithExtra(percent, underLoad))}";
 
         /// <summary>The user moved a slider.</summary>
         public event Action Edited;

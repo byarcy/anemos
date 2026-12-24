@@ -154,19 +154,25 @@ namespace Anemos.Tests
         public static void EveryIconExistsInEveryTheme()
         {
             var icons = typeof(IconSet).GetFields().Where(field => field.IsLiteral && field.FieldType == typeof(string)).Select(field => (string)field.GetRawConstantValue())
-                .Concat(Enum.GetNames(typeof(LightEffect))).Concat(new[] { "fan" }).ToList();
+                .Concat(Enum.GetNames(typeof(LightEffect))).ToList();
             Check.That(icons.Count > 30, "icons found");
             foreach (string icon in icons)
-                foreach (var style in new[] { DrawingStyle.Synthwave, DrawingStyle.Cyberpunk })
+            {
+                var drawing = IconSet.Find(icon);
+                Check.That(drawing != null, $"no icon for {(int)icon[0]:X4} {icon}");
+                var area = drawing.Body.Bounds;
+                Check.That(drawing.Body.GetArea() > 25, $"{(int)icon[0]:X4} {icon} is not solid: {drawing.Body.GetArea():0} of 576");
+                if (drawing.Detail != null)
                 {
-                    var drawing = IconSet.Find(icon, style);
-                    Check.That(drawing != null, $"{style} has no icon for {(int)icon[0]:X4} {icon}");
-                    var area = drawing.Main.Bounds;
-                    if (drawing.Detail != null) area.Union(drawing.Detail.Bounds);
-                    Check.That(area.Left >= 0 && area.Top >= 0 && area.Right <= 24 && area.Bottom <= 24, $"{style} {(int)icon[0]:X4} {icon} leaves its square: {area}");
+                    area.Union(drawing.Detail.Bounds);
+                    double shared = Geometry.Combine(drawing.Body, drawing.Detail, GeometryCombineMode.Intersect, null).GetArea();
+                    Check.That(shared < 0.1, $"{(int)icon[0]:X4} {icon}: the detail has no groove, {shared:0.0} is shared");
                 }
-            Check.That(IconSet.Find(IconSet.Home, DrawingStyle.Windows) == null, "Windows uses its own icons");
-            // Nothing in the window may ask for an icon that the drawn themes do not have.
+                Check.That(area.Left >= 0 && area.Top >= 0 && area.Right <= 24 && area.Bottom <= 24, $"{(int)icon[0]:X4} {icon} leaves its square: {area}");
+                Check.That(drawing.Body.IsFrozen && drawing == IconSet.Find(icon), "one drawing for everybody");
+            }
+            Check.That(IconSet.Find("nothing") == null && IconSet.Find(null) == null, "an icon that does not exist");
+            // Nothing in the window may ask for an icon that does not exist.
             WithWindow((window, manager) =>
             {
                 foreach (TabItem tab in ((TabControl)window.FindName("Pages")).Items)
@@ -174,8 +180,7 @@ namespace Anemos.Tests
                     ((TabControl)window.FindName("Pages")).SelectedItem = tab;
                     window.UpdateLayout();
                     foreach (var icon in WindowTests.Inside<ThemeIcon>(window).Where(icon => !string.IsNullOrEmpty(icon.Text)))
-                        foreach (var style in new[] { DrawingStyle.Synthwave, DrawingStyle.Cyberpunk })
-                            Check.That(IconSet.Find(icon.Text, style) != null, $"{style} has no icon {(int)icon.Text[0]:X4}, used in {tab.Header}");
+                        Check.That(IconSet.Find(icon.Text) != null, $"no icon {(int)icon.Text[0]:X4}, used in {tab.Header}");
                 }
             });
         }
