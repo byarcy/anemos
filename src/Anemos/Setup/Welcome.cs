@@ -10,7 +10,7 @@ using Anemos.UI;
 
 namespace Anemos.Setup
 {
-    /// <summary>What a double click on a copy outside Program Files shows: a question that offers to install it. Nothing happens before an answer.</summary>
+    /// <summary>What a double click on a copy outside Program Files shows: a question that offers to install it. Nothing is installed before an answer.</summary>
     internal static class Welcome
     {
         private const string XtuPage = "https://www.intel.com/content/www/us/en/download/17881/intel-extreme-tuning-utility-intel-xtu.html";

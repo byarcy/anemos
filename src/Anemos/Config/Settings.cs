@@ -52,7 +52,6 @@ namespace Anemos.Config
         /// <summary>The keys that go to the next view of the overlay.</summary>
         public Shortcut OverlayShortcut { get; set; } = Shortcut.Default;
 
-        /// <summary>The colors and the icons of the app.</summary>
         public ThemeChoice Theme { get; set; } = ThemeChoice.Synthwave;
 
         /// <summary>Where the overlay goes. Top right by default: games often show their frame rate top left.</summary>

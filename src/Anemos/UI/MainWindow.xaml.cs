@@ -135,7 +135,6 @@ namespace Anemos.UI
             Resources["IconSet"] = c;
         }
 
-        /// <summary>Draws everything with the theme in use.</summary>
         private void Paint()
         {
             UseColors();
@@ -221,7 +220,7 @@ namespace Anemos.UI
             if (OnScreen) Show(snapshot);
         }
 
-        /// <summary>For WPF a minimized window is visible too, and drawing it was most of the processor time of Anemos (docs/HARDWARE.md).</summary>
+        /// <summary>For WPF a minimized window is visible too, and drawing it was most of the processor time of Anemos (docs/DESIGN.md).</summary>
         private bool OnScreen => IsVisible && WindowState != WindowState.Minimized;
 
         /// <summary>The clock of the window and the charts only work while somebody can see them.</summary>

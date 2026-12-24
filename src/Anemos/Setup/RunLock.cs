@@ -10,7 +10,7 @@ namespace Anemos.Setup
     /// <summary>
     /// Only one process changes the laptop at a time: Anemos, the guard or the hardware test. The lock is a file in the data folder that stays open while the
     /// process works, so only administrators can take it, and it counts for all the users of the laptop. Windows deletes the file at the end, also when the
-    /// process is killed.
+    /// process is killed. The uninstaller does not take it: it waits until nobody has it.
     /// </summary>
     internal sealed class RunLock : IDisposable
     {

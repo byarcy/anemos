@@ -14,7 +14,6 @@ namespace Anemos.UI
     /// </summary>
     public static class AppIcon
     {
-        /// <summary>As an ICO file.</summary>
         public static byte[] ToFile() => ToIco(Draw, 16, 20, 24, 32, 40, 48, 64, 256);
 
         public static Bitmap Draw(int size) => Paint(size, g =>
@@ -68,7 +67,6 @@ namespace Anemos.UI
             return bitmap;
         }
 
-        /// <summary>ICO file with one PNG image per size.</summary>
         internal static byte[] ToIco(Func<int, Bitmap> draw, params int[] sizes)
         {
             var images = new List<byte[]>();

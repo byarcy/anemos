@@ -13,7 +13,8 @@ using Intel.Overclocking.SDK.Tuning;
 namespace Anemos.Hardware
 {
     /// <summary>
-    /// Talks to Intel XTU inside a short-lived process: "--xtu-worker read" or "--xtu-worker apply", with the limits that the processor has if they are known. It asks for the new ones right before it writes.
+    /// Talks to Intel XTU inside a short-lived process: "--xtu-worker" with "read", "describe" (for the probe) or "apply". "apply" takes the limits that the
+    /// processor has, if they are known, and asks for the new ones right before it writes.
     /// Calls can hang for 55 s and leave a channel that never works again, and only a new process fixes that.
     /// The steps and their traps are in docs/HARDWARE.md.
     /// </summary>

@@ -189,7 +189,6 @@ namespace Anemos.UI
 
         private void Send() => manager.SetLights(value.Clean());
 
-        /// <summary>Puts back the original custom colors.</summary>
         public void DefaultColors()
         {
             new LightSettings().Colors.CopyTo(value.Colors, 0);

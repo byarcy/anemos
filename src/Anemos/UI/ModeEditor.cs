@@ -7,7 +7,6 @@ using Anemos.Config;
 
 namespace Anemos.UI
 {
-    /// <summary>One slider of the editor.</summary>
     public sealed class EditorRow : INotifyPropertyChanged
     {
         private double value;

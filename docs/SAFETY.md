@@ -10,12 +10,15 @@ These rules decide what Anemos may write to the laptop. Every change to the code
 - Support only the model PHN16S-71 with the Core Ultra 9 275HX. On any other one, or if one of them cannot be read, never write
   (`Support.cs`).
 - Clamp every value that can be edited, also when the configuration file is loaded. The ranges are in [DESIGN.md](DESIGN.md).
-- Read every value back after writing it. An answer of "success" is not proof. Only the lights are exempt, because their chip
-  cannot be read.
+- Read every value back after writing it. An answer of "success" is not proof. There are only three exceptions:
+  - The lights, because their chip cannot be read.
+  - The GPU clock limit, because no reading shows it. The clock under load proves it (see [GPU clock](#gpu-clock)).
+  - The safe CPU limits at sign-out, because there is no time. The next start of Anemos reads them.
 - Give the fans back to Auto on exit, on error and when the CPU temperature cannot be read.
 - Never measure a wait or a time limit with the clock of Windows: it can go back, and then the checks stop. `SteadyClock.cs` only
   counts.
-- Only one process changes the laptop at a time: Anemos, the guard or the hardware test. Each one takes the lock of `RunLock.cs` first.
+- Only one process changes the laptop at a time. Anemos, the guard and the hardware test take the lock of `RunLock.cs` first. The
+  uninstaller does not take it: it waits until nobody has it, and removes the scheduled tasks before it writes.
 - Probe a new interface read-only first. Know how a write is undone before it runs for the first time.
 
 ## Battery
@@ -32,8 +35,9 @@ These rules decide what Anemos may write to the laptop. Every change to the code
 - Only the panel `SDC41AB`, and only 60, 75, 100, 120, 144, 165 and 240 Hz.
 - Only the display functions of Windows, the `EDID_OVERRIDE` key of that panel with a restart of the Intel graphics driver, and
   custom timings through NVIDIA's public NVAPI.
-- Rates are added or removed only after a click of the user, with the undo ready first. Without a clear "Keep", the new rates
-  are removed.
+- Rates are added or removed only after a click of the user. Without a clear "Keep", the new rates are removed.
+- On the Intel GPU, the undo task is ready before the new rates are written. The NVIDIA GPU has none, because a restart always returns to
+  the mode that Windows saved (`NvidiaChanger.cs`).
 
 ## GPU clock
 

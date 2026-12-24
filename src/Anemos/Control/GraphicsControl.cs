@@ -6,7 +6,7 @@ using Anemos.Hardware;
 namespace Anemos.Control
 {
     /// <summary>
-    /// The laptop's graphics mode (Optimus or only the NVIDIA GPU), which changes at the next start of Windows. Only when the user chooses one:
+    /// The laptop's graphics mode (Optimus, Automatic or NVIDIA only), which changes at the next start of Windows. Only when the user chooses one:
     /// Anemos never keeps or restores it. Everything runs on the control thread.
     /// </summary>
     internal sealed class GraphicsControl

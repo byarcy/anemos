@@ -73,7 +73,6 @@ namespace Anemos.UI
         }
     }
 
-    /// <summary>One line of a chart.</summary>
     internal sealed class ChartLine
     {
         public string Name { get; set; }

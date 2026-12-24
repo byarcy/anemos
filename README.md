@@ -47,23 +47,30 @@ Close PredatorSense while you use Anemos. If both are open, both answer to the m
 
 ## Install
 
-Download the executable from the [latest release](https://github.com/byarcy/anemos/releases/latest), double-click it and choose
-"Install". Windows asks for administrator rights. A newer file updates the installed copy in the same way and keeps the settings.
+Download the executable from the [latest release](https://github.com/byarcy/anemos/releases/latest) and double-click it. Windows asks
+for administrator rights, and then Anemos asks what to do: choose "Install". A newer file updates the installed copy in the same
+way and keeps the settings.
+
+The file is not signed, so Windows SmartScreen may show a warning first. "More info" and then "Run anyway" opens it.
 
 Anemos copies itself to `C:\Program Files\Anemos` and starts with Windows. The About tab and Task Manager can turn that off.
-To remove it, use "Installed apps" in the Windows settings: the fans and the CPU limits go back to the factory values.
+To remove it, use "Installed apps" in the Windows settings: the fans and the CPU limits go back to the factory values. The settings
+and the logs stay in `C:\ProgramData\Anemos` until you delete that folder.
 
-To see the readings without installing or changing anything, choose "Only look".
+To see the readings without installing Anemos, choose "Only look". It writes nothing to the hardware, and leaves only its folder in
+`C:\ProgramData`, with a log.
 
 ## Build
 
 Everything goes to `%LOCALAPPDATA%\Anemos`, outside the repository. Intel XTU must be installed, because the compiler
 reads its libraries. They are never copied.
 
-1. `.\tools\get-sdk.ps1` downloads a portable .NET SDK and checks it.
-2. Save `PresentMon-2.6.1-x64.exe` from [Intel's release](https://github.com/GameTechDev/PresentMon/releases/tag/v2.6.1)
-   in `%LOCALAPPDATA%\Anemos\tools`. The build checks it.
-3. `.\tools\build.ps1` builds one executable and runs the tests. They need no special hardware and write nothing to it.
+1. Open PowerShell in the folder of the repository. Windows does not run scripts by default, so allow them in that window only:
+   `Set-ExecutionPolicy -Scope Process Bypass`.
+2. `.\tools\get-sdk.ps1` downloads a portable .NET SDK and checks it.
+3. Create the folder `%LOCALAPPDATA%\Anemos\tools` and save there `PresentMon-2.6.1-x64.exe` from
+   [Intel's release](https://github.com/GameTechDev/PresentMon/releases/tag/v2.6.1). The build checks it.
+4. `.\tools\build.ps1` builds one executable and runs the tests. They need no special hardware and write nothing to it.
 
 ## Documentation
 
@@ -73,8 +80,15 @@ reads its libraries. They are never copied.
 
 ## Privacy
 
-Anemos sends nothing to the Internet. The activity log saves temperatures, power and the file name of the program in front,
-never window titles, pages or keys. It stays in `C:\ProgramData\Anemos` for 30 days and can be turned off.
+Anemos sends nothing to the Internet. Every ten seconds, the activity log saves:
+
+- the readings of the laptop: temperatures, fans, load, power, battery, memory, refresh rate and the frame rate of games
+- the mode in use
+- the file name of the program in front
+- how long nobody has used the keyboard or the mouse
+
+It never saves window titles, pages or keys. It stays in `C:\ProgramData\Anemos` and can be turned off. While Anemos runs, it
+deletes the files older than 30 days. After an uninstall, the last ones stay.
 
 While the keyboard is set to turn off by itself, Windows tells Anemos that a key was pressed. Anemos never asks which one, and
 saves nothing about it.

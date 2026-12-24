@@ -61,7 +61,6 @@ namespace Anemos.UI
             window.ProfileName.Focus();
         }
 
-        /// <summary>Writes the list again.</summary>
         internal void Fill()
         {
             var shown = read();

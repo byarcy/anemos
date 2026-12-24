@@ -23,7 +23,7 @@ namespace Anemos.Control
         {
             double since = (now - last).TotalSeconds;
             last = now;
-            bool gap = since < 0 || since > LongGap;        // the laptop slept, or its clock changed
+            bool gap = since < 0 || since > LongGap;        // the laptop slept, or there was no reading for a while
             shown = value <= 0 ? 0 : gap ? value : Math.Max(value, shown - Fall * since);
             return (int)Math.Round(shown);
         }

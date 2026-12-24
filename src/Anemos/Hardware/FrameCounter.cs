@@ -62,7 +62,7 @@ namespace Anemos.Hardware
 
     /// <summary>
     /// Measures the frame rate of one program with Intel's PresentMon, which listens to what Windows reports and does not touch the program.
-    /// It runs only while there is something to measure. Measured cost: about 0.5 % of the frames (docs/HARDWARE.md).
+    /// It runs only while there is something to measure. Measured cost: about 0.5 % of the frames (docs/DESIGN.md).
     /// </summary>
     internal sealed class FrameCounter : IDisposable
     {

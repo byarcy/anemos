@@ -27,7 +27,7 @@ namespace Anemos.Hardware
         /// <summary>Effects that a single light can do too.</summary>
         private static bool IsSimple(LightEffect effect) => effect == LightEffect.Static || effect == LightEffect.Breathing || effect == LightEffect.Neon;
 
-        /// <param name="keyboardRests">Nobody uses the laptop: the keyboard is dark and the other lights stay.</param>
+        /// <param name="keyboardRests">Nobody types: the keyboard is dark and the other lights stay.</param>
         public static List<byte[]> Build(LightSettings lights, ModeId mode, bool keyboardRests = false)
         {
             lights = lights.Clean();
