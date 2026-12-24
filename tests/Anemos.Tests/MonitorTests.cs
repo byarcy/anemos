@@ -135,6 +135,7 @@ namespace Anemos.Tests
             Check.Equal("Cool,Normal,Warm,Hot", string.Join(",", new[] { 44, 45, 55, 65 }.Select(value => HeatLevel.Of(HeatSource.Chassis, value))), "system");
             foreach (ModeId mode in Settings.AllModes)
                 Check.That(HeatLevel.Of(HeatSource.Cpu, ModeSettings.Default(mode).TargetTemp) < Heat.Hot, $"{mode} is not hot at its target");
+            Check.Equal("CPU 64 °C|GPU inactive", TrayMeter.Tip("CPU", 64, "not available") + "|" + TrayMeter.Tip("GPU", 0, "inactive"), "the tray says only the number");
             Check.Equal("under 60|60 to 74|75 to 89|90 or more", string.Join("|", new[] { Heat.Cool, Heat.Normal, Heat.Warm, Heat.Hot }.Select(heat => HeatLevel.Describe(HeatSource.Cpu, heat))), "table");
         }
 

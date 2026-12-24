@@ -224,7 +224,6 @@ namespace Anemos.Tests
             {
                 foreach (ModeId mode in Settings.AllModes)
                     menu.Items.Add(new System.Windows.Forms.ToolStripMenuItem(mode.ToString()) { Tag = Theme.Gdi(Palette.Mode(mode)), Checked = mode == ModeId.Games });
-                menu.Items.Add(TrayIcon.KeyHint());
                 menu.Items.Add(new System.Windows.Forms.ToolStripSeparator());
                 var rates = new System.Windows.Forms.ToolStripMenuItem();
                 TrayIcon.FillRates(rates, FakeScreen.View("NVIDIA|144|0|1|60,75,100,120,144,165,240|"), hz => { }, on => { });

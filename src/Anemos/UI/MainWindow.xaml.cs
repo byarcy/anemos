@@ -53,7 +53,7 @@ namespace Anemos.UI
             VersionText.Text = "Anemos v" + Program.Version;
             ActivityRow.ToolTip = ActivityHelp;
             FramesRow.ToolTip = FramesHelp;
-            ActivityNote.Text = $"The files stay on this laptop for {ActivityLog.DaysKept} days.";
+            ActivityNote.Text = $"Kept on this laptop for {ActivityLog.DaysKept} days.";
             FanRows.ItemsSource = editor.FanRows;
             CpuRows.ItemsSource = editor.CpuRows;
             GpuRows.ItemsSource = editor.GpuRows;
@@ -148,20 +148,13 @@ namespace Anemos.UI
             if (last != null) Show(last);
         }
 
-        private static readonly string ActivityHelp = $"Saves a line every {ActivityLog.Seconds} seconds with the temperatures, the fans, the power, the mode and the name of the program in use. " +
-            "It shows how the laptop works every day, to tune the modes.\n" +
-            $"It never saves window titles, web pages or what you type. The files stay on this laptop and are deleted after {ActivityLog.DaysKept} days.";
+        private const string ActivityHelp = "Temperatures, fans, power, mode and the name of the program in use. Never window titles, web pages or what you type.";
 
-        private const string FramesHelp = "Adds the frames per second to the activity log, to see what each mode gives. It works while a game fills the screen and the NVIDIA graphics card is in use, " +
-            "and it costs about 0.5 % of the frames.\nIntel's PresentMon counts them without touching the game. Turn this off if an online game does not accept it.";
+        private const string FramesHelp = "For games that fill the screen on the NVIDIA GPU. Costs about 0.5 % of the frames. Turn it off if an online game does not accept it.";
 
-        private const string DailyHelp = "Changes to Daily when the charger is unplugged, and back to the earlier mode when it is plugged in. A mode that you choose on battery stays.";
+        private const string DailyHelp = "Changes to Daily without the charger, and back with it.";
 
-        private const string BatteryHelp = "80 % wears the battery less and suits a laptop that is almost always plugged in. 100 % lasts longer away from the charger.\n" +
-            "The laptop keeps this setting without Anemos. A battery above 80 % is not drained.";
-
-        private const string PowerHelp = "Read from the processor and the laptop when a mode is applied and when this window opens. Sustained is the power that the processor can use all the time, " +
-            "and peak is what it can use in short bursts. The laptop mode decides how much power the graphics card can use.";
+        private const string BatteryHelp = "80 % wears the battery less. The laptop keeps this limit, also without Anemos.";
 
         private const int DarkMode = 20, CaptionColor = 35, TextColor = 36;
 
@@ -249,7 +242,7 @@ namespace Anemos.UI
             bool holding = s.Settings?.Fans == FanSetting.Target;
             CpuNote.Text = s.Settings == null ? "" : holding ? $"Target {s.Settings.TargetTemp} · Limit {s.EffectiveLimit} °C" : $"Limit {s.EffectiveLimit} °C";
             // Acer's sensor returns 0 while the GPU sleeps.
-            GpuNote.Text = s.Reading.Cpu > 0 && s.ShownGpu == 0 ? "Asleep, to save power" : holding ? $"Target {Math.Min(s.Settings.TargetTemp, FanController.GpuTargetCap)} °C" : "";
+            GpuNote.Text = s.Reading.Cpu > 0 && s.ShownGpu == 0 ? "" : holding ? $"Target {Math.Min(s.Settings.TargetTemp, FanController.GpuTargetCap)} °C" : "";
 
             FanStateText.Content = DescribeFans(s);
             BoostText.Text = $"Extra speed {s.Boost} %";
@@ -257,8 +250,7 @@ namespace Anemos.UI
             GpuFanGauge.Show(s.Trouble == null ? s.Reading.GpuFan : (int?)null, Palette.Mode(s.Mode));
 
             PowerTitle.Content = DescribePower(s);
-            PowerText.Text = (s.Active == null ? "Not read yet" : DescribeLimits(s.Active)) + DescribeLaptop(s);
-            PowerCard.ToolTip = PowerHelp + (s.ReadAt == null ? "" : $"\nLast read at {s.ReadAt:HH:mm:ss}.");
+            ShowLimits(s);
             ShowModeTips();
 
             BatteryOptions.Visibility = s.BatteryLimit == null ? Visibility.Collapsed : Visibility.Visible;
@@ -278,7 +270,7 @@ namespace Anemos.UI
             StartModeChoices.IsEnabled = usable;
             StartLast.IsChecked = s.RememberMode;
             StartDaily.IsChecked = !s.RememberMode;
-            DailyNote.Text = DailyHelp + (s.ModeBefore == null ? "" : $"\nNow on battery: {s.ModeBefore} returns with the charger.");
+            DailyNote.Text = DailyHelp + (s.ModeBefore == null ? "" : $"\n{s.ModeBefore} returns with the charger.");
 
             ShowGraphics(s);
 
@@ -303,11 +295,11 @@ namespace Anemos.UI
             GraphicsRestartButtons.Visibility = waiting && restartLater == null ? Visibility.Visible : Visibility.Collapsed;
             GraphicsNote.Visibility = waiting ? Visibility.Collapsed : Visibility.Visible;
             GraphicsRestart.Text = !waiting ? "" : restartLater != null
-                ? $"{Graphics.Name(s.Graphics.Value)} comes with the next restart of Windows. Until then, {Graphics.Name(s.GraphicsInUse.Value)} stays in use."
-                : $"{Graphics.Name(s.Graphics.Value)} comes when Windows restarts. Save your work first, or restart later.";
+                ? $"{Graphics.Name(s.Graphics.Value)} comes with the next restart. Until then, {Graphics.Name(s.GraphicsInUse.Value)} stays in use."
+                : $"{Graphics.Name(s.Graphics.Value)} comes when Windows restarts. Save your work first.";
             GraphicsNote.Text = !known ? "The laptop does not say which GPU mode it uses."
-                : s.GraphicsInUse == GraphicsMode.NvidiaOnly ? "The NVIDIA card stays awake all the time, which adds power and heat. Optimus uses the least."
-                : "Optimus uses the least power and heat. A change takes effect when Windows restarts.";
+                : s.GraphicsInUse == GraphicsMode.NvidiaOnly ? "The NVIDIA GPU stays awake, which adds power and heat."
+                : "Optimus uses the least power. A change needs a restart of Windows.";
         }
 
         private void ShowTimes()
@@ -331,10 +323,18 @@ namespace Anemos.UI
             level.Foreground = new SolidColorBrush(HeatLevel.ColorOf(heat));
         }
 
-        private static string DescribeLaptop(Snapshot s)
+        /// <summary>The limits as they were read from the laptop, not as the mode wants them.</summary>
+        private void ShowLimits(Snapshot s)
         {
-            var parts = new[] { s.GpuClock > 0 ? $"GPU clock up to {s.GpuClock} MHz" : "", s.Laptop == null ? "" : $"Laptop mode: {s.Laptop}" }.Where(part => part != "").ToList();
-            return parts.Count == 0 ? "" : "\n" + string.Join(" · ", parts);
+            string Read(uint control, string unit) => s.Active == null ? "-" : $"{s.Active[control]:0.#} {unit}";
+            SustainedNow.Text = Read(PowerLimits.Sustained, "W");
+            PeakNow.Text = Read(PowerLimits.Short, "W");
+            PeakTitle.Text = s.Active == null ? "Peak" : $"Peak, {Read(PowerLimits.Window, "s")}";
+            LimitNow.Text = Read(PowerLimits.ThermalLimit, "°C");
+            LaptopNow.Text = s.Laptop?.ToString() ?? "-";
+            GpuClockLimitNow.Text = $"{s.GpuClock} MHz";
+            GpuClockFigure.Visibility = s.GpuClock > 0 ? Visibility.Visible : Visibility.Collapsed;
+            PowerCard.ToolTip = s.ReadAt == null ? null : $"Read at {s.ReadAt:HH:mm:ss}";
         }
 
         /// <summary>The most important problem, or null.</summary>
@@ -360,7 +360,7 @@ namespace Anemos.UI
             if (s.Trouble != null) return "Fans: not controlled by Anemos";
             switch (s.Fans)
             {
-                case FanState.Holding: return s.Boost == 0 ? "Fans: normal speed" : s.Settings == null ? "Fans: extra cooling" : s.Boost <= s.Settings.BaseBoost ? "Fans: minimum speed of this mode" : $"Fans: extra cooling, target {s.Settings.TargetTemp} °C";
+                case FanState.Holding: return s.Boost == 0 ? "Fans: normal speed" : s.Settings == null ? "Fans: extra cooling" : s.Boost <= s.Settings.BaseBoost ? "Fans: minimum speed of this mode" : "Fans: extra cooling";
                 case FanState.Emergency: return "Fans: full speed to protect the laptop";
                 case FanState.StuckSensor: return "Fans: faster, because the temperature is stuck";
                 case FanState.CeilingLifted: return "Fans: above the maximum of this mode";
@@ -384,21 +384,18 @@ namespace Anemos.UI
             }
         }
 
-        private static string DescribeLimits(PowerLimits limits) =>
-            $"{limits[PowerLimits.Sustained]:0.#} W sustained · {limits[PowerLimits.Short]:0.#} W peak for {limits[PowerLimits.Window]:0} s · {limits[PowerLimits.ThermalLimit]:0} °C limit";
-
         private void ShowModeTips()
         {
-            DailyButton.ToolTip = Tip(ModeId.Daily, "Quiet and cool, for everyday work.");
-            GamesButton.ToolTip = Tip(ModeId.Games, "Balanced performance and cooling for games.");
-            MaximumButton.ToolTip = Tip(ModeId.Maximum, "Highest performance. The fans can reach full speed.");
+            DailyButton.ToolTip = Tip(ModeId.Daily, "For everyday work");
+            GamesButton.ToolTip = Tip(ModeId.Games, "For games");
+            MaximumButton.ToolTip = Tip(ModeId.Maximum, "Highest performance, with the fans up to full speed");
         }
 
         private string Tip(ModeId mode, string purpose)
         {
             var value = manager.GetSettings(mode);
             string cooling = value.Fans == FanSetting.Target ? $"{value.TargetTemp} °C target" + (value.BaseBoost > 0 ? $", fans at least +{value.BaseBoost} %" : "") : "factory fan control";
-            return $"{purpose}\n{value.SustainedWatts} W sustained, {value.ShortWatts} W peak, {cooling}, laptop in {value.Laptop}.\nThe laptop's mode key changes to the next mode.";
+            return $"{purpose}\n{value.SustainedWatts} W sustained, {value.ShortWatts} W peak, {cooling}, laptop in {value.Laptop}";
         }
 
         private void Mode_Click(object sender, RoutedEventArgs e) =>

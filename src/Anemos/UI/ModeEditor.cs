@@ -75,14 +75,14 @@ namespace Anemos.UI
 
         public ModeEditor()
         {
-            sustained = Row("Sustained power", "Power that the CPU can use all the time. Lower is cooler and quieter, but slower.", "W", Ranges.MinSustained, Ranges.MaxSustained);
-            shortPower = Row("Peak power", "Power that the CPU can use in short bursts, for example when a program opens.", "W", Ranges.MinShort, Ranges.MaxShort);
-            window = Row("Peak duration", "Roughly how long the CPU can stay at peak power before it returns to sustained power.", "s", Ranges.Windows.First(), Ranges.Windows.Last());
+            sustained = Row("Sustained power", "What the CPU can use all the time. Lower is cooler, but slower.", "W", Ranges.MinSustained, Ranges.MaxSustained);
+            shortPower = Row("Peak power", "What the CPU can use in short bursts.", "W", Ranges.MinShort, Ranges.MaxShort);
+            window = Row("Peak duration", "About how long the CPU can stay at peak power.", "s", Ranges.Windows.First(), Ranges.Windows.Last());
             window.Ticks = new DoubleCollection(Ranges.Windows.Select(w => (double)w));
-            target = Row("Target temperature", "The fans speed up when the CPU or the GPU is above this temperature.", "°C", Ranges.MinTarget, Ranges.MaxTarget);
-            limit = Row("Temperature limit", $"Protection: at this temperature the CPU slows down. Always at least {Ranges.MinMargin} °C above the target.", "°C", Ranges.MinLimit, Ranges.MaxLimit);
-            baseBoost = Row("Minimum extra speed", "Fan speed that this mode always adds, also when the laptop is cool. Higher is cooler but noisier. 0 % is the quietest.", "%", 0, Ranges.MaxBoost);
-            boost = Row("Maximum extra speed", "Noise limit: how much speed Anemos can add to the fans. Anemos only passes it while the CPU is held at its limit, or if something gets too hot.", "%", Ranges.MinBoost, Ranges.MaxBoost);
+            target = Row("Target temperature", "The fans speed up when the CPU or the GPU is above it.", "°C", Ranges.MinTarget, Ranges.MaxTarget);
+            limit = Row("Temperature limit", $"The CPU slows down here. At least {Ranges.MinMargin} °C above the target.", "°C", Ranges.MinLimit, Ranges.MaxLimit);
+            baseBoost = Row("Minimum extra speed", "What this mode always adds to the factory fan speed.", "%", 0, Ranges.MaxBoost);
+            boost = Row("Maximum extra speed", "Noise limit. Anemos passes it only to protect the laptop.", "%", Ranges.MinBoost, Ranges.MaxBoost);
             baseBoost.Step = boost.Step = 5;
             gpuClock = Row("Clock limit", "", "MHz", Ranges.MinGpuClock, Ranges.MaxGpuClock);
             gpuClock.Step = Ranges.GpuClockStep;
@@ -112,8 +112,8 @@ namespace Anemos.UI
                 bool automatic = value == GpuClockChoice.Automatic;
                 gpuClock.Label = automatic ? "Lowest clock" : "Clock limit";
                 gpuClock.Hint = automatic
-                    ? "The lowest clock that the automatic limit may set. Lower holds the target temperature better, but games can get slower."
-                    : "The highest clock of the graphics card in this mode. Lower is cooler and quieter in games, but slower.";
+                    ? "The automatic limit never goes below it."
+                    : "Lower is cooler and quieter in games, but slower.";
             }
         }
 

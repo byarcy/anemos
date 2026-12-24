@@ -27,7 +27,6 @@ namespace Anemos.UI
                 items[mode] = item;
                 menu.Items.Add(item);
             }
-            menu.Items.Add(KeyHint());
             menu.Items.Add(new ToolStripSeparator());
             menu.Items.Add(rates);
             var meters = new ToolStripMenuItem("Show temperatures in the tray") { CheckOnClick = true, Checked = showMeters };
@@ -88,9 +87,6 @@ namespace Anemos.UI
             icon.Icon = Theme.TrayIcon(shown);
             old.Dispose();
         }
-
-        /// <summary>A line of text under the modes, not a command.</summary>
-        internal static ToolStripMenuItem KeyHint() => new ToolStripMenuItem("Mode key: next mode") { Enabled = false };
 
         public void Update(Snapshot s)
         {

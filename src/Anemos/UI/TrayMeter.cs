@@ -32,9 +32,10 @@ namespace Anemos.UI
             if (temperature == shown) return;
             shown = temperature;
             Draw();
-            Heat heat = HeatLevel.Of(source, temperature);
-            icon.Text = heat == Heat.Unknown ? $"{name} {withoutReading}" : $"{name} {temperature} °C, {heat.ToString().ToLowerInvariant()}";
+            icon.Text = Tip(name, temperature, withoutReading);
         }
+
+        internal static string Tip(string name, int temperature, string withoutReading) => temperature > 0 ? $"{name} {temperature} °C" : $"{name} {withoutReading}";
 
         /// <summary>Again, for example with the colors of another theme.</summary>
         public void Draw()

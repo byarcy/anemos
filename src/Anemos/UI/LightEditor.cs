@@ -36,9 +36,9 @@ namespace Anemos.UI
         {
             this.window = window;
             this.manager = manager;
-            brightness = new EditorRow { Label = "Brightness", Hint = "Brightness of all the lights.", Unit = "%", Maximum = LightSettings.MaxBrightness, Step = 5, Changed = row => Changed() };
-            speed = new EditorRow { Label = "Speed", Hint = "From 1, the slowest, to 9.", Unit = "", Minimum = LightSettings.MinSpeed, Maximum = LightSettings.MaxSpeed, Changed = row => Changed() };
-            logoSpeed = new EditorRow { Label = "Speed", Hint = "From 1, the slowest, to 5.", Unit = "", Minimum = LightSettings.MinSpeed, Maximum = LightSettings.MaxLogoSpeed, Changed = row => Changed() };
+            brightness = new EditorRow { Label = "Brightness", Unit = "%", Maximum = LightSettings.MaxBrightness, Step = 5, Changed = row => Changed() };
+            speed = new EditorRow { Label = "Speed", Unit = "", Minimum = LightSettings.MinSpeed, Maximum = LightSettings.MaxSpeed, Changed = row => Changed() };
+            logoSpeed = new EditorRow { Label = "Speed", Unit = "", Minimum = LightSettings.MinSpeed, Maximum = LightSettings.MaxLogoSpeed, Changed = row => Changed() };
 
             // Each position is one of the times, because seconds and minutes do not fit in one even scale.
             restAfter = new EditorRow

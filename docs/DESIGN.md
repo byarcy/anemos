@@ -191,7 +191,7 @@ laptop's sensor shows a temperature and Windows does not say that the GPU sleeps
 
 ## Window
 
-- Every text except the signature has a contrast of at least 4.5 in every theme. A level of temperature has a word besides its color.
+- Every text except the signature has a contrast of at least 4.5 in every theme. In the window, a level of temperature has a word besides its color.
 - The colors of the chart lines were checked for color blindness.
 - There are no animations, and a minimized window is not drawn: the window is drawn by the processor, and this was most of the processor time of
   Anemos.

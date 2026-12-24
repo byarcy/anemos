@@ -108,7 +108,7 @@ namespace Anemos.UI
 
         public void Show(Snapshot snapshot) => last = snapshot;
 
-        private const string StartupHelp = "The same switch as in Task Manager, Startup apps. When it is off, open Anemos from the Start menu: until then the laptop uses its own fans, power and lights.";
+        private const string StartupHelp = "When off, the laptop uses its own fans, power and lights until you open Anemos.";
 
         public void ShowLogonStart(string problem = null)
         {
@@ -190,9 +190,9 @@ namespace Anemos.UI
             window.ShortcutKeys.Children.Clear();
             foreach (string part in (shortcut ?? window.OverlayShortcut).Parts)
                 window.ShortcutKeys.Children.Add(new Border { Style = (Style)window.FindResource("KeyName"), Child = new TextBlock { Text = part, FontSize = 12 } });
-            window.ChangeShortcut.Content = asking ? "Press the keys" : "Change";
+            window.ChangeShortcut.Content = asking ? "Press the keys, or Esc" : "Change";
             window.ShortcutNote.Text = asking && shortcutProblem != null ? shortcutProblem
-                : "Each press goes to the next view: Full, Compact, Off. It works inside games in a borderless window. Clicks go through the overlay.";
+                : "Changes between Full, Compact and Off. Games need a borderless window.";
         }
 
         /// <summary>Reads the sheet once, apart from the window.</summary>

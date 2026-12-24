@@ -30,7 +30,7 @@ namespace Anemos.UI
         {
             ScreenState state = view.State;
             bool ready = state != null && !view.Busy, intel = state?.Gpu == "Intel";
-            window.ScreenGpu.Text = state == null ? "" : $"{state.Gpu} GPU drives the screen";
+            window.ScreenGpu.Text = state == null ? "" : $"{state.Gpu} GPU";
             ShowRates(state);
             window.Rates.IsEnabled = window.SlowCard.IsEnabled = window.MissingRates.IsEnabled = ready;
             window.DynamicNote.Visibility = Visible(state?.Dynamic == true);
@@ -42,8 +42,8 @@ namespace Anemos.UI
             ShowMissing(state?.Missing ?? new int[0]);
             bool canAdd = state?.Missing.Count > 0;
             window.AddNote.Text = state == null ? "" : !canAdd ? (intel ? "To add other rates, remove these first." : "Every known rate is added.") :
-                intel ? "The screen goes dark for some seconds while the graphics driver restarts. Then press Keep within 15 seconds. Without it, the rates are removed again." :
-                "Each rate is on the screen for some seconds, and the screen flickers at each change. Then press Keep within 5 minutes. Without it, the new rates are removed again.";
+                intel ? "The screen goes dark for some seconds. Then press Keep within 15 seconds, or the rates are removed." :
+                "The screen flickers while it tries each rate. Then press Keep within 5 minutes, or the rates are removed.";
             window.AddRates.Visibility = Visible(canAdd);
             window.RemoveRates.Visibility = Visible(state?.CanRemove == true);
             window.RemoveRates.IsEnabled = ready;
