@@ -2,6 +2,7 @@ using System;
 using System.IO;
 using System.Linq;
 using System.Reflection;
+using System.Runtime.InteropServices;
 using System.Threading;
 using System.Windows;
 using System.Windows.Interop;
@@ -12,6 +13,9 @@ using Anemos.Hardware;
 using Anemos.Setup;
 using Anemos.UI;
 using Microsoft.Win32;
+
+// Every library that Anemos calls belongs to Windows. Without this, Windows looks first in the folder of the program.
+[assembly: DefaultDllImportSearchPaths(DllImportSearchPath.System32)]
 
 namespace Anemos
 {
@@ -25,6 +29,7 @@ namespace Anemos
     ///   --probe           writes a read-only report to the data folder
     ///   --hardware-test   checks the fans, the CPU limits, the battery limit or the lights step by step, see HardwareTest
     ///   --install, --uninstall
+    /// Any other copy than the installed one works from a safe folder, see SafeCopy, and opens the app only with --read-only.
     /// </summary>
     internal static class Program
     {
@@ -42,6 +47,8 @@ namespace Anemos
         [STAThread]
         private static int Main(string[] args)
         {
+            if (!SafeCopy.IsThis) return PrepareFolder() ? SafeCopy.Run(args) : 1;
+
             string option = args.FirstOrDefault() ?? "";
             if (option == XtuWorker.Switch) return XtuWorker.Run(args.Skip(1).ToArray());
             if (option == ScreenWorker.Switch) return ScreenWorker.Run(args.Skip(1).ToArray());
@@ -49,7 +56,7 @@ namespace Anemos
 
             if (option == Guard.Switch) return Guard.Run(MutexName, ClosingEventName);
 
-            Log.PrepareFolder();
+            if (!PrepareFolder()) return 1;
             switch (option)
             {
                 case "--probe": return Probe.Run();
@@ -58,7 +65,17 @@ namespace Anemos
                 case "--uninstall": return Installer.Uninstall();
                 case "--mode": return AskForMode(args.ElementAtOrDefault(1));
                 case "" when !Installer.IsInstalledCopy: return Welcome.Run();
-                default: return RunApp(args.Contains("--logon"), args.Contains("--read-only"));
+                default: return RunApp(args.Contains("--logon"), args.Contains("--read-only") || !Installer.IsInstalledCopy);
+            }
+        }
+
+        private static bool PrepareFolder()
+        {
+            try { Log.PrepareFolder(); return true; }
+            catch (Exception error) when (error is IOException || error is UnauthorizedAccessException)
+            {
+                MessageBox.Show($"Anemos cannot use its data folder, {Log.Folder}. {error.Message}", "Anemos", MessageBoxButton.OK, MessageBoxImage.Warning);
+                return false;
             }
         }
 
@@ -132,7 +149,7 @@ namespace Anemos
                 }
 
                 // The first one, so that it ends the last: the fans go back to Auto before it.
-                using (var frames = new FrameCounter(AppDomain.CurrentDomain.BaseDirectory, Log.Write))
+                using (var frames = new FrameCounter(Installer.Folder, Log.Write))
                 using (var load = Meter.Load(Log.Write))
                 using (var power = Meter.CpuPower(Log.Write))
                 using (var keyboard = new KeyboardUse(Log.Write))

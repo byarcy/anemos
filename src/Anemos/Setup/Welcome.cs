@@ -82,7 +82,7 @@ namespace Anemos.Setup
             {
                 case Choice.Install: return Install();
                 case Choice.Open: Installer.Open(); return 0;
-                case Choice.OnlyLook: Again("--read-only").Dispose(); return 0;
+                case Choice.OnlyLook: return OnlyLook();
                 // Through the desktop, so that the browser does not get the administrator rights of Anemos.
                 case Choice.GetXtu: Process.Start(System.IO.Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.Windows), "explorer.exe"), XtuPage)?.Dispose(); return 0;
                 default: return 0;
@@ -91,6 +91,16 @@ namespace Anemos.Setup
 
         private static Process Again(string option) =>
             Process.Start(new ProcessStartInfo(Assembly.GetExecutingAssembly().Location, option) { UseShellExecute = false });
+
+        /// <summary>It waits, because this copy of Anemos is removed when this process ends, see SafeCopy.</summary>
+        private static int OnlyLook()
+        {
+            using (var look = Again("--read-only"))
+            {
+                look.WaitForExit();
+                return look.ExitCode;
+            }
+        }
 
         /// <summary>The installation runs in a process of its own, so that the notice stays on the screen. It says itself what went wrong.</summary>
         private static int Install()

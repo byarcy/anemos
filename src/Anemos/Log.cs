@@ -1,9 +1,9 @@
 using System;
 using System.Globalization;
 using System.IO;
-using System.Security.AccessControl;
 using System.Security.Principal;
 using System.Text;
+using Anemos.Setup;
 
 namespace Anemos
 {
@@ -20,27 +20,16 @@ namespace Anemos
 
         private static string FileName(string name, int age) => Path.Combine(Folder, age == 0 ? $"{name}.log" : $"{name}.{age}.log");
 
-        /// <summary>
-        /// Creates the data folder so that only administrators can write to it. This process runs
-        /// elevated, so files that other programs can replace would be a way to misuse it.
-        /// </summary>
-        public static void PrepareFolder() => Prepare(Folder, new SecurityIdentifier(WellKnownSidType.BuiltinUsersSid, null));
+        /// <summary>Creates the data folder so that only administrators can write to it, see SafeFolder. It throws when that is not possible.</summary>
+        public static void PrepareFolder() => Prepare(Folder, SafeFolder.Users);
 
         /// <summary>The names of the programs in use are personal: the other users of the laptop cannot read them.</summary>
         public static void PrepareActivityFolder() => Prepare(ActivityFolder, WindowsIdentity.GetCurrent().User);
 
         private static void Prepare(string folder, SecurityIdentifier reader)
         {
-            var security = new DirectorySecurity();
-            security.SetAccessRuleProtection(true, false);
-            const InheritanceFlags inherit = InheritanceFlags.ContainerInherit | InheritanceFlags.ObjectInherit;
-            void Allow(SecurityIdentifier who, FileSystemRights rights) => security.AddAccessRule(new FileSystemAccessRule(who, rights, inherit, PropagationFlags.None, AccessControlType.Allow));
-            Allow(new SecurityIdentifier(WellKnownSidType.LocalSystemSid, null), FileSystemRights.FullControl);
-            Allow(new SecurityIdentifier(WellKnownSidType.BuiltinAdministratorsSid, null), FileSystemRights.FullControl);
-            Allow(reader, FileSystemRights.ReadAndExecute);
-
-            if (Directory.Exists(folder)) Directory.SetAccessControl(folder, security);
-            else Directory.CreateDirectory(folder, security);
+            string aside = SafeFolder.Prepare(folder, reader, SafeFolder.Administrators);
+            if (aside != null) Write($"{folder} was not made by an administrator, so Anemos does not use it. It is now {aside}.");
         }
 
         public static void Write(string message) => Append("anemos", "yyyy-MM-dd HH:mm:ss", message);

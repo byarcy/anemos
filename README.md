@@ -47,7 +47,7 @@ Close PredatorSense while you use Anemos. If both are open, both answer to the m
 
 ## Install
 
-There is no release yet, so build it first (see below). Then double-click `anemos-v0.13.1.exe` and choose "Install". Windows asks for
+There is no release yet, so build it first (see below). Then double-click `anemos-v0.13.2.exe` and choose "Install". Windows asks for
 administrator rights. A newer file updates the installed copy in the same way and keeps the settings.
 
 Anemos copies itself to `C:\Program Files\Anemos` and starts with Windows. The About tab and Task Manager can turn that off.

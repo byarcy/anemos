@@ -23,7 +23,7 @@ namespace Anemos.Setup
         private const string NoDirect3DName = "d3d9.dll", StarterName = "AnemosStart.exe", LicenseName = "PresentMon-LICENSE.txt";
         private const string UninstallKey = @"SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall\Anemos";
 
-        private static readonly string Folder = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ProgramFiles), "Anemos");
+        internal static readonly string Folder = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ProgramFiles), "Anemos");
         private static readonly string Executable = Path.Combine(Folder, "Anemos.exe");
         private static readonly string OldIcon = Path.Combine(Folder, "Anemos.ico");        // until v0.12; now it is inside the executable
         private static readonly string NoDirect3D = Path.Combine(Folder, NoDirect3DName);

@@ -104,6 +104,17 @@ A double click on a copy outside `C:\Program Files\Anemos` opens a question, and
 
 "Only look" is the option `--read-only`. `--install` and `--uninstall` work without the question.
 
+**Administrator rights and other programs.** Any program can write in a folder such as Downloads, and Anemos has more rights than they do:
+
+- A copy outside the installation folder only copies itself to a new folder in `C:\ProgramData\Anemos`, where only administrators can write. That
+  copy does the work, and it is removed when it ends. So another program cannot replace the file while Anemos is open, or put a library next to it.
+- Such a copy opens the app only with `--read-only`. Only the installed one controls the laptop.
+- Anemos uses its data folder only if it belongs to the administrators or to Windows. Another one, or a link to another place, is renamed to
+  `Anemos.untrusted-...` and stays there, and Anemos starts with a new folder. The log says so.
+- PresentMon runs only from the installation folder, and the libraries of Windows that Anemos calls are loaded only from `System32`.
+
+Nothing of this helps if the file, or the folder where it is opened, was changed before Anemos starts. The program is not signed.
+
 ## Start with Windows
 
 The fans are under control as soon as Anemos opens. The rest of the first mode waits 15 s: Windows loads its programs with the factory limits,
