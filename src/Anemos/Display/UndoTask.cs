@@ -1,7 +1,8 @@
 using System;
+using System.Globalization;
 using System.IO;
-using System.Runtime.InteropServices;
 using System.Security;
+using Anemos.Setup;
 
 namespace Anemos.Display
 {
@@ -11,41 +12,24 @@ namespace Anemos.Display
     /// </summary>
     public sealed class UndoTask : IUndoTask
     {
-        private const int CreateOrUpdate = 6, ServiceAccount = 5;
         private readonly string name;
 
         public UndoTask(string name) => this.name = name;
 
-        private static dynamic Folder()
-        {
-            dynamic service = Activator.CreateInstance(Type.GetTypeFromProgID("Schedule.Service"));
-            service.Connect();
-            return service.GetFolder("\\");
-        }
+        public bool Armed => TaskScheduler.Exists(name);
 
-        public bool Armed
-        {
-            get
-            {
-                try { return Folder().GetTask(name) != null; }
-                catch (FileNotFoundException) { return false; }
-                catch (COMException) { return false; }
-            }
-        }
+        public void ArmNow(Panel panel, TimeSpan wait) =>
+            TaskScheduler.RegisterForSystem(name, Xml(name, panel.InstanceId, panel.GpuId, Triggers(DateTime.Now + wait)));
 
-        public void ArmNow(Panel panel, TimeSpan wait) => Register(panel,
-            $"<TimeTrigger><StartBoundary>{DateTime.Now + wait:yyyy-MM-ddTHH:mm:ss}</StartBoundary></TimeTrigger><BootTrigger />");
-
-        public void ArmNextStart(Panel panel, TimeSpan wait) => Register(panel, $"<BootTrigger><Delay>PT{(int)wait.TotalSeconds}S</Delay></BootTrigger>");
+        /// <summary>At that time, or at the next start of Windows. The date is always written in the same way: some languages have another calendar.</summary>
+        internal static string Triggers(DateTime at) =>
+            $"<TimeTrigger><StartBoundary>{at.ToString("yyyy-MM-ddTHH:mm:ss", CultureInfo.InvariantCulture)}</StartBoundary></TimeTrigger><BootTrigger />";
 
         public void Disarm()
         {
-            if (Armed) Folder().DeleteTask(name, 0);
+            TaskScheduler.Delete(name);
             if (Armed) throw new InvalidOperationException("The undo task could not be removed.");
         }
-
-        private void Register(Panel panel, string triggers) =>
-            Folder().RegisterTask(name, Xml(name, panel.InstanceId, panel.GpuId, triggers), CreateOrUpdate, null, null, ServiceAccount, null);
 
         internal static string Xml(string name, string instanceId, string gpuId, string triggers)
         {

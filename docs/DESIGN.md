@@ -113,7 +113,20 @@ A double click on a copy outside `C:\Program Files\Anemos` opens a question, and
   `Anemos.untrusted-...` and stays there, and Anemos starts with a new folder. The log says so.
 - PresentMon runs only from the installation folder, and the libraries of Windows that Anemos calls are loaded only from `System32`.
 
+- Only one process controls the laptop, also with several users. It keeps the file `in-use` open in the data folder, where other programs cannot
+  write or read it. Windows deletes the file when the process ends, also when it is killed.
+- The copies of Anemos talk to each other through named events of Windows. Anemos does not listen to one that another program made first. The log
+  says so.
+
 Nothing of this helps if the file, or the folder where it is opened, was changed before Anemos starts. The program is not signed.
+
+**Uninstall:** the files go after the last message is closed, because Windows does not delete a program that is open. The configuration and the log stay.
+
+## Configuration file
+
+- If the file is in use, Anemos tries for a second. If it cannot be read, or it is damaged, Anemos uses its tested values and says so.
+- That file is copied to `.bad` before anything replaces it. If it cannot be copied, Anemos does not save, and it says so.
+- A new file is written to the disk completely before it replaces the last one.
 
 ## Start with Windows
 
@@ -142,6 +155,7 @@ the configuration. A restart brings the factory values back.
   asked for fails, a notice says so.
 - **The guard** is the same executable, run by a scheduled task every five minutes and when the screen is unlocked. The task is on
   only while Anemos is open. It never opens Anemos. It does not notice an Anemos that is open but does not answer.
+- `--hardware-test` does not start while Anemos is open. If it fails or is killed, the guard sets the safe values, if Anemos is installed.
 - After an unexpected end, Anemos asks at its next start whether to keep the values of the user or to use the tested ones.
 
 ## GPU clock limit
@@ -154,7 +168,8 @@ temperature and Windows does not say that the GPU sleeps.
   After three failed checks in a row Anemos removes it and says so.
 - **Automatic:** when the fans are at their ceiling and the laptop is still above the target, the limit goes down in steps,
   never under the lowest clock that the user chose. It goes up again when there is margin.
-- A marker file tells the next start to remove a limit left by a copy that was killed.
+- A marker file tells the next start to remove a limit left by a copy that was killed. The marker also stays while `nvidia-smi` has not said
+  whether it set the limit, and Anemos removes that limit in its next pass.
 
 ## Screen
 

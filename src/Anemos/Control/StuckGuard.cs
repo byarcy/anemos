@@ -28,7 +28,8 @@ namespace Anemos.Control
         {
             bool near = cpu >= limit - 1;
             atLimit = near ? atLimit + seconds : 0;
-            stuck = near && (load ?? 0) < LowLoad && fansAtFull && !gpuAwake ? stuck + seconds : 0;
+            if (!near || load >= LowLoad || !fansAtFull || gpuAwake) stuck = 0;
+            else if (load != null) stuck += seconds;        // an unknown load proves nothing
             if (stuck < StuckSeconds) return false;
             stuck = 0;
             return true;

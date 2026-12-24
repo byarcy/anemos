@@ -152,7 +152,7 @@ namespace Anemos.Control
             {
                 GpuClockResult result;
                 try { result = call(); }
-                catch (Exception error) { result = GpuClockResult.Failed(error.Message); }
+                catch (Exception error) { result = GpuClockResult.Failed(error.Message, true); }
                 post(() =>
                 {
                     if (mine != generation) return;     // ResetNow came first and took over
@@ -167,8 +167,8 @@ namespace Anemos.Control
             var now = lastPass;
             if (!result.Ok)
             {
-                // A refused lock changes nothing, so a marker of this call alone goes away.
-                if (!lockedBefore) { maybeLocked = false; keepMarker(false); }
+                // A refused lock changes nothing, so a marker of this call alone goes away. Without a clear answer it stays, and the next pass removes the limit.
+                if (!lockedBefore && !result.Unknown) { maybeLocked = false; keepMarker(false); }
                 log($"The GPU clock limit of {limit} MHz could not be set: {result.Error}");
                 notice("The GPU clock limit could not be set.");
                 GiveUp();

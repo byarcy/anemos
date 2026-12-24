@@ -86,9 +86,6 @@ namespace Anemos.Display
         /// <summary>Undo after this time, and also when Windows starts if that comes first.</summary>
         void ArmNow(Panel panel, TimeSpan wait);
 
-        /// <summary>Undo this time after the next start of Windows.</summary>
-        void ArmNextStart(Panel panel, TimeSpan wait);
-
         void Disarm();
     }
 }

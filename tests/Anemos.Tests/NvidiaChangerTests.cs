@@ -255,11 +255,6 @@ namespace Anemos.Tests
             fake.FailAt = "save";
             Check.Throws<InvalidOperationException>(() => fake.Changer().Add(new[] { 144 }, missing => true), "add");
             fake.IsAt(75, 2);
-            fake.FailAt = null;
-            fake.Steps.Clear();
-            fake.Changer().Show(144, 1);
-            fake.Expect("rate 240 > try 144 > revert > rate 75");
-            fake.IsAt(75, 2);
         }
 
         public static void ANewRateIsUndoneAlone()
@@ -294,14 +289,6 @@ namespace Anemos.Tests
             Check.That(!fake.Changer().Remove(), "nothing left to remove");
         }
 
-        public static void ShowingARateKeepsNothing()
-        {
-            var fake = new FakeNvidia();
-            Check.That(Math.Abs(fake.Changer().Show(165, 6000).Hz - 165) < 0.05, "rate shown");
-            fake.Expect("try 165 > revert");
-            fake.IsAt(240, 0);
-        }
-
         public static void NothingHappensInAnotherState()
         {
             var intel = new FakeNvidia { Gpu = @"PCI\VEN_8086&DEV_1\test" };
@@ -315,7 +302,6 @@ namespace Anemos.Tests
                 fake.Expect("");
             }
             Check.Throws<Exception>(() => intel.Changer().Remove(), "remove");
-            Check.Throws<Exception>(() => intel.Changer().Show(60, 1), "show");
 
             var present = new FakeNvidia();
             Check.Throws<ArgumentException>(() => present.Changer().Add(new[] { 61 }, missing => true), "unknown rate");

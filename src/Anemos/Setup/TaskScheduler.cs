@@ -7,7 +7,7 @@ namespace Anemos.Setup
     /// <summary>Windows Task Scheduler through its own COM interface.</summary>
     internal static class TaskScheduler
     {
-        private const int CreateOrUpdate = 6, ValidateOnly = 1, InteractiveToken = 3;
+        private const int CreateOrUpdate = 6, ValidateOnly = 1, InteractiveToken = 3, ServiceAccount = 5;
 
         private static dynamic Folder()
         {
@@ -43,6 +43,10 @@ namespace Anemos.Setup
 
         public static void Register(string name, string xml) =>
             Folder().RegisterTask(name, xml, CreateOrUpdate, null, null, InteractiveToken, null);
+
+        /// <summary>For a task that Windows runs by itself, without a user.</summary>
+        public static void RegisterForSystem(string name, string xml) =>
+            Folder().RegisterTask(name, xml, CreateOrUpdate, null, null, ServiceAccount, null);
 
         /// <summary>Windows reads the description and registers nothing. It throws when something is wrong.</summary>
         public static void Check(string name, string xml) =>

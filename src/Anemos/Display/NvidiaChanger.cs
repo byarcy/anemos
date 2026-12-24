@@ -128,19 +128,6 @@ namespace Anemos.Display
             }
         }
 
-        /// <summary>Shows a rate for some time and returns, without keeping it.</summary>
-        public Signal Show(int hz, int milliseconds)
-        {
-            CheckPanel();
-            Signal seen = default;
-            FromFactory(() => OnScreen(hz, () =>
-            {
-                sleep(milliseconds);
-                seen = screen.ReadSignal();
-            }));
-            return seen;
-        }
-
         private void CheckPanel()
         {
             Panel panel = screen.ActivePanel() ?? throw new InvalidOperationException("The laptop's screen is off or was not found.");

@@ -16,6 +16,8 @@ namespace Anemos.Tests
         public readonly List<string> Calls = new List<string>();
         public int Clock = 1800, Load, Locked;
         public bool Holds = true, FailLock, FailReset, FailRead;
+        /// <summary>The limit is set, but nobody says so.</summary>
+        public bool Silent, Throws;
 
         public bool Asleep { get; set; }
 
@@ -25,7 +27,8 @@ namespace Anemos.Tests
             lock (gate) Calls.Add("lock " + maxMhz);
             if (FailLock) return GpuClockResult.Failed("not supported");
             Locked = maxMhz;
-            return GpuClockResult.Done();
+            if (Throws) throw new InvalidOperationException("the tool broke");
+            return Silent ? GpuClockResult.Failed("no answer in time", true) : GpuClockResult.Done();
         }
 
         public GpuClockResult Reset()
@@ -157,6 +160,38 @@ namespace Anemos.Tests
             Check.Equal(0, bench.Notices.Count, "notices");
             bench.Keeper.ResetNow();
             Check.That(bench.Gpu.Calls.Last() == "reset" && !bench.Marker && bench.Keeper.Applied == 0, "removed on exit, marker gone");
+        }
+
+        /// <summary>nvidia-smi may set the limit and then not answer in time.</summary>
+        public static void ALimitWithoutAnAnswerIsRemoved()
+        {
+            foreach (bool throws in new[] { false, true })
+            {
+                var bench = new Bench();
+                bench.Gpu.Silent = !throws;
+                bench.Gpu.Throws = throws;
+                bench.Keeper.Want(1500);
+                bench.Passes(1, true);
+                Check.That(bench.Gpu.Locked == 1500 && bench.Keeper.MaybeLocked && bench.Marker, "it may be there, so the marker stays");
+                bench.Passes(1, true);
+                Check.Equal("lock 1500, reset", string.Join(", ", bench.Gpu.Calls), "removed in the next pass");
+                Check.That(bench.Gpu.Locked == 0 && !bench.Keeper.MaybeLocked && !bench.Marker, "nothing is left");
+                bench.Passes(20, true);
+                Check.That(bench.Gpu.Calls.Count == 2 && bench.Notices.Count == 1, "no more calls, one notice");
+            }
+
+            var refused = new Bench();
+            refused.Gpu.FailLock = true;
+            refused.Keeper.Want(1500);
+            refused.Passes(5, true);
+            Check.That(refused.Gpu.Calls.Single() == "lock 1500" && !refused.Marker, "a clear refusal leaves nothing to remove");
+
+            var closed = new Bench();
+            closed.Gpu.Silent = true;
+            closed.Keeper.Want(1500);
+            closed.Passes(1, true);
+            closed.Keeper.ResetNow();
+            Check.That(closed.Gpu.Locked == 0 && !closed.Marker, "also when Anemos ends before the next pass");
         }
 
         public static void AnIdleGpuKeepsItsLimit()

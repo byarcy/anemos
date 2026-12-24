@@ -22,7 +22,7 @@ namespace Anemos.Tests
             int part = args.Length == 3 && args[0] == "--part" ? int.Parse(args[1]) - 1 : 0, parts = args.Length == 3 && args[0] == "--part" ? int.Parse(args[2]) : 1;
             int failed = 0, total = 0;
             foreach (var test in new[] { typeof(ConfigTests), typeof(ControllerTests), typeof(LoopTests), typeof(SteadyTests), typeof(ManagerTests), typeof(ActivityTests), typeof(FrameTests), typeof(LightTests), typeof(WindowTests), typeof(InstallerTests), typeof(LookTests),
-                typeof(EdidTests), typeof(ChangerTests), typeof(ScreenFileTests), typeof(NvidiaTests), typeof(NvidiaChangerTests), typeof(ScreenStateTests), typeof(ScreenManagerTests), typeof(GpuClockTests), typeof(MonitorTests), typeof(LimitTests), typeof(ModeChangeTests), typeof(StartTests), typeof(ProfileTests), typeof(WelcomeTests), typeof(SafeFolderTests), typeof(KeepControlTests) }
+                typeof(EdidTests), typeof(ChangerTests), typeof(ScreenFileTests), typeof(NvidiaTests), typeof(NvidiaChangerTests), typeof(ScreenStateTests), typeof(ScreenManagerTests), typeof(GpuClockTests), typeof(MonitorTests), typeof(LimitTests), typeof(ModeChangeTests), typeof(StartTests), typeof(ProfileTests), typeof(WelcomeTests), typeof(SafeFolderTests), typeof(KeepControlTests), typeof(RunLockTests) }
                 .SelectMany(type => type.GetMethods(BindingFlags.Public | BindingFlags.Static | BindingFlags.DeclaredOnly)).Where((method, i) => args.Length == 2 && args[0] == "--only" ? method.Name == args[1] : i % parts == part))
             {
                 total++;
@@ -788,6 +788,12 @@ namespace Anemos.Tests
             for (int i = 0; i < 19; i++) guard.Step(84, 84, 20, 3, false, false);
             for (int i = 0; i < 19; i++) Check.That(!guard.Step(84, 84, 20, 3, true, false), "the minute counts only from full speed");
             Check.That(guard.Step(84, 84, 20, 3, true, false), "not detected after a minute at full speed");
+
+            // Windows does not say the load: that is not a low one, and it does not forget the time before.
+            for (int i = 0; i < 100; i++) Check.That(!guard.Step(84, 84, null, 3, true, false), "raised without knowing the load");
+            Check.That(guard.Limited, "limited, whatever the load");
+            for (int i = 0; i < 19; i++) Check.That(!guard.Step(84, 84, 10, 3, true, false), "only the known time counts");
+            Check.That(!guard.Step(84, 84, null, 3, true, false) && guard.Step(84, 84, 10, 3, true, false), "one reading was missing");
         }
     }
 

@@ -15,6 +15,7 @@ These rules decide what Anemos may write to the laptop. Every change to the code
 - Give the fans back to Auto on exit, on error and when the CPU temperature cannot be read.
 - Never measure a wait or a time limit with the clock of Windows: it can go back, and then the checks stop. `SteadyClock.cs` only
   counts.
+- Only one process changes the laptop at a time: Anemos, the guard or the hardware test. Each one takes the lock of `RunLock.cs` first.
 - Probe a new interface read-only first. Know how a write is undone before it runs for the first time.
 
 ## Battery
@@ -42,6 +43,7 @@ These rules decide what Anemos may write to the laptop. Every change to the code
 - A mode has a limit only if the user chose it, fixed or automatic.
 - Remove the limit on exit, on error, at the end of the Windows session, before sleep and in a mode without one.
 - Check under load that the clock stays at or below the limit. If that cannot be checked, remove it.
+- If `nvidia-smi` does not say whether it set a limit, treat it as set, and remove it.
 - Do not use it together with another tool that sets GPU clocks: the last one wins.
 
 ## GPU mode

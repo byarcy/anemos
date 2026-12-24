@@ -1,6 +1,8 @@
 using System;
+using System.ComponentModel;
 using System.Diagnostics;
 using System.IO;
+using System.Linq;
 using System.Reflection;
 using System.Runtime.InteropServices;
 using System.Security;
@@ -45,6 +47,23 @@ namespace Anemos.Setup
                 if (!File.Exists(Executable)) return null;
                 using (var key = Registry.LocalMachine.OpenSubKey(UninstallKey)) return key?.GetValue("DisplayVersion") as string;
             }
+        }
+
+        /// <summary>Another process of the installed copy: its file cannot be replaced or deleted. Versions before v0.13.4 did not take the lock.</summary>
+        public static bool InstalledCopyRuns => Runs(Executable);
+
+        internal static bool Runs(string executable)
+        {
+            int me;
+            using (var self = Process.GetCurrentProcess()) me = self.Id;
+            bool found = false;
+            foreach (var process in Process.GetProcessesByName(Path.GetFileNameWithoutExtension(executable)))
+                using (process)
+                {
+                    try { found |= process.Id != me && string.Equals(process.MainModule.FileName, executable, StringComparison.OrdinalIgnoreCase); }
+                    catch (Exception error) when (error is Win32Exception || error is InvalidOperationException) { }        // it ended in this moment
+                }
+            return found;
         }
 
         public static void Open() => TaskScheduler.Run(OpenTask);
@@ -122,14 +141,9 @@ namespace Anemos.Setup
                 File.Delete(Shortcut);
                 Registry.LocalMachine.DeleteSubKeyTree(UninstallKey, false);
                 Log.Write("Uninstalled.");
-                // This program cannot delete its own file while it runs, so a hidden command does it afterwards.
-                Process.Start(new ProcessStartInfo(Path.Combine(Environment.SystemDirectory, "cmd.exe"),
-                    $"/c timeout /t 3 /nobreak >nul & del \"{Executable}\" \"{NoDirect3D}\" \"{Starter}\" \"{PresentMon}\" \"{PresentMonLicense}\" & rmdir \"{Folder}\"")
-                {
-                    UseShellExecute = false, CreateNoWindow = true, WorkingDirectory = Environment.SystemDirectory
-                });
                 MessageBox.Show($"Anemos was removed and the fans are in Auto.\n\n{(factory ? "The CPU limits are those of the factory." : "The CPU limits stay until the next restart.")} Refresh rates that were added to the screen stay and work without Anemos. The configuration and the log are in {Log.Folder}.",
                     "Anemos", MessageBoxButton.OK, MessageBoxImage.Information);
+                RemoveLater(Folder, Executable, NoDirect3D, Starter, PresentMon, PresentMonLicense)?.Dispose();       // the last step: the message waits for the user
                 return 0;
             }
             catch (Exception error)
@@ -138,6 +152,17 @@ namespace Anemos.Setup
                 return Fail("Anemos could not be removed: " + error.Message);
             }
         }
+
+        /// <summary>
+        /// This program cannot delete its own file while it runs, so a hidden command of Windows does it afterwards. It tries once per second, because an antivirus
+        /// may also have a file open for a moment. Only these files go, and the folder if nothing else is in it.
+        /// </summary>
+        internal static Process RemoveLater(string folder, params string[] files) =>
+            Process.Start(new ProcessStartInfo(Path.Combine(Environment.SystemDirectory, "cmd.exe"),
+                $"/c for /l %i in (1,1,20) do @if exist \"{folder}\" (ping -n 2 127.0.0.1 >nul & del /q {string.Join(" ", files.Select(file => $"\"{file}\""))} 2>nul & rmdir \"{folder}\" 2>nul)")
+            {
+                UseShellExecute = false, CreateNoWindow = true, WorkingDirectory = Environment.SystemDirectory
+            });
 
         /// <summary>The empty library that keeps Direct3D, and with it NVIDIA's driver, out of Anemos.</summary>
         internal static byte[] NoDirect3DLibrary() => Resource(NoDirect3DName);

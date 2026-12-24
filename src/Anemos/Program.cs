@@ -33,7 +33,7 @@ namespace Anemos
     /// </summary>
     internal static class Program
     {
-        private const string ShowEventName = "Anemos.Show", QuitEventName = "Anemos.Quit", ClosingEventName = "Anemos.Closing", MutexName = "Anemos.Running";
+        private const string ShowEventName = "Anemos.Show", QuitEventName = "Anemos.Quit", ClosingEventName = "Anemos.Closing";
 
         public static string Version
         {
@@ -54,7 +54,7 @@ namespace Anemos
             if (option == ScreenWorker.Switch) return ScreenWorker.Run(args.Skip(1).ToArray());
             if (option == ScreenWorker.QuestionSwitch) return ScreenWorker.Ask(args.Skip(1).ToArray());
 
-            if (option == Guard.Switch) return Guard.Run(MutexName, ClosingEventName);
+            if (option == Guard.Switch) return Guard.Run(ClosingEventName);
 
             if (!PrepareFolder()) return 1;
             switch (option)
@@ -86,9 +86,7 @@ namespace Anemos
             foreach (ModeId mode in Settings.AllModes)
             {
                 if (!string.Equals(name, mode.ToString(), StringComparison.OrdinalIgnoreCase)) continue;
-                if (!EventWaitHandle.TryOpenExisting(ModeEventName(mode), out EventWaitHandle request)) return 2;      // not running
-                using (request) request.Set();
-                return 0;
+                return NamedEvent.Send(ModeEventName(mode)) ? 0 : 2;       // 2: not running
             }
             return 1;
         }
@@ -96,13 +94,11 @@ namespace Anemos
         /// <summary>Asks a running copy to end and waits for it. Returns false if it is still there.</summary>
         public static bool StopRunningCopy()
         {
-            if (EventWaitHandle.TryOpenExisting(QuitEventName, out EventWaitHandle quit))
-                using (quit) quit.Set();
-            // The guard holds the same mutex while it works. Both need some seconds for the CPU limits.
+            NamedEvent.Send(QuitEventName);
+            // The guard takes the same lock while it works. Both need some seconds for the CPU limits.
             for (int i = 0; i < 200; i++)
             {
-                if (!Mutex.TryOpenExisting(MutexName, out Mutex running)) return true;
-                running.Dispose();
+                if (!RunLock.Taken && !Installer.InstalledCopyRuns) return true;
                 Thread.Sleep(500);
             }
             return false;
@@ -117,16 +113,17 @@ namespace Anemos
 
         private static int RunApp(bool logon, bool readOnly)
         {
-            using (var closing = new EventWaitHandle(false, EventResetMode.ManualReset, ClosingEventName))
-            using (var mutex = new Mutex(true, MutexName, out bool first))
-            using (var show = new EventWaitHandle(false, EventResetMode.AutoReset, ShowEventName))
-            using (var quit = new EventWaitHandle(false, EventResetMode.AutoReset, QuitEventName))
+            using (var closing = NamedEvent.Listen(ClosingEventName, EventResetMode.ManualReset))
+            using (var show = NamedEvent.Listen(ShowEventName, EventResetMode.AutoReset))
+            using (var quit = NamedEvent.Listen(QuitEventName, EventResetMode.AutoReset))
+            using (var only = RunLock.Take() ?? (closing.WaitOne(0) ? RunLock.Take(LongestEnd) : null))       // the last copy, or the guard, may still be setting the safe values
             {
-                if (!first)
+                if (only == null)
                 {
-                    if (!closing.WaitOne(0)) { show.Set(); return 0; }
-                    // The last copy, or the guard, is still setting the safe values.
-                    if (!WaitFor(mutex)) { Log.Write("Anemos did not open, because the last copy did not end in time."); return 0; }
+                    show.Dispose();     // so that only the other copy can have this event
+                    if (closing.WaitOne(0)) Log.Write("Anemos did not open, because the last copy did not end in time.");
+                    else if (!NamedEvent.Send(ShowEventName)) TellAboutOther(logon);
+                    return 0;
                 }
                 closing.Reset();
 
@@ -204,16 +201,18 @@ namespace Anemos
                     Installer.Watch(false);
                 }
                 Log.Write("Anemos ended.");
-                GC.KeepAlive(mutex);
                 return 0;
             }
         }
 
-        /// <summary>Waits until the other copy ends. Windows calls its mutex abandoned, because it ends without giving it back.</summary>
-        private static bool WaitFor(Mutex mutex)
+        private static readonly TimeSpan LongestEnd = TimeSpan.FromSeconds(100);
+
+        /// <summary>Something else has the lock, and it has no window for this user.</summary>
+        private static void TellAboutOther(bool logon)
         {
-            try { return mutex.WaitOne(TimeSpan.FromSeconds(100)); }
-            catch (AbandonedMutexException) { return true; }
+            const string reason = "Anemos did not open, because another copy of it is working. It may be a hardware test, or Anemos may be open for another user of this laptop.";
+            Log.Write(reason);
+            if (!logon) MessageBox.Show(reason, "Anemos", MessageBoxButton.OK, MessageBoxImage.Information);
         }
 
         /// <summary>The values of the user, before the tested ones replace them.</summary>
@@ -308,7 +307,7 @@ namespace Anemos
 
                 var waitShow = ThreadPool.RegisterWaitForSingleObject(show, (state, timedOut) => OnDispatcher(Open), null, -1, false);
                 var waitQuit = ThreadPool.RegisterWaitForSingleObject(quit, (state, timedOut) => OnDispatcher(app.Shutdown), null, -1, true);
-                var modeEvents = Settings.AllModes.ToDictionary(m => m, m => new EventWaitHandle(false, EventResetMode.AutoReset, ModeEventName(m)));
+                var modeEvents = Settings.AllModes.ToDictionary(m => m, m => NamedEvent.Listen(ModeEventName(m), EventResetMode.AutoReset));
                 var modeWaits = modeEvents.Select(pair => ThreadPool.RegisterWaitForSingleObject(pair.Value, (state, timedOut) => manager.SwitchMode(pair.Key), null, -1, false)).ToList();
                 PowerModeChangedEventHandler power = (sender, e) => { if (e.Mode == PowerModes.Suspend) manager.Suspending(); if (e.Mode == PowerModes.Resume) manager.Resumed(); if (screens.PowerChanged()) manager.ChargerChanged(); };
                 SystemEvents.PowerModeChanged += power;

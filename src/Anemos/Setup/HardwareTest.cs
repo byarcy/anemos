@@ -15,7 +15,7 @@ namespace Anemos.Setup
 {
     /// <summary>
     /// Guided check of the real writes: "--hardware-test fans", "power", "battery", "lights" or "all" (fans and power). It ends with the fans in Auto
-    /// and the Daily limits. The result goes to hardware-test.txt.
+    /// and the Daily limits. The result goes to hardware-test.txt. It does not start while Anemos is open. If it fails or is killed, the guard sets the safe values.
     /// </summary>
     internal static class HardwareTest
     {
@@ -35,17 +35,40 @@ namespace Anemos.Setup
             {
                 string blocked = Program.BlockedReason();
                 if (blocked != null) throw new InvalidOperationException(blocked);
-                if (part == "fans") passed = Fans(Line);
-                else if (part == "power") passed = Power(Line);
-                else if (part == "battery") passed = Battery(Line);
-                else if (part == "lights") passed = Lights(Line);
-                else if (part == "all") passed = Fans(Line) & Power(Line);      // both always run
-                else Line("Expected 'fans', 'power', 'battery', 'lights' or 'all'.");
+                Func<bool> test = part == "fans" ? () => Fans(Line)
+                    : part == "power" ? () => Power(Line)
+                    : part == "battery" ? () => Battery(Line)
+                    : part == "lights" ? () => Lights(Line)
+                    : part == "all" ? () => Fans(Line) & Power(Line)      // both always run
+                    : (Func<bool>)null;
+                if (test == null) Line("Expected 'fans', 'power', 'battery', 'lights' or 'all'.");
+                else
+                    using (var only = RunLock.Take())
+                    {
+                        if (only == null || Installer.InstalledCopyRuns) throw new InvalidOperationException("Anemos is open. Quit it and try again.");
+                        passed = Marked(new RunMark(RunMark.DefaultPath), Installer.Watch, test);
+                    }
             }
             catch (Exception error) { Line("STOPPED: " + error.Message); }
             Line(passed ? "PASSED" : "FAILED");
             File.WriteAllText(Path.Combine(Log.Folder, "hardware-test.txt"), report.ToString(), new UTF8Encoding(false));
             return passed ? 0 : 1;
+        }
+
+        /// <summary>
+        /// Leaves a mark until the test passes, so that the guard sets the safe values when it does not. It is the one of a copy that the user is closing: the
+        /// guard says nothing then, and the next start has nothing to ask. If an earlier run failed, that question stays.
+        /// </summary>
+        internal static bool Marked(RunMark mark, Action<bool> watch, Func<bool> test)
+        {
+            var before = mark.Read();
+            mark.Write(before?.Unexpected == true ? RunMark.State.Running : RunMark.State.Closing);
+            watch(true);
+            if (!test()) return false;
+            if (before != null) { mark.Write(before); return true; }       // the guard still has work of an earlier run
+            mark.Delete();
+            watch(false);
+            return true;
         }
 
         /// <summary>Auto, 30 % and 60 % boost, then Auto again. About one minute.</summary>

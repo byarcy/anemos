@@ -5,6 +5,7 @@ using System.Linq;
 using System.Runtime.Serialization;
 using System.Runtime.Serialization.Json;
 using System.Text;
+using System.Threading;
 
 namespace Anemos.Config
 {
@@ -223,20 +224,49 @@ namespace Anemos.Config
         public static Settings Load(string path, Action<string> log)
         {
             if (!File.Exists(path)) return new Settings();
-            try { return FromJson(File.ReadAllText(path)); }
+            try { return FromJson(Read(path)); }
             catch (Exception error)
             {
-                log($"Invalid configuration file, using the defaults. A copy is kept. {error.Message}");
-                try { File.Copy(path, path + ".bad", true); } catch (IOException) { }
-                return new Settings { Damaged = true };
+                log($"The configuration file could not be read, using the defaults. {error.Message}");
+                var settings = new Settings { Damaged = true, uncopied = true };
+                try { settings.KeepCopy(path); }
+                catch (Exception problem) when (problem is IOException || problem is UnauthorizedAccessException) { log($"It stays as it is until it can be copied: {problem.Message}"); }
+                return settings;
             }
         }
 
+        /// <summary>Another program, such as an antivirus or a backup, may have the file open for a moment.</summary>
+        private static string Read(string path)
+        {
+            for (int attempt = 1; ; attempt++)
+            {
+                try { return File.ReadAllText(path); }
+                catch (IOException) when (attempt < ReadAttempts) { Thread.Sleep(200); }
+            }
+        }
+
+        private const int ReadAttempts = 5;
+        private bool uncopied;      // the file on the disk could not be read, and there is no copy of it yet
+
+        private void KeepCopy(string path)
+        {
+            if (!uncopied) return;
+            if (File.Exists(path)) File.Copy(path, path + ".bad", true);
+            uncopied = false;
+        }
+
+        /// <summary>It throws when the file cannot be replaced, also when that would lose one that could not be read.</summary>
         public void Save(string path)
         {
             Directory.CreateDirectory(Path.GetDirectoryName(path));
+            KeepCopy(path);
             string temp = path + ".tmp";
-            File.WriteAllText(temp, ToJson(), new UTF8Encoding(false));
+            byte[] text = new UTF8Encoding(false).GetBytes(ToJson());
+            using (var file = new FileStream(temp, FileMode.Create, FileAccess.Write, FileShare.None))
+            {
+                file.Write(text, 0, text.Length);
+                file.Flush(true);       // on the disk before it takes the place of the last one, because the laptop may lose its power
+            }
             if (File.Exists(path)) File.Replace(temp, path, null);
             else File.Move(temp, path);
         }

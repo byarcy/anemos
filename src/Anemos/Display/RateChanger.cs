@@ -12,7 +12,7 @@ namespace Anemos.Display
     public sealed class RateChanger
     {
         public static readonly TimeSpan QuestionTime = TimeSpan.FromSeconds(15);
-        private static readonly TimeSpan UndoAfter = TimeSpan.FromSeconds(120), UndoAfterStart = TimeSpan.FromMinutes(3);
+        private static readonly TimeSpan UndoAfter = TimeSpan.FromSeconds(120);
         private const int PanelTries = 40, PanelPause = 500, GoodReads = 3;      // 20 s for the screen to come back, and 1 s of calm
 
         private readonly IScreen screen;
@@ -35,7 +35,7 @@ namespace Anemos.Display
         /// <returns>True when the rates stay, false when they were removed again.</returns>
         public bool Add(IEnumerable<int> rates, Func<IReadOnlyList<int>, bool> keep)
         {
-            Panel panel = Write(rates, p => undo.ArmNow(p, UndoAfter), out int[] wanted);
+            Panel panel = Write(rates, out int[] wanted);
             try
             {
                 screen.RestartGpu(panel.GpuId);
@@ -49,23 +49,6 @@ namespace Anemos.Display
                 Undo(panel);
                 throw;
             }
-            Undo(panel);
-            return false;
-        }
-
-        /// <summary>Adds the rates without restarting the driver. After the next start of Windows, call AnswerPending.</summary>
-        public void AddAtNextStart(IEnumerable<int> rates)
-        {
-            Write(rates, p => undo.ArmNextStart(p, UndoAfterStart), out _);
-            log("The rates will appear when Windows restarts.");
-        }
-
-        /// <summary>Asks about rates that were added before Windows restarted. Returns null when there is nothing to ask.</summary>
-        public bool? AnswerPending(IReadOnlyList<int> rates, Func<IReadOnlyList<int>, bool> keep)
-        {
-            Panel panel = screen.ActivePanel();
-            if (!undo.Armed || panel == null || screen.ReadOverride(panel.InstanceId) == null) return null;
-            if (keep(Missing(rates))) return Confirm(panel);
             Undo(panel);
             return false;
         }
@@ -89,7 +72,7 @@ namespace Anemos.Display
 
         private Panel NeedPanel() => screen.ActivePanel() ?? throw new InvalidOperationException("The laptop's screen is off or was not found.");
 
-        private Panel Write(IEnumerable<int> rates, Action<Panel> arm, out int[] wanted)
+        private Panel Write(IEnumerable<int> rates, out int[] wanted)
         {
             Panel panel = NeedPanel();
             if (string.IsNullOrEmpty(panel.GpuId)) throw new InvalidOperationException("The GPU that drives the screen was not found.");
@@ -99,7 +82,7 @@ namespace Anemos.Display
             byte[][] blocks = EdidOverride.Build(PanelEdid.Parse(panel.Edid), wanted);
 
             backup(panel, null);
-            arm(panel);
+            undo.ArmNow(panel, UndoAfter);
             if (!undo.Armed) throw new InvalidOperationException("The undo task is not there, so nothing was written.");
             try
             {

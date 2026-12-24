@@ -243,6 +243,36 @@ namespace Anemos.Tests
             finally { File.Delete(path); File.Delete(path + ".bad"); }
         }
 
+        /// <summary>An antivirus or a backup may have the file open when Anemos starts.</summary>
+        public static void AFileInUseIsNotLost()
+        {
+            string path = Path.Combine(Path.GetTempPath(), "anemos-config-" + Guid.NewGuid().ToString("N")), copy = path + ".bad";
+            string own = WithOwnDaily().ToJson();
+            FileStream Hold() => new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.None);
+            try
+            {
+                File.WriteAllText(path, own);
+                var held = Hold();
+                var free = System.Threading.Tasks.Task.Run(() => { Thread.Sleep(300); held.Dispose(); });
+                var settings = Settings.Load(path, text => { });
+                free.Wait();
+                Check.That(!settings.Damaged && !settings.ModesAreTested && !File.Exists(copy), "in use for a moment");
+
+                using (Hold())
+                {
+                    settings = Settings.Load(path, text => { });
+                    Check.That(settings.Damaged && settings.ModesAreTested && !File.Exists(copy), "in use all the time: no values and no copy");
+                    Check.Throws<IOException>(() => settings.Save(path), "it cannot be replaced yet");
+                }
+                Check.Equal(own, File.ReadAllText(path), "the values of the user are still there");
+                settings.Save(path);
+                Check.That(File.ReadAllText(copy) == own && File.ReadAllText(path) == settings.ToJson() && !File.Exists(path + ".tmp"), "a copy first, and then the new values");
+                settings.Save(path);
+                Check.Equal(own, File.ReadAllText(copy), "the copy is made once");
+            }
+            finally { foreach (string file in new[] { path, copy, path + ".tmp" }) File.Delete(file); }
+        }
+
         /// <summary>What the guard does in the place of Anemos.</summary>
         public static void TheSafeValuesAreSetWithoutAnemos()
         {

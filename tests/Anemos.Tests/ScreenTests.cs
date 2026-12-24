@@ -1,6 +1,8 @@
 using System;
 using System.Collections.Generic;
+using System.Globalization;
 using System.Linq;
+using System.Threading;
 using System.Xml.Linq;
 using Anemos.Display;
 
@@ -184,7 +186,6 @@ namespace Anemos.Tests
 
             public bool Armed { get; set; }
             public void ArmNow(Panel panel, TimeSpan wait) => Arm("arm");
-            public void ArmNextStart(Panel panel, TimeSpan wait) => Arm("arm start");
             private void Arm(string name) { Step(name); Armed = true; }
             public void Disarm() { Step("disarm"); Armed = false; }
 
@@ -313,20 +314,6 @@ namespace Anemos.Tests
             Check.That(screen.Changer().Remove(false), "removed without a restart");
             screen.Expect("backup > delete");
         }
-
-        public static void RatesForTheNextStartWaitForAnAnswer()
-        {
-            foreach (bool answer in new[] { true, false })
-            {
-                var screen = new FakeScreen();
-                Check.That(screen.Changer().AnswerPending(Rates, missing => true) == null, "nothing to ask yet");
-                screen.Changer().AddAtNextStart(Rates);
-                screen.Expect("backup > arm start > write");
-                Check.That(screen.Armed, "no undo task");
-                Check.That(screen.Changer().AnswerPending(Rates, missing => answer) == answer, "answer");
-                Check.That(!screen.Armed && screen.Stored != null == answer, "state after the answer");
-            }
-        }
     }
 
     public static class NvidiaTests
@@ -389,6 +376,21 @@ namespace Anemos.Tests
             Check.Equal($@"{system}\reg.exe|{system}\pnputil.exe|{system}\schtasks.exe", string.Join("|", commands), "programs");
             Check.Equal($@"delete ""HKLM\SYSTEM\CurrentControlSet\Enum\{Panel}\Device Parameters\EDID_OVERRIDE"" /f", arguments[0], "delete");
             Check.Equal($@"/restart-device ""{Gpu}""", arguments[1], "restart");
+        }
+
+        /// <summary>The year is 2569 in the calendar of Thailand, and Finnish writes the time with points.</summary>
+        public static void TheDateOfTheUndoTaskIsTheSameInAllLanguages()
+        {
+            var before = Thread.CurrentThread.CurrentCulture;
+            try
+            {
+                foreach (string language in new[] { "en-US", "th-TH", "ar-SA", "fi-FI" })
+                {
+                    Thread.CurrentThread.CurrentCulture = new CultureInfo(language);
+                    Check.Equal("<TimeTrigger><StartBoundary>2026-01-31T09:05:07</StartBoundary></TimeTrigger><BootTrigger />", UndoTask.Triggers(new DateTime(2026, 1, 31, 9, 5, 7)), language);
+                }
+            }
+            finally { Thread.CurrentThread.CurrentCulture = before; }
         }
 
         public static void BackupFilesRestoreTheKey()

@@ -171,36 +171,35 @@ namespace Anemos.Setup
             return left.State == RunMark.State.SessionEnd && signIn.Length > 0 && left.SignIn == signIn ? "Windows did not restart, but Anemos is closed. The laptop has safe values now." : null;
         }
 
-        public static int Run(string mutexName, string closingName)
+        public static int Run(string closingName)
         {
             try
             {
                 var mark = new RunMark(RunMark.DefaultPath);
                 Step Now(bool open) => Decide(mark.Read(), WindowsSession.Boot, open, WindowsSession.ShuttingDown || WindowsSession.Locked);
-                var step = Now(IsOpen(mutexName));
+                var step = Now(RunLock.Taken);
                 // Right after the unlock, Windows may still say that the screen is locked.
-                for (int i = 0; i < 5 && step == Step.Wait && !IsOpen(mutexName); i++) { Thread.Sleep(1000); step = Now(IsOpen(mutexName)); }
+                for (int i = 0; i < 5 && step == Step.Wait && !RunLock.Taken; i++) { Thread.Sleep(1000); step = Now(RunLock.Taken); }
 
                 string news = null;
                 if (step == Step.SetSafe)
                 {
-                    // It holds the same mutex as Anemos, so they never change the laptop at the same time: Anemos waits if the user opens it now.
-                    using (var closing = new EventWaitHandle(false, EventResetMode.ManualReset, closingName))
+                    // It takes the same lock as Anemos, so they never change the laptop at the same time: Anemos waits if the user opens it now.
+                    using (var closing = NamedEvent.Listen(closingName, EventResetMode.ManualReset))
                     {
                         closing.Set();
-                        using (var mutex = new Mutex(true, mutexName, out bool first))
+                        using (var only = RunLock.Take())
                         {
-                            if (first) { news = SetSafe(mark, mark.Read()); step = Now(false); }
+                            if (only != null) { news = SetSafe(mark, mark.Read()); step = Now(false); }
                             else step = Step.Wait;
                             closing.Reset();
-                            if (first) mutex.ReleaseMutex();
                         }
                     }
                 }
                 if (step == Step.Done)
                 {
                     Installer.Watch(false);
-                    if (IsOpen(mutexName)) Installer.Watch(true);       // opened in this moment
+                    if (RunLock.Taken) Installer.Watch(true);       // opened in this moment
                 }
                 if (news != null) Tell(news);
                 return 0;
@@ -210,13 +209,6 @@ namespace Anemos.Setup
                 Log.Write($"Guard: {error.Message}");
                 return 1;
             }
-        }
-
-        private static bool IsOpen(string mutexName)
-        {
-            bool open = Mutex.TryOpenExisting(mutexName, out Mutex mutex);
-            mutex?.Dispose();
-            return open;
         }
 
         private static string SetSafe(RunMark mark, RunMark.Left left)

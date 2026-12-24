@@ -14,12 +14,14 @@ namespace Anemos.Hardware
         public string Error { get; private set; }
         public int Clock { get; private set; }
         public int Load { get; private set; }
+        /// <summary>It did not work, but the GPU may have done it anyway: the tool did not say.</summary>
+        public bool Unknown { get; private set; }
 
         public static GpuClockResult Done() => new GpuClockResult { Ok = true };
 
         public static GpuClockResult Reading(int clock, int load) => new GpuClockResult { Ok = true, Clock = clock, Load = load };
 
-        public static GpuClockResult Failed(string error) => new GpuClockResult { Error = error };
+        public static GpuClockResult Failed(string error, bool unknown = false) => new GpuClockResult { Error = error, Unknown = unknown };
     }
 
     /// <summary>The top graphics clock of the NVIDIA GPU. Every call may wake the GPU, so the caller decides when.</summary>
@@ -56,6 +58,7 @@ namespace Anemos.Hardware
     public sealed class NvidiaSmi : IGpuClock
     {
         private const int TimeoutMs = 10000;
+        private const string NoAnswer = "nvidia-smi did not answer in time.";
         private readonly string tool = Path.Combine(Environment.SystemDirectory, "nvidia-smi.exe");
         private readonly GpuPower power = new GpuPower();
         private readonly bool readOnly;
@@ -82,8 +85,8 @@ namespace Anemos.Hardware
                 minimum = lowest;
             }
             string answer = Run($"-i 0 -lgc {minimum},{maxMhz}", out string failure);
-            if (answer == null) return GpuClockResult.Failed(failure);
-            return answer.Contains("GPU clocks set to") ? GpuClockResult.Done() : GpuClockResult.Failed(Shorten(answer));
+            if (answer == null) return GpuClockResult.Failed(failure, failure == NoAnswer);
+            return answer.Contains("GPU clocks set to") ? GpuClockResult.Done() : GpuClockResult.Failed(Shorten(answer), true);
         }
 
         public GpuClockResult Reset()
@@ -148,7 +151,7 @@ namespace Anemos.Hardware
                 if (!process.WaitForExit(TimeoutMs))
                 {
                     try { process.Kill(); } catch (InvalidOperationException) { }
-                    error = "nvidia-smi did not answer in time.";
+                    error = NoAnswer;
                     return null;
                 }
                 process.WaitForExit();      // also waits for the last output line
