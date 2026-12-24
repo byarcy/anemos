@@ -1,6 +1,6 @@
 <Project>
   <PropertyGroup>
-    <AppVersion>0.13.2</AppVersion>
+    <AppVersion>0.13.3</AppVersion>
     <!-- All output goes outside the repository. -->
     <AnemosBuild>$(LOCALAPPDATA)\Anemos\build\</AnemosBuild>
     <BaseIntermediateOutputPath>$(AnemosBuild)obj\$(MSBuildProjectName)\</BaseIntermediateOutputPath>

@@ -22,7 +22,7 @@ namespace Anemos.Tests
             int part = args.Length == 3 && args[0] == "--part" ? int.Parse(args[1]) - 1 : 0, parts = args.Length == 3 && args[0] == "--part" ? int.Parse(args[2]) : 1;
             int failed = 0, total = 0;
             foreach (var test in new[] { typeof(ConfigTests), typeof(ControllerTests), typeof(LoopTests), typeof(SteadyTests), typeof(ManagerTests), typeof(ActivityTests), typeof(FrameTests), typeof(LightTests), typeof(WindowTests), typeof(InstallerTests), typeof(LookTests),
-                typeof(EdidTests), typeof(ChangerTests), typeof(ScreenFileTests), typeof(NvidiaTests), typeof(NvidiaChangerTests), typeof(ScreenStateTests), typeof(ScreenManagerTests), typeof(GpuClockTests), typeof(MonitorTests), typeof(LimitTests), typeof(ModeChangeTests), typeof(StartTests), typeof(ProfileTests), typeof(WelcomeTests), typeof(SafeFolderTests) }
+                typeof(EdidTests), typeof(ChangerTests), typeof(ScreenFileTests), typeof(NvidiaTests), typeof(NvidiaChangerTests), typeof(ScreenStateTests), typeof(ScreenManagerTests), typeof(GpuClockTests), typeof(MonitorTests), typeof(LimitTests), typeof(ModeChangeTests), typeof(StartTests), typeof(ProfileTests), typeof(WelcomeTests), typeof(SafeFolderTests), typeof(KeepControlTests) }
                 .SelectMany(type => type.GetMethods(BindingFlags.Public | BindingFlags.Static | BindingFlags.DeclaredOnly)).Where((method, i) => args.Length == 2 && args[0] == "--only" ? method.Name == args[1] : i % parts == part))
             {
                 total++;
@@ -440,7 +440,10 @@ namespace Anemos.Tests
             return sensor == Sensor.CpuTemp ? Cpu : sensor == Sensor.GpuTemp ? Gpu : sensor == Sensor.ChassisTemp ? Chassis : 2500;
         }
 
-        public FanMode ReadFanMode() => Mode;
+        /// <summary>So many readings of the mode of the fans will fail.</summary>
+        public int FailedFanModes;
+
+        public FanMode ReadFanMode() => FailedFanModes-- > 0 ? throw new InvalidOperationException("read failure") : Mode;
 
         public void SetBoost(int percent, bool takeControl)
         {
@@ -1842,6 +1845,7 @@ namespace Anemos.Tests
                 manager.SaveMode(ModeId.Daily, edited);
                 WaitFor(() => last.ConfirmBefore != null, "question about the new limit");
                 Check.Equal(80m, power.LastLimit, "limit on trial");
+                Check.Between((last.ConfirmBefore.Value - SteadyClock.Now).TotalSeconds, 25, 30, "seconds to answer");
                 manager.RevertLimit();
                 WaitFor(() => power.LastLimit == 84 && last.ConfirmBefore == null, "previous limit");
 

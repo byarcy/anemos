@@ -40,7 +40,7 @@ namespace Anemos.Control
         private bool applying, applyAgain, touched;
         private bool trusted;       // the last answer of XTU was good, and nothing said since then that the limits may be others
         private Task<XtuResult> running;
-        private DateTime? checkAt;
+        private DateTime? checkAt, readAt;      // like every time that is compared here, from SteadyClock
 
         // A call to XTU asks for its values when it is ready. Until then newer ones take their place.
         private readonly object gate = new object();
@@ -70,7 +70,7 @@ namespace Anemos.Control
             this.limitChanged = limitChanged;
             this.log = log;
             this.notice = notice;
-            this.clock = clock ?? (() => DateTime.Now);
+            this.clock = clock ?? (() => SteadyClock.Now);
         }
 
         public PowerState State { get; private set; }
@@ -78,11 +78,12 @@ namespace Anemos.Control
         /// <summary>The limits that the processor had the last time they were read, or null.</summary>
         public PowerLimits Active { get; private set; }
 
+        /// <summary>For the user, so in the time of Windows.</summary>
         public DateTime? ReadAt { get; private set; }
 
         public string Error { get; private set; }
 
-        /// <summary>Until when the user can keep a new temperature limit, or null when there is nothing to ask.</summary>
+        /// <summary>Until when the user can keep a new temperature limit, in the time of <see cref="SteadyClock"/>, or null when there is nothing to ask.</summary>
         public DateTime? ConfirmBefore { get; private set; }
 
         /// <summary>The CPU is slowing down now because of its temperature limit.</summary>
@@ -193,6 +194,8 @@ namespace Anemos.Control
                 result = Call(() => power.Apply(Known(PowerLimits.Safe), WhenReady, Written));
             }
             log(result.Ok ? $"Safe CPU limits: {result.Active.Describe()}." : $"The safe CPU limits could not be set: {result.Error}");
+            State = PowerState.NotApplied;
+            Active = result.Ok ? result.Active : null;
             return result.Ok;
         }
 
@@ -250,7 +253,7 @@ namespace Anemos.Control
         public void ReadAgain()
         {
             // While they are being applied, they come with their own reading.
-            if (!applying && !(clock() - ReadAt < FreshReading)) Read(WereRead);
+            if (!applying && !(clock() - readAt < FreshReading)) Read(WereRead);
         }
 
         /// <summary>The user keeps the new temperature limit.</summary>
@@ -335,7 +338,7 @@ namespace Anemos.Control
                 {
                     applying = false;
                     trusted = result.Ok;
-                    if (result.Ok) { Active = result.Active; ReadAt = clock(); }
+                    if (result.Ok) { Active = result.Active; ReadAt = DateTime.Now; readAt = clock(); }
                     if (applyAgain) { applyAgain = false; Apply(); return; }
                     Action<XtuResult> tell;
                     lock (gate) tell = whenDone;

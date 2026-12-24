@@ -28,12 +28,17 @@ namespace Anemos.Control
         public string PowerError { get; set; }
         public bool LimitedByTemperature { get; set; }
         public int EffectiveLimit { get; set; }
+        /// <summary>In the time of <see cref="SteadyClock"/>, like <see cref="StartsAt"/>.</summary>
         public DateTime? ConfirmBefore { get; set; }
         public int PreviousLimit { get; set; }
         /// <summary>When the first mode comes, and which one. Null after it.</summary>
         public DateTime? StartsAt { get; set; }
         public ModeId? StartsWith { get; set; }
         public string ReadOnlyReason { get; set; }
+        /// <summary>Why Anemos controls nothing now, for the user: the laptop does not answer yet, or the control ended. Null when all is well.</summary>
+        public string Trouble { get; set; }
+        /// <summary>The control ended because of errors. Only a new start of Anemos brings it back.</summary>
+        public bool Stopped { get; set; }
         /// <summary>The laptop's own mode the last time it was read, or null when it is not known.</summary>
         public LaptopMode? Laptop { get; set; }
         /// <summary>True when the battery stops at 80 %, false at 100 %, null when it is not known or not supported.</summary>
@@ -72,6 +77,12 @@ namespace Anemos.Control
         private static readonly TimeSpan PassEvery = TimeSpan.FromSeconds(FanController.StepSeconds);
         private static readonly TimeSpan ReportEvery = TimeSpan.FromMinutes(1);
 
+        /// <summary>From one try to open the laptop to the next: Windows may start Anemos before Acer's interface works.</summary>
+        internal static readonly TimeSpan OpenAgain = TimeSpan.FromSeconds(3), OpenAgainLater = TimeSpan.FromSeconds(30);
+        private const int QuickTries = 20, TriesBeforeNotice = 5;
+        /// <summary>Passes that fail in a row before the control ends. The errors of the fans do not count here: <see cref="FanLoop"/> has its own rule.</summary>
+        internal const int FailedPassesAllowed = 5;
+
         private readonly BlockingCollection<Action> queue = new BlockingCollection<Action>();
         private readonly Func<ILaptop> openLaptop;
         private readonly CpuLimits limits;
@@ -100,6 +111,9 @@ namespace Anemos.Control
         private bool stopping, passNow, unsaved, sensorStuck, waiting;
         private bool modeInDoubt;       // something may have changed the laptop's own mode in a way that cannot be read
         private DateTime? startsAt;
+        private readonly ManualResetEventSlim closing = new ManualResetEventSlim();     // not disposed: the thread may still look at it
+        private volatile string trouble;
+        private volatile bool stopped;
         private DateTime lastReport = DateTime.MinValue, lastPassAt = DateTime.MinValue;
 
         public ModeManager(Func<ILaptop> openLaptop, IPowerControl power, ILights lights, Func<double?> readLoad, Settings settings,
@@ -109,21 +123,20 @@ namespace Anemos.Control
         {
             this.openLaptop = openLaptop;
             this.lights = new LightControl(lights, GetLights, readOnlyReason != null, log, traceLights, keyboard);
-            this.lights.Failed += () => Notice?.Invoke("The lights could not be changed.");
+            this.lights.Failed += () => Tell("The lights could not be changed.");
             this.readPower = readPower;
             this.sensorWatch = sensorWatch;
             this.settings = settings;
             this.save = save;
             this.log = log;
             this.readOnlyReason = readOnlyReason;
-            void Tell(string text) => Notice?.Invoke(text);
-            limits = new CpuLimits(power, settings, () => mode, readLoad, readOnlyReason != null, Post, Persist, UseFans, log, Tell, blink);
+            limits = new CpuLimits(power, settings, () => mode, readLoad, readOnlyReason != null, action => Post(action), Persist, UseFans, log, Tell, blink);
             graphics = new GraphicsControl(() => laptop, settings, Persist, bootTime, readOnlyReason != null, log, Tell);
             battery = new BatteryControl(() => laptop, settings, Persist, readOnlyReason != null, log, Tell);
             charger = new ChargerFollower(onBattery ?? (() => false), settings, Persist, () => mode, next => Activate(next, false), log, Tell);
             thread = new Thread(Run) { IsBackground = true, Name = "Anemos control", Priority = ThreadPriority.AboveNormal };
             // A read-only session never sets or removes a limit.
-            gpuClock = new GpuClockKeeper(gpu ?? new NoGpuClock(), gpuClockLeftOver && readOnlyReason == null, Post, log,
+            gpuClock = new GpuClockKeeper(gpu ?? new NoGpuClock(), gpuClockLeftOver && readOnlyReason == null, action => Post(action), log,
                 Tell, keepGpuClockMarker ?? (on => { }));
         }
 
@@ -141,12 +154,14 @@ namespace Anemos.Control
         /// <summary>Short message for the user. Raised on any thread.</summary>
         public event Action<string> Notice;
 
+        private void Tell(string text) => Notice?.Invoke(text);
+
         /// <summary>The last run ended and nobody asked for it, so this one starts in Daily, whatever the mode of before. Set before <see cref="Start"/>.</summary>
         public bool StartInDaily { get; set; }
 
         public void Start(TimeSpan delay)
         {
-            startsAt = DateTime.Now + delay;
+            startsAt = SteadyClock.Now + delay;
             thread.Start();
         }
 
@@ -213,10 +228,10 @@ namespace Anemos.Control
             Persist();
         }
 
-        public void SwitchMode(ModeId next) => Post(() => Activate(next, true));
+        public void SwitchMode(ModeId next) => Ask(() => Activate(next, true));
 
         /// <summary>The laptop's mode key: Daily, Games, Maximum and Daily again.</summary>
-        public void NextMode() => Post(() =>
+        public void NextMode() => Ask(() =>
         {
             ModeId next = mode == null ? ModeId.Daily : Settings.AllModes[(Array.IndexOf(Settings.AllModes, mode.Value) + 1) % Settings.AllModes.Length];
             log("Mode key pressed.");
@@ -312,7 +327,7 @@ namespace Anemos.Control
         public void Resumed() => Post(() =>
         {
             log("Back from sleep.");
-            if (mode != null) { modeInDoubt = true; limits.CheckLater(DateTime.Now, true); }
+            if (mode != null) { modeInDoubt = true; limits.CheckLater(SteadyClock.Now, true); }
             battery.Keep(false);
             gpuClock.Resumed();
         });
@@ -321,14 +336,13 @@ namespace Anemos.Control
         public void Suspending()
         {
             var done = new ManualResetEventSlim();      // not disposed: the queue may still run the action after the wait
-            Post(() => { log("Going to sleep."); gpuClock.ResetNow(); done.Set(); });
-            done.Wait(TimeSpan.FromSeconds(5));
+            if (Post(() => { log("Going to sleep."); gpuClock.ResetNow(); done.Set(); })) done.Wait(TimeSpan.FromSeconds(5));
         }
 
         /// <summary>The charger was plugged in or unplugged.</summary>
         public void ChargerChanged() => Post(() =>
         {
-            fans?.ChargerChanged(DateTime.Now);
+            fans?.ChargerChanged(SteadyClock.Now);
             charger.Follow();
         });
 
@@ -401,20 +415,77 @@ namespace Anemos.Control
         /// <summary>After <see cref="Dispose"/>: the laptop has the safe values, and nothing of a mode is left.</summary>
         public bool LeftSafe { get; private set; }
 
-        private void Post(Action action)
+        /// <returns>False when nobody will do it: Anemos closes, or the control ended.</returns>
+        private bool Post(Action action)
         {
-            try { queue.Add(action); }
-            catch (InvalidOperationException) { }       // closing
+            try { queue.Add(action); return true; }
+            catch (InvalidOperationException) { return false; }
+        }
+
+        /// <summary>For a change of mode by the user, who is told when it cannot come now.</summary>
+        private void Ask(Action action)
+        {
+            Post(action);
+            if (trouble is string reason) Tell(reason);
+        }
+
+        /// <summary>One thing that goes wrong is written down, and it does not end the control of the fans.</summary>
+        private bool Try(Action step, string what)
+        {
+            try { step(); return true; }
+            catch (Exception error) { log($"ERROR in {what}: {error}"); return false; }
+        }
+
+        /// <summary>Tries until the laptop answers. False when Anemos closes before.</summary>
+        private bool Open()
+        {
+            for (int tries = 1; ; tries++)
+            {
+                try
+                {
+                    laptop = openLaptop();
+                    fans = new FanLoop(laptop, log, Thread.Sleep, readPower, sensorWatch);
+                    // A previous run that was killed leaves its last boost in place.
+                    if (!laptop.ReadOnly && laptop.ReadFanMode() == FanMode.Custom) fans.RestoreAuto();
+                    if (tries > 1) log($"The laptop answers now, after {tries} tries.");
+                    trouble = null;
+                    return true;
+                }
+                catch (Exception error)
+                {
+                    if (tries == 1 || tries == QuickTries) log($"The laptop does not answer (try {tries}): {error.Message}");
+                    Try(() => (laptop as IDisposable)?.Dispose(), "the interface of the laptop");
+                    laptop = null;
+                    fans = null;
+                }
+                trouble = "The laptop does not answer. Anemos controls nothing until it does, and keeps trying.";
+                if (tries == TriesBeforeNotice) Try(() => Tell(trouble), "a notice");
+                Try(Publish, "the window");
+                if (closing.Wait(tries < QuickTries ? OpenAgain : OpenAgainLater)) return false;
+            }
+        }
+
+        /// <summary>Too many errors: from now on Anemos only says so.</summary>
+        private void Stop(bool fansInAuto)
+        {
+            stopped = true;
+            queue.CompleteAdding();
+            fans = null;
+            mode = null;
+            startsAt = null;
+            shownCpu = shownGpu = 0;
+            trouble = "Anemos had to stop because of repeated errors. " +
+                (fansInAuto ? "The laptop controls the fans. Quit Anemos and open it again." : "The fans could not be given back to the laptop. Save your work and restart it.");
+            Try(() => Tell(trouble), "a notice");
+            Try(Publish, "the window");
         }
 
         private void Run()
         {
+            bool failed = false;
             try
             {
-                laptop = openLaptop();
-                fans = new FanLoop(laptop, log, Thread.Sleep, readPower, sensorWatch);
-                // A previous run that was killed leaves its last boost in place.
-                if (!laptop.ReadOnly && laptop.ReadFanMode() == FanMode.Custom) fans.RestoreAuto();
+                if (!Open()) return;
 
                 if (waiting && readOnlyReason == null)
                 {
@@ -422,7 +493,7 @@ namespace Anemos.Control
                     limits.UseSafe();
                 }
 
-                if (startsAt > DateTime.Now && readOnlyReason == null) UseFansEarly();
+                if (startsAt > SteadyClock.Now && readOnlyReason == null) UseFansEarly();
                 if (AfterSignOut) limits.ReadAfterSignOut();
 
                 CheckBattery();     // after the first pass: the fans come first
@@ -430,32 +501,39 @@ namespace Anemos.Control
 
                 var clock = Stopwatch.StartNew();
                 TimeSpan next = TimeSpan.Zero;
+                int failedPasses = 0;
                 while (!stopping)
                 {
                     // A mode change must be heard at once, not at the next pass.
                     if (passNow) { passNow = false; next = clock.Elapsed; }
                     TimeSpan left = next - clock.Elapsed;
-                    if (left > TimeSpan.Zero && queue.TryTake(out Action action, left)) action();
+                    if (left > TimeSpan.Zero && queue.TryTake(out Action action, left))
+                    {
+                        if (!Try(action, "a change")) Try(() => Tell("Anemos could not finish the last change. Its log says why."), "a notice");
+                    }
                     else if (left <= TimeSpan.Zero)
                     {
                         next = clock.Elapsed + PassEvery;
-                        Pass(DateTime.Now);
+                        failedPasses = Try(() => Pass(SteadyClock.Now), "a pass") ? 0 : failedPasses + 1;
+                        if (failedPasses == FailedPassesAllowed) throw new InvalidOperationException($"{failedPasses} passes in a row failed.");
                     }
-                    Publish();
+                    Try(Publish, "the window");
                 }
             }
             catch (Exception error)
             {
                 log($"ERROR: control stopped. {error}");
-                Notice?.Invoke("Anemos had to stop. The laptop controls the fans: " + error.Message);
+                failed = true;
             }
             finally
             {
                 var ending = Stopwatch.StartNew();
-                lights.Close();         // before the laptop's own mode is written, because the keyboard blinks then
-                bool safe = fans == null || !fans.Controlling || fans.RestoreAuto();
+                Try(lights.Close, "the lights");        // before the laptop's own mode is written, because the keyboard blinks then
+                // A laptop that never answered may still have the boost of a run that was killed: then the guard tries later.
+                bool safe = fans == null ? readOnlyReason != null : !fans.Controlling || fans.RestoreAuto();
+                if (failed) Stop(safe);         // the user knows it at once, and the rest takes some seconds
                 if (SignsOut) limits.SendSafe();        // XTU gets ready and writes while the GPU clock is reset
-                gpuClock.ResetNow();
+                Try(gpuClock.ResetNow, "the GPU clock limit");
                 safe &= !gpuClock.MaybeLocked;
                 if (unsaved) Persist();
                 if (SignsOut) limits.WaitSent(LongestSignOut - ending.Elapsed);     // before the keyboard blinks, or XTU would wait for it
@@ -464,10 +542,11 @@ namespace Anemos.Control
                     SetLaptopMode(LaptopMode.Balanced);      // nobody else would change it
                     safe &= laptopMode != null;
                 }
-                lights.Dispose();       // after the last change of mode, which uses it
-                (laptop as IDisposable)?.Dispose();
+                Try(lights.Dispose, "the lights");      // after the last change of mode, which uses it
+                Try(() => (laptop as IDisposable)?.Dispose(), "the interface of the laptop");
                 // The slowest one: about six seconds. The fans are already in Auto.
                 LeftSafe = (SessionEnds ? !limits.Touched : limits.LeaveSafe()) && safe;
+                if (failed) Try(Publish, "the window");         // with the safe limits
             }
         }
 
@@ -521,7 +600,7 @@ namespace Anemos.Control
         {
             if (fans.SensorStuck == sensorStuck) return;
             sensorStuck = fans.SensorStuck;
-            Notice?.Invoke(sensorStuck
+            Tell(sensorStuck
                 ? $"The CPU temperature is stuck at {fans.Last.Cpu} °C.{(fans.State == FanState.StuckSensor ? " The fans run faster to be safe." : "")} Save your work and shut down the laptop."
                 : "The CPU temperature moves again. The fans are back to normal.");
         }
@@ -541,7 +620,7 @@ namespace Anemos.Control
             UseFans();
             lights.Follow(next);
             if (changed) log($"Mode {next}: {Describe(next)}.");
-            if (changed && byUser) Notice?.Invoke($"{next} mode");
+            if (changed && byUser) Tell($"{next} mode");
             limits.Apply();
         }
 
@@ -597,13 +676,13 @@ namespace Anemos.Control
                 laptopMode = laptopFound = wanted;
                 log($"Laptop mode {wanted}.");
                 // The laptop must never keep CPU limits of its own over ours: look again when it has had time to settle.
-                limits.CheckLater(DateTime.Now, false);
+                limits.CheckLater(SteadyClock.Now, false);
             }
             catch (Exception error)
             {
                 laptopMode = laptopFound = null;
                 log($"The laptop's own mode could not be set to {wanted}: {error.Message}");
-                Notice?.Invoke("The laptop's own mode could not be changed. Fan control and CPU limits keep working.");
+                Tell("The laptop's own mode could not be changed. Fan control and CPU limits keep working.");
             }
         }
 
@@ -641,7 +720,7 @@ namespace Anemos.Control
             catch (Exception error)
             {
                 log($"The configuration could not be saved: {error.Message}");
-                Notice?.Invoke("The configuration could not be saved.");
+                Tell("The configuration could not be saved.");
             }
         }
 
@@ -651,16 +730,17 @@ namespace Anemos.Control
             if (handler == null) return;
             ModeSettings current = null;
             int previous = 0;
-            bool daily, remember;
+            bool daily, remember, stuck = fans?.SensorStuck == true;
             lock (settings) { daily = settings.DailyOnBattery; remember = settings.RememberMode; }
             if (mode != null)
                 lock (settings) { current = settings.Get(mode.Value); previous = settings.ConfirmedLimit(mode.Value); }
             handler(new Snapshot
             {
-                Mode = mode, Settings = current, Reading = fans.Last, SensorStuck = fans.SensorStuck, ShownCpu = fans.SensorStuck ? 0 : shownCpu, ShownGpu = shownGpu, Fans = fans.State, Boost = fans.Boost,
+                Mode = mode, Settings = current, Reading = fans?.Last ?? new Reading(), SensorStuck = stuck, ShownCpu = stuck ? 0 : shownCpu, ShownGpu = shownGpu, Fans = fans?.State ?? FanState.Starting, Boost = fans?.Boost ?? 0,
                 Power = limits.State, Active = limits.Active, ReadAt = limits.ReadAt, PowerError = limits.Error, LimitedByTemperature = limits.Held,
                 EffectiveLimit = mode == null ? 0 : limits.Wanted(), ConfirmBefore = limits.ConfirmBefore, PreviousLimit = previous,
-                StartsAt = mode == null ? startsAt : null, StartsWith = mode == null && startsAt != null ? charger.First(StartInDaily ? ModeId.Daily : WantedFirst()) : (ModeId?)null, ReadOnlyReason = readOnlyReason, Laptop = laptopFound, BatteryLimit = battery.Limit,
+                Trouble = trouble, Stopped = stopped,
+                StartsAt = mode == null && fans != null ? startsAt : null, StartsWith = mode == null && startsAt != null ? charger.First(StartInDaily ? ModeId.Daily : WantedFirst()) : (ModeId?)null, ReadOnlyReason = readOnlyReason, Laptop = laptopFound, BatteryLimit = battery.Limit,
                 DailyOnBattery = daily, RememberMode = remember, ModeBefore = charger.ModeBefore, ActivityLogged = ActivityLogged, FramesLogged = FramesLogged,
                 Graphics = graphics.Next, GraphicsInUse = graphics.InUse, GpuClock = gpuClock.Applied, GpuClockHeld = gpuClock.Held
             });
@@ -671,6 +751,7 @@ namespace Anemos.Control
         {
             Post(() => stopping = true);
             queue.CompleteAdding();
+            closing.Set();
             if (thread.IsAlive && !thread.Join(TimeSpan.FromSeconds(SessionEnds ? 30 : 90))) log("ERROR: the control thread did not stop in time.");
         }
     }

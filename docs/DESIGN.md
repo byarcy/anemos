@@ -122,6 +122,9 @@ Acer's program for the lights has time to finish, and there is a way out of a mo
 
 Anemos starts in Daily or in the last mode used, as chosen in the About tab.
 
+Windows may start Anemos before Acer's interface answers. Anemos then tries again every 3 s, and every 30 s after a minute. Until it
+answers, Anemos controls nothing, and the window says so.
+
 ## When Anemos ends
 
 **The safe values:** 35 / 50 W, 16 s, 92 °C, fans in Auto, Acer's Balanced and no GPU clock limit. They are fixed and never come from
@@ -132,8 +135,11 @@ the configuration. A restart brings the factory values back.
 | The user quits it | Anemos sets the safe values |
 | Sign-out | The same, in 3.5 s at most. If XTU is slower, the CPU limits of the mode stay |
 | Restart or shutdown | The fans go to Auto and the GPU clock limit is removed. The restart removes the CPU limits |
+| Five passes of the control fail in a row | Anemos stays open and sets the safe values. The window says so, and no mode can be chosen until it is opened again |
 | It fails or is killed | The guard sets the safe values |
 
+- **A single error** does not end anything. It goes to the log, and the control continues with the next pass. If a change that the user
+  asked for fails, a notice says so.
 - **The guard** is the same executable, run by a scheduled task every five minutes and when the screen is unlocked. The task is on
   only while Anemos is open. It never opens Anemos. It does not notice an Anemos that is open but does not answer.
 - After an unexpected end, Anemos asks at its next start whether to keep the values of the user or to use the tested ones.

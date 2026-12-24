@@ -13,6 +13,8 @@ These rules decide what Anemos may write to the laptop. Every change to the code
 - Read every value back after writing it. An answer of "success" is not proof. Only the lights are exempt, because their chip
   cannot be read.
 - Give the fans back to Auto on exit, on error and when the CPU temperature cannot be read.
+- Never measure a wait or a time limit with the clock of Windows: it can go back, and then the checks stop. `SteadyClock.cs` only
+  counts.
 - Probe a new interface read-only first. Know how a write is undone before it runs for the first time.
 
 ## Battery

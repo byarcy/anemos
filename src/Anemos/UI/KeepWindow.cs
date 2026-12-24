@@ -7,6 +7,7 @@ using System.Windows.Controls;
 using System.Windows.Interop;
 using System.Windows.Media;
 using System.Windows.Threading;
+using Anemos.Control;
 
 namespace Anemos.UI
 {
@@ -35,10 +36,10 @@ namespace Anemos.UI
             content.Children.Add(buttons);
             Content = new Border { Padding = new Thickness(28, 22, 28, 22), Child = content };
 
-            DateTime end = DateTime.UtcNow + time;
+            DateTime end = SteadyClock.Now + time;
             void Tick()
             {
-                double seconds = (end - DateTime.UtcNow).TotalSeconds;
+                double seconds = (end - SteadyClock.Now).TotalSeconds;
                 left.Text = $"Without an answer, they are removed in {TimeSpan.FromSeconds(Math.Max(0, Math.Ceiling(seconds))):m\\:ss}.";
                 if (!reported && seconds < time.TotalSeconds - 1) Report();
                 if (seconds <= 0) Close();

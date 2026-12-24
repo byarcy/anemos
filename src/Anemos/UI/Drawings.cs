@@ -28,17 +28,18 @@ namespace Anemos.UI
         /// <summary>The fastest speed seen on this laptop was 6830 RPM (docs/HARDWARE.md).</summary>
         internal const int FullSpeed = 6830;
         private const double Start = 135, Sweep = 270, Radius = 50, Thick = 9;
-        private int rpm;
+        private int? rpm = 0;
         private Color accent;
 
         public string Title { get; set; } = "";
 
-        public void Show(int speed, Color color)
+        /// <param name="speed">In RPM, or null when nobody reads it.</param>
+        public void Show(int? speed, Color color)
         {
             if (speed == rpm && color == accent) return;
             rpm = speed;
             accent = color;
-            System.Windows.Automation.AutomationProperties.SetName(this, $"{Title}: {rpm} RPM");
+            System.Windows.Automation.AutomationProperties.SetName(this, rpm == null ? $"{Title}: speed not read" : $"{Title}: {rpm} RPM");
             InvalidateVisual();
         }
 
@@ -47,14 +48,14 @@ namespace Anemos.UI
         protected override void OnRender(DrawingContext drawing)
         {
             var center = new Point(RenderSize.Width / 2, 60);
-            double part = Math.Max(0, Math.Min(1, rpm / (double)FullSpeed));
+            double part = Math.Max(0, Math.Min(1, (rpm ?? 0) / (double)FullSpeed));
             drawing.DrawGeometry(null, Line(Palette.Raised), Arc(center, Sweep));
             if (part > 0.005) drawing.DrawGeometry(null, Line(accent), Arc(center, Sweep * part));
             ThemeIcon.Draw(drawing, "fan", new Rect(center.X - 12, center.Y - 38, 24, 24), Solid(accent), false, Look.Colors);
             void Write(FormattedText text, double top) => drawing.DrawText(text, new Point(center.X - text.Width / 2, top));
-            Write(Label(rpm.ToString(CultureInfo.InvariantCulture), 24, Palette.Text, true), center.Y - 14);
+            Write(Label(rpm?.ToString(CultureInfo.InvariantCulture) ?? "-", 24, Palette.Text, true), center.Y - 14);
             Write(Label("RPM", 12, Palette.Muted), center.Y + 14);
-            Write(Label($"{part * 100:0} %", 12, Palette.Muted), center.Y + 34);
+            if (rpm != null) Write(Label($"{part * 100:0} %", 12, Palette.Muted), center.Y + 34);
             Write(Label(Title, 14, Palette.Text, true), center.Y + 54);
         }
 

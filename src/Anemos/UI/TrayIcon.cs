@@ -100,7 +100,7 @@ namespace Anemos.UI
                 SetIcon();
                 foreach (var pair in items) pair.Value.Checked = pair.Key == s.Mode;
             }
-            string text = $"Anemos · {(s.Mode == null ? "starting" : s.Mode.ToString())}\nCPU {(s.ShownCpu > 0 ? $"{s.ShownCpu} °C" : "unknown")} · {(s.ShownGpu > 0 ? $"GPU {s.ShownGpu} °C" : "GPU inactive")} · Fans +{s.Boost} %";
+            string text = $"Anemos · {(s.Stopped ? "stopped" : s.Mode == null ? "starting" : s.Mode.ToString())}\nCPU {(s.ShownCpu > 0 ? $"{s.ShownCpu} °C" : "unknown")} · {(s.ShownGpu > 0 ? $"GPU {s.ShownGpu} °C" : "GPU inactive")} · Fans +{s.Boost} %";
             icon.Text = text.Length > 63 ? text.Substring(0, 63) : text;      // Windows allows 63 characters
             cpu.Update(s.ShownCpu);
             gpu.Update(s.ShownGpu);

@@ -236,6 +236,9 @@ namespace Anemos.UI
         private void Show(Snapshot s)
         {
             Resources["Accent"] = Resources["EditAccent"] = new SolidColorBrush(Palette.Mode(s.Mode));
+            bool usable = s.ReadOnlyReason == null && !s.Stopped;
+            DailyButton.IsEnabled = GamesButton.IsEnabled = MaximumButton.IsEnabled = GraphicsOptions.IsEnabled = !s.Stopped;
+            DailyButton.Opacity = GamesButton.Opacity = MaximumButton.Opacity = s.Stopped ? 0.4 : 1;
             DailyButton.IsChecked = s.Mode == ModeId.Daily;
             GamesButton.IsChecked = s.Mode == ModeId.Games;
             MaximumButton.IsChecked = s.Mode == ModeId.Maximum;
@@ -251,8 +254,8 @@ namespace Anemos.UI
 
             FanStateText.Content = DescribeFans(s);
             BoostText.Text = $"Extra speed {s.Boost} %";
-            CpuFanGauge.Show(s.Reading.CpuFan, Palette.Mode(s.Mode));
-            GpuFanGauge.Show(s.Reading.GpuFan, Palette.Mode(s.Mode));
+            CpuFanGauge.Show(s.Trouble == null ? s.Reading.CpuFan : (int?)null, Palette.Mode(s.Mode));
+            GpuFanGauge.Show(s.Trouble == null ? s.Reading.GpuFan : (int?)null, Palette.Mode(s.Mode));
 
             PowerTitle.Content = DescribePower(s);
             PowerText.Text = (s.Active == null ? "Not read yet" : DescribeLimits(s.Active)) + DescribeLaptop(s);
@@ -261,19 +264,19 @@ namespace Anemos.UI
 
             BatteryOptions.Visibility = s.BatteryLimit == null ? Visibility.Collapsed : Visibility.Visible;
             BatteryNote.Text = s.BatteryLimit == null ? "The laptop does not say where its battery stops charging." : BatteryHelp;
-            BatteryOptions.IsEnabled = s.ReadOnlyReason == null;
+            BatteryOptions.IsEnabled = usable;
             Battery80.IsChecked = s.BatteryLimit == true;
             Battery100.IsChecked = s.BatteryLimit == false;
-            ActivityOptions.IsEnabled = s.ReadOnlyReason == null;
+            ActivityOptions.IsEnabled = usable;
             ActivityOn.IsChecked = s.ActivityLogged;
             ActivityOff.IsChecked = !s.ActivityLogged;
-            FrameOptions.IsEnabled = s.ReadOnlyReason == null && s.ActivityLogged;
+            FrameOptions.IsEnabled = usable && s.ActivityLogged;
             FramesOn.IsChecked = s.FramesLogged;
             FramesOff.IsChecked = !s.FramesLogged;
-            DailyOptions.IsEnabled = s.ReadOnlyReason == null;
+            DailyOptions.IsEnabled = usable;
             DailyOn.IsChecked = s.DailyOnBattery;
             DailyOff.IsChecked = !s.DailyOnBattery;
-            StartModeChoices.IsEnabled = s.ReadOnlyReason == null;
+            StartModeChoices.IsEnabled = usable;
             StartLast.IsChecked = s.RememberMode;
             StartDaily.IsChecked = !s.RememberMode;
             DailyNote.Text = DailyHelp + (s.ModeBefore == null ? "" : $"\nNow on battery: {s.ModeBefore} returns with the charger.");
@@ -283,7 +286,7 @@ namespace Anemos.UI
             string warning = Warning(s);
             WarningText.Text = warning ?? "";
             WarningBar.Visibility = warning == null ? Visibility.Collapsed : Visibility.Visible;
-            SaveButton.IsEnabled = ProfilesButton.IsEnabled = LightsPage.IsEnabled = ScreenPage.IsEnabled = s.ReadOnlyReason == null;
+            SaveButton.IsEnabled = ProfilesButton.IsEnabled = LightsPage.IsEnabled = ScreenPage.IsEnabled = usable;
             ShowTimes();
         }
 
@@ -318,7 +321,7 @@ namespace Anemos.UI
                 FanStateText.Content = $"{last.StartsWith} mode starts in {SecondsTo(last.StartsAt.Value)} s";
         }
 
-        private static int SecondsTo(DateTime when) => Math.Max(0, (int)Math.Ceiling((when - DateTime.Now).TotalSeconds));
+        private static int SecondsTo(DateTime when) => Math.Max(0, (int)Math.Ceiling((when - SteadyClock.Now).TotalSeconds));
 
         /// <summary>The level has a word too, so it does not depend on the color alone.</summary>
         private static void ShowHeat(TextBlock number, TextBlock level, HeatSource source, int value)
@@ -338,7 +341,8 @@ namespace Anemos.UI
         /// <summary>The most important problem, or null.</summary>
         private static string Warning(Snapshot s)
         {
-            if (s.ReadOnlyReason != null) return s.ReadOnlyReason;
+            if (s.ReadOnlyReason != null) return s.ReadOnlyReason + (s.Trouble == null ? "" : " " + s.Trouble);
+            if (s.Trouble != null) return s.Trouble;
             if (s.Fans == FanState.NoSensor) return "The CPU temperature cannot be read, so the laptop controls the fans.";
             if (s.SensorStuck) return "The CPU temperature does not move, so its sensor looks stuck. Save your work and shut down the laptop completely.";
             if (s.Fans == FanState.HandedOver) return "Another program keeps changing the fans. Select a mode to take control again.";
@@ -354,6 +358,7 @@ namespace Anemos.UI
 
         private static string DescribeFans(Snapshot s)
         {
+            if (s.Trouble != null) return "Fans: not controlled by Anemos";
             switch (s.Fans)
             {
                 case FanState.Holding: return s.Boost == 0 ? "Fans: normal speed" : s.Settings == null ? "Fans: extra cooling" : s.Boost <= s.Settings.BaseBoost ? "Fans: minimum speed of this mode" : $"Fans: extra cooling, target {s.Settings.TargetTemp} °C";

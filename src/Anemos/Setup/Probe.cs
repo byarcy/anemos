@@ -12,8 +12,6 @@ namespace Anemos.Setup
     {
         public static readonly string ReportPath = Path.Combine(Log.Folder, "probe.txt");
 
-        public static string Model() => Query("Win32_ComputerSystem", "Model");
-
         public static int Run()
         {
             var report = new StringBuilder();
@@ -25,7 +23,7 @@ namespace Anemos.Setup
             }
 
             Line($"Anemos v{Program.Version} probe, {DateTime.Now:yyyy-MM-dd HH:mm:ss}. Nothing was written to the hardware.");
-            Try("Model", Model);
+            Try("Model", Support.ModelName);
             Try("BIOS", () => Query("Win32_BIOS", "SMBIOSBIOSVersion"));
             Try("Session", () => Program.BlockedReason() ?? "writes would be allowed");
             try

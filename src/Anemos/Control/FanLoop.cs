@@ -107,6 +107,7 @@ namespace Anemos.Control
         /// <summary>The laptop gives the fans back to Auto when the charger is plugged in or unplugged. That is not another program.</summary>
         public void ChargerChanged(DateTime now) => chargerAt = now;
 
+        /// <param name="now">From <see cref="SteadyClock"/>, like every other time here.</param>
         public void Pass(DateTime now)
         {
             double seconds = lastPass == DateTime.MinValue ? FanController.StepSeconds : (now - lastPass).TotalSeconds;
