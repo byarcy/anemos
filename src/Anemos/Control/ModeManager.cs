@@ -96,6 +96,7 @@ namespace Anemos.Control
         private readonly Action<Settings> save;
         private readonly Settings settings;
         private readonly string readOnlyReason;
+        private readonly Func<DateTime> steadyNow;
         private readonly GpuClockKeeper gpuClock;
         private GpuClockGovernor governor;      // only in a mode with an automatic GPU clock limit
         private readonly SteadyTemperature steadyCpu = new SteadyTemperature(), steadyGpu = new SteadyTemperature();
@@ -114,13 +115,16 @@ namespace Anemos.Control
         private readonly ManualResetEventSlim closing = new ManualResetEventSlim();     // not disposed: the thread may still look at it
         private volatile string trouble;
         private volatile bool stopped;
-        private DateTime lastReport = DateTime.MinValue, lastPassAt = DateTime.MinValue;
+        private DateTime lastReport = DateTime.MinValue, lastPassAt = DateTime.MinValue, wokeAt = DateTime.MinValue;
 
+        /// <param name="clock">Only for the tests.</param>
         public ModeManager(Func<ILaptop> openLaptop, IPowerControl power, ILights lights, Func<double?> readLoad, Settings settings,
             Action<Settings> save, Action<string> log, string readOnlyReason, Func<bool> onBattery = null, Func<DateTime> bootTime = null,
             IGpuClock gpu = null, bool gpuClockLeftOver = false, Action<bool> keepGpuClockMarker = null,
-            Func<double?> readPower = null, FrozenSensor sensorWatch = null, Action<string> traceLights = null, IKeyboardUse keyboard = null)
+            Func<double?> readPower = null, FrozenSensor sensorWatch = null, Action<string> traceLights = null, IKeyboardUse keyboard = null,
+            Func<DateTime> clock = null)
         {
+            steadyNow = clock ?? (() => SteadyClock.Now);
             this.openLaptop = openLaptop;
             this.lights = new LightControl(lights, GetLights, readOnlyReason != null, log, traceLights, keyboard);
             this.lights.Failed += () => Tell("The lights could not be changed.");
@@ -130,7 +134,7 @@ namespace Anemos.Control
             this.save = save;
             this.log = log;
             this.readOnlyReason = readOnlyReason;
-            limits = new CpuLimits(power, settings, () => mode, readLoad, readOnlyReason != null, action => Post(action), Persist, UseFans, log, Tell, blink);
+            limits = new CpuLimits(power, settings, () => mode, readLoad, readOnlyReason != null, action => Post(action), Persist, UseFans, log, Tell, blink, steadyNow);
             graphics = new GraphicsControl(() => laptop, settings, Persist, bootTime, readOnlyReason != null, log, Tell);
             battery = new BatteryControl(() => laptop, settings, Persist, readOnlyReason != null, log, Tell);
             charger = new ChargerFollower(onBattery ?? (() => false), settings, Persist, () => mode, next => Activate(next, false), log, Tell);
@@ -161,7 +165,7 @@ namespace Anemos.Control
 
         public void Start(TimeSpan delay)
         {
-            startsAt = SteadyClock.Now + delay;
+            startsAt = steadyNow() + delay;
             thread.Start();
         }
 
@@ -323,26 +327,35 @@ namespace Anemos.Control
             limits.ReadAgain();
         });
 
-        /// <summary>After sleep the firmware may have dropped the fan control, the CPU limits or the battery limit.</summary>
-        public void Resumed() => Post(() =>
+        /// <summary>Windows says that the laptop is back. On this laptop it says so only after hibernation, see <see cref="AfterSleep"/>.</summary>
+        public void Resumed() => Post(AfterSleep);
+
+        /// <summary>
+        /// After sleep the firmware may have dropped the fan control, the CPU limits or the battery limit. Windows says nothing about the usual sleep of this
+        /// laptop (Modern Standby), so a gap between two passes counts as one too. After hibernation both come, in any order, and only the first one counts.
+        /// </summary>
+        private void AfterSleep()
         {
+            DateTime now = steadyNow();
+            if (now - wokeAt < FanLoop.SleepGap) return;
+            wokeAt = now;
             log("Back from sleep.");
-            if (mode != null) { modeInDoubt = true; limits.CheckLater(SteadyClock.Now, true); }
+            if (mode != null) { modeInDoubt = true; limits.CheckLater(now, true); }
             battery.Keep(false);
             gpuClock.Resumed();
-        });
+        }
 
-        /// <summary>Before sleep: the GPU clock limit goes away, and comes back after it. Waits a few seconds at most.</summary>
+        /// <summary>Before hibernation: the GPU clock limit goes away, and comes back after it. Waits a few seconds at most.</summary>
         public void Suspending()
         {
             var done = new ManualResetEventSlim();      // not disposed: the queue may still run the action after the wait
-            if (Post(() => { log("Going to sleep."); gpuClock.ResetNow(); done.Set(); })) done.Wait(TimeSpan.FromSeconds(5));
+            if (Post(() => { log("Going to sleep."); wokeAt = DateTime.MinValue; gpuClock.ResetNow(); done.Set(); })) done.Wait(TimeSpan.FromSeconds(5));
         }
 
         /// <summary>The charger was plugged in or unplugged.</summary>
         public void ChargerChanged() => Post(() =>
         {
-            fans?.ChargerChanged(SteadyClock.Now);
+            fans?.ChargerChanged(steadyNow());
             charger.Follow();
         });
 
@@ -493,7 +506,7 @@ namespace Anemos.Control
                     limits.UseSafe();
                 }
 
-                if (startsAt > SteadyClock.Now && readOnlyReason == null) UseFansEarly();
+                if (startsAt > steadyNow() && readOnlyReason == null) UseFansEarly();
                 if (AfterSignOut) limits.ReadAfterSignOut();
 
                 CheckBattery();     // after the first pass: the fans come first
@@ -514,7 +527,7 @@ namespace Anemos.Control
                     else if (left <= TimeSpan.Zero)
                     {
                         next = clock.Elapsed + PassEvery;
-                        failedPasses = Try(() => Pass(SteadyClock.Now), "a pass") ? 0 : failedPasses + 1;
+                        failedPasses = Try(() => Pass(steadyNow()), "a pass") ? 0 : failedPasses + 1;
                         if (failedPasses == FailedPassesAllowed) throw new InvalidOperationException($"{failedPasses} passes in a row failed.");
                     }
                     Try(Publish, "the window");
@@ -553,7 +566,9 @@ namespace Anemos.Control
         private void Pass(DateTime now)
         {
             double seconds = lastPassAt == DateTime.MinValue ? 0 : Math.Min((now - lastPassAt).TotalSeconds, 2 * FanController.StepSeconds);
+            bool slept = lastPassAt != DateTime.MinValue && now - lastPassAt > FanLoop.SleepGap;
             lastPassAt = now;
+            if (slept) AfterSleep();
             if (mode == null && startsAt != null && now >= startsAt) charger.Start(FirstMode());
 
             fans.Pass(now);
@@ -676,7 +691,7 @@ namespace Anemos.Control
                 laptopMode = laptopFound = wanted;
                 log($"Laptop mode {wanted}.");
                 // The laptop must never keep CPU limits of its own over ours: look again when it has had time to settle.
-                limits.CheckLater(SteadyClock.Now, false);
+                limits.CheckLater(steadyNow(), false);
             }
             catch (Exception error)
             {

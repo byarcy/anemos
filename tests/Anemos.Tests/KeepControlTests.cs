@@ -24,17 +24,21 @@ namespace Anemos.Tests
         {
             public readonly FakeLaptop Laptop = new FakeLaptop { Cpu = 80 };
             public readonly FakePower Power = new FakePower();
+            public readonly FakeGpu Gpu = new FakeGpu();
             public readonly ModeManager Manager;
             public volatile Snapshot Last;
             public volatile bool FailBattery;       // an action fails
             public volatile int FailedPasses;       // so many passes will fail
+            public volatile int Ahead;              // seconds that the clock of the control is ahead: the time asleep
             private readonly List<string> notices = new List<string>(), log = new List<string>();
 
             /// <param name="failures">So many times the laptop does not open.</param>
-            public Run(int failures = 0)
+            /// <param name="settings">Or else the ones that Anemos brings.</param>
+            public Run(int failures = 0, Settings settings = null)
             {
-                Manager = new ModeManager(() => failures-- > 0 ? throw new InvalidOperationException("no WMI yet") : Laptop, Power, new FakeLights(), Load, new Settings(), s => { },
-                    text => { lock (log) log.Add(text); }, null, () => FailBattery ? throw new InvalidOperationException("no battery") : false);
+                Manager = new ModeManager(() => failures-- > 0 ? throw new InvalidOperationException("no WMI yet") : Laptop, Power, new FakeLights(), Load, settings ?? new Settings(), s => { },
+                    text => { lock (log) log.Add(text); }, null, () => FailBattery ? throw new InvalidOperationException("no battery") : false,
+                    gpu: Gpu, clock: () => SteadyClock.Now + TimeSpan.FromSeconds(Ahead));
                 Manager.Updated += s => Last = s;
                 Manager.Notice += text => { lock (notices) notices.Add(text); };
                 Manager.Start(TimeSpan.Zero);
@@ -159,6 +163,62 @@ namespace Anemos.Tests
                 run.Manager.Suspending();
                 Check.That(watch.ElapsedMilliseconds < 1000, "the sleep of Windows waits for nobody");
                 Check.Equal(writes, run.Laptop.Writes, "writes after the end");
+            }
+        }
+
+        /// <summary>Windows tells programs that it hibernates, but not that this laptop sleeps (Modern Standby). Only the gap between two passes shows it.</summary>
+        public static void ASleepThatWindowsDoesNotTellIsNoticed()
+        {
+            var settings = new Settings { BatteryLimit = true };
+            ModeSettings daily = settings.Get(ModeId.Daily);
+            daily.GpuClock = 1500;
+            settings.Set(ModeId.Daily, daily);
+            using (var run = new Run(settings: settings))
+            {
+                run.WaitForDaily();
+                WaitFor(() => run.Gpu.Count("lock 1500") == 1, "the GPU clock limit");
+                run.Ahead += 12;
+                WaitFor(() => run.Power.Count == 2, "the check after the change of mode");
+                WaitFor(() => run.Last.Power == PowerState.Applied, "its end");
+                Check.Equal(0, run.Logged("Back from sleep"), "a pass that comes late is not a sleep");
+
+                int modes = run.Laptop.Modes.Count;
+                var factory = PowerLimits.Parse("48=25 47=35 49=1 66=8 32006=97".Split(' '));
+                run.Power.SetByOthers = factory;
+                run.Laptop.BatteryLimit = false;
+                run.Ahead += 95;
+                WaitFor(() => run.Logged("Back from sleep") == 1, "the sleep");
+                WaitFor(() => run.Laptop.BatteryLimit == true, "the battery limit");
+                WaitFor(() => run.Gpu.Count("lock 1500") == 2, "the GPU clock limit again");
+                Check.Equal(2, run.Power.Count, "the laptop has time to finish before the CPU limits are written");
+                run.Ahead += 12;
+                WaitFor(() => run.Power.Count == 3, "the CPU limits again");
+                Check.That(run.Power.Known.Last() == null, "XTU reads first, because the limits may be others");
+                Check.Equal((decimal)daily.ThermalLimit, run.Power.LastLimit, "temperature limit");
+                Check.Equal(modes + 1, run.Laptop.Modes.Count, "the laptop's own mode is written again, once");
+                Check.Equal(1, run.Logged("Back from sleep"), "sleeps");
+            }
+        }
+
+        public static void AHibernationCountsOnce()
+        {
+            using (var run = new Run())
+            {
+                run.WaitForDaily();
+                run.Manager.Suspending();
+                run.Ahead += 3600;
+                run.Manager.Resumed();
+                WaitFor(() => run.Logged("Back from sleep") > 0, "the first one");
+                Thread.Sleep(3500);         // one more pass
+                Check.Equal(1, run.Logged("Back from sleep"), "Windows and the gap tell the same one");
+
+                run.Manager.Suspending();
+                run.Ahead += 3600;
+                WaitFor(() => run.Logged("Back from sleep") == 2, "the gap comes first");
+                run.Manager.Resumed();
+                run.Manager.SwitchMode(ModeId.Games);
+                WaitFor(() => run.Last.Mode == ModeId.Games, "the mode after it");
+                Check.Equal(2, run.Logged("Back from sleep"), "and Windows tells it later");
             }
         }
 

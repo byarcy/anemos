@@ -44,7 +44,8 @@ namespace Anemos.Control
         private static readonly TimeSpan Window = TimeSpan.FromMinutes(10);
         private static readonly TimeSpan GpuHold = TimeSpan.FromSeconds(15);
         private static readonly TimeSpan CheckEvery = TimeSpan.FromSeconds(15);
-        private static readonly TimeSpan SleepGap = TimeSpan.FromSeconds(20);
+        /// <summary>A longer time between two passes is a sleep.</summary>
+        internal static readonly TimeSpan SleepGap = TimeSpan.FromSeconds(20);
         private static readonly TimeSpan WatchTime = TimeSpan.FromSeconds(30);
 
         private readonly ILaptop laptop;

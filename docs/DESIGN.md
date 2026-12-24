@@ -136,6 +136,16 @@ Anemos starts in Daily or in the last mode used, as chosen in the About tab.
 Windows may start Anemos before Acer's interface answers. Anemos then tries again every 3 s, and every 30 s after a minute. Until it
 answers, Anemos controls nothing, and the window says so.
 
+## Sleep
+
+The laptop can lose the values of the mode while it sleeps: after one sleep, the CPU temperature limit was the factory one again.
+Windows tells Anemos about hibernation, but not about the usual sleep of this laptop (Modern Standby). So a gap of more than 20 s
+between two passes of the control counts as a sleep too.
+
+- After either, Anemos checks the battery limit and sets the GPU clock limit again. 10 s later it writes the laptop's own mode and
+  the CPU limits again, and the keyboard blinks once.
+- The GPU clock limit is removed before hibernation. It stays during the usual sleep, because nothing tells Anemos that it comes.
+
 ## When Anemos ends
 
 **The safe values:** 35 / 50 W, 16 s, 92 °C, fans in Auto, Acer's Balanced and no GPU clock limit. They are fixed and never come from
@@ -162,7 +172,7 @@ the configuration. A restart brings the factory values back.
 Anemos sets and checks a limit only while the GPU is awake, because every call to `nvidia-smi` wakes it. Two signs are needed: the
 laptop's sensor shows a temperature and Windows does not say that the GPU sleeps. Removing a limit does not wait for them.
 
-- A limit is set at the change of mode, each time the GPU wakes and after the sleep of Windows.
+- A limit is set at the change of mode, each time the GPU wakes and after a [sleep](#sleep).
 - It is checked 10 s later and then every 20 to 60 s. With a load of 50 % or more, the clock must not be more than 30 MHz above it.
   After three failed checks in a row Anemos removes it and says so.
 - **Automatic:** when the fans are at their ceiling and the laptop is still above the target, the limit goes down in steps,
