@@ -140,6 +140,7 @@ Anemos prepares its data folder and the safe copy described below. Nothing is in
   write or read it. Windows deletes the file when the process ends, also when it is killed.
 - The copies of Anemos talk to each other through named events of Windows. Anemos does not listen to one that another program made first. The log
   says so.
+- A second copy first asks the open one to show its window, and only tries to get the lock if nobody hears it or if the open one is closing.
 
 Nothing of this helps if the file, or the folder where it is opened, was changed before Anemos starts. The program is not signed.
 
@@ -220,6 +221,8 @@ laptop's sensor shows a temperature and Windows does not say that the GPU sleeps
 - The colors of the chart lines were checked for color blindness.
 - There are no animations, and a minimized window is not drawn: the window is drawn by the processor, and this was most of the processor time of
   Anemos.
+- When the window opens, Windows does not show it until it is drawn ("cloak" of the desktop). Without it, the window was a white sheet each time that
+  it opened again, for as long as Anemos had other work first. After one second it is shown in any case.
 - The notices of the keys and of a change of mode have no box: an icon and two lines with a thin edge in the background color of the theme. Clicks go
   through them, and they never take the focus.
 - Longer messages keep their box. They stay for 4 s and one more for each 10 characters, and at least 8 s. A second message does not

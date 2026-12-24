@@ -48,6 +48,7 @@ namespace Anemos.UI
             Icon = icon;
             Logo.Source = icon.Decoder.Frames.OrderByDescending(frame => frame.PixelWidth).First();
             tabs = new MonitorTabs(this);
+            Curtain.Use(this);
             Paint();
             FitScreen();
             VersionText.Text = "Anemos v" + Program.Version;

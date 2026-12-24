@@ -1240,6 +1240,39 @@ namespace Anemos.Tests
             }
         }
 
+        [System.Runtime.InteropServices.DllImport("dwmapi.dll")]
+        private static extern int DwmGetWindowAttribute(IntPtr window, int attribute, out int value, int size);
+
+        /// <summary>Windows would show it as a white sheet until then.</summary>
+        public static void TheWindowIsOutOfSightUntilItIsDrawn()
+        {
+            using (var manager = new ModeManager(() => new FakeLaptop(), new FakePower(), new FakeLights(), () => 50, new Settings(), s => { }, text => { }, null))
+            {
+                var window = new MainWindow(manager, FakeScreen.Manager()) { AtLogon = new MonitorTests.FakeLogonStart(), WindowStartupLocation = System.Windows.WindowStartupLocation.Manual, Left = -5000, ShowInTaskbar = false };
+                bool OutOfSight()
+                {
+                    const int cloaked = 14;
+                    Check.Equal(0, DwmGetWindowAttribute(new System.Windows.Interop.WindowInteropHelper(window).Handle, cloaked, out int value, sizeof(int)), "Windows answers");
+                    return value != 0;
+                }
+                foreach (string time in new[] { "the first time", "the second time", "the third time" })
+                {
+                    window.Show();
+                    Check.That(window.IsVisible && OutOfSight(), $"not drawn yet, {time}");
+                    Screenshot.Wait(0.7);
+                    Check.That(!OutOfSight(), $"it can be seen, {time}");
+                    window.Hide();
+                }
+                window.Show();
+                window.Hide();
+                window.Show();
+                Screenshot.Wait(0.7);
+                Check.That(!OutOfSight(), "it can be seen after it was closed before the first picture");
+                window.Quitting = true;
+                window.Close();
+            }
+        }
+
         public static void EveryTabFitsInTheFixedWindowInEveryTheme()
         {
             var settings = new Settings { Lights = new LightSettings { Enabled = true } };

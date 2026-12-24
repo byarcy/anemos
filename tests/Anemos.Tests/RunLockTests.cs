@@ -72,6 +72,20 @@ namespace Anemos.Tests
                 Check.That(!safe.WaitOne(0) && logs.Count == 2 && !NamedEvent.Send(name), "the name is not even an event");
         }
 
+        public static void TheOpenCopyIsAskedBeforeTheLock()
+        {
+            using (var closing = new ManualResetEvent(false))
+            {
+                int asked = 0;
+                bool Ask(bool taken, bool heard, Action meanwhile = null) => Program.OpenCopyShows(closing, () => taken, () => { asked++; meanwhile?.Invoke(); return heard; });
+                Check.That(Ask(true, true) && asked == 1, "the open copy shows its window");
+                Check.That(!Ask(false, true) && asked == 1, "nobody has the lock, so this copy opens");
+                Check.That(!Ask(true, false) && asked == 2, "the guard or the hardware test has the lock");
+                Check.That(!Ask(true, true, () => closing.Set()) && asked == 3, "the other copy closes in this moment, so this one opens after it");
+                Check.That(!Ask(true, true) && asked == 3, "the other copy was already closing");
+            }
+        }
+
         /// <summary>The files are still in use when the command starts, as those of Anemos when it is removed.</summary>
         public static void TheRemovalWaitsForTheFiles()
         {

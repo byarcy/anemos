@@ -16,7 +16,7 @@ namespace Anemos.Setup
     {
         private const int Pause = 50;
         /// <summary>Another process may look at the file in this moment.</summary>
-        private static readonly TimeSpan Moment = TimeSpan.FromMilliseconds(200);
+        internal static readonly TimeSpan Moment = TimeSpan.FromMilliseconds(200);
 
         private readonly FileStream file;
 

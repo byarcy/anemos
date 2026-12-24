@@ -114,6 +114,16 @@ namespace Anemos
         private static int RunApp(bool logon, bool readOnly)
         {
             using (var closing = NamedEvent.Listen(ClosingEventName, EventResetMode.ManualReset))
+                return OpenCopyShows(closing, () => RunLock.Taken, () => NamedEvent.Send(ShowEventName)) ? 0 : RunAlone(closing, logon, readOnly);
+        }
+
+        /// <summary>The usual way when Anemos is already open: it hears it at once, before this copy tries to get the lock. False when this copy has to go on.</summary>
+        /// <param name="taken">Somebody has the lock: another copy, the guard or the hardware test. Only a copy of Anemos hears <paramref name="askToShow"/>.</param>
+        internal static bool OpenCopyShows(WaitHandle closing, Func<bool> taken, Func<bool> askToShow) =>
+            !closing.WaitOne(0) && taken() && askToShow() && !closing.WaitOne(RunLock.Moment);       // it may be closing in this very moment, and then nobody hears it
+
+        private static int RunAlone(EventWaitHandle closing, bool logon, bool readOnly)
+        {
             using (var show = NamedEvent.Listen(ShowEventName, EventResetMode.AutoReset))
             using (var quit = NamedEvent.Listen(QuitEventName, EventResetMode.AutoReset))
             using (var only = RunLock.Take() ?? (closing.WaitOne(0) ? RunLock.Take(LongestEnd) : null))       // the last copy, or the guard, may still be setting the safe values
