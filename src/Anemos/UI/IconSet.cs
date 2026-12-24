@@ -28,8 +28,11 @@ namespace Anemos.UI
         public const string Home = "\uE80F", Modes = "\uE9E9", Lights = "\uEA80", Screen = "\uE7F4", Battery = "\uEBAA", Activity = "\uE9D2", Look = "\uE771", About = "\uE946",
             Daily = "\uE8BE", Games = "\uE7FC", Maximum = "\uE945", Keyboard = "\uE765", Cpu = "\uEEA1", Gpu = "\uF211", Laptop = "\uE7F8", Gauge = "\uEC4A", Thermometer = "\uE9CA",
             Restore = "\uE777", Save = "\uE74E", Palette = "\uE790", Brightness = "\uE706", Refresh = "\uE72C", Plus = "\uE710", Trash = "\uE74D", Layers = "\uE81E",
-            Folder = "\uE838", Warning = "\uE7BA", Copy = "\uE8C8", Help = "\uE9CE", Memory = "\uE950", Power = "\uE7E8", Document = "\uE8A5";
+            Folder = "\uE838", Warning = "\uE7BA", Copy = "\uE8C8", Help = "\uE9CE", Memory = "\uE950", Power = "\uE7E8", Document = "\uE8A5",
+            Predator = "Predator", CapsLock = "CapsLock", NumLock = "NumLock", Locked = "Locked", Unlocked = "Unlocked", Touchpad = "Touchpad", TouchpadOff = "TouchpadOff",
+            LightBrighter = "LightBrighter", LightDimmer = "LightDimmer", Microphone = "Microphone", MicrophoneOff = "MicrophoneOff";
 
+        private const string Pad = "M3,5 H21 V19 H3 Z M3,14.5 H21 M12,14.5 V19", Mic = "M9,6 A3,3 0 0 1 15,6 V11 A3,3 0 0 1 9,11 Z M5.5,11 A6.5,6.5 0 0 0 18.5,11 M12,17.5 V21 M8.5,21 H15.5";
         private const string Circle = "M3,12 A9,9 0 1 1 21,12 A9,9 0 1 1 3,12 Z", Octagon = "M8,3 H16 L21,8 V16 L16,21 H8 L3,16 V8 Z";
 
         /// <summary>In every theme.</summary>
@@ -37,6 +40,18 @@ namespace Anemos.UI
         {
             ["fan"] = new IconDrawing("F1 M12,10.5 C7.5,9.3 6.9,1.2 12.9,0.9 C18,0.75 17.4,6.9 13.5,10.5 Z M13.3,12.75 C16.59,9.45 23.9,12.97 21.16,18.31 C18.74,22.8 13.71,19.2 12.55,14.05 Z " +
                 "M10.7,12.75 C11.91,17.25 5.2,21.83 1.94,16.79 C-0.74,12.45 4.89,9.9 9.95,11.45 Z M9.6,12 A2.4,2.4 0 1 1 14.4,12 A2.4,2.4 0 1 1 9.6,12 Z", "", true),
+            // The emblem on that key, drawn again from its shape.
+            [Predator] = new IconDrawing("M3.1,1.5 L5.3,6.1 L9.2,10.1 L11.1,4.6 L11.6,5 L11.6,17.7 L9.8,20 L9,22.5 L8.1,22.5 L7.95,13.4 L5.7,10.4 L5.9,13.4 L7.2,14.9 L7.2,17.9 L3.3,14.2 Z M20.9,1.5 L18.7,6.1 L14.8,10.1 L12.9,4.6 L12.4,5 L12.4,17.7 L14.2,20 L15,22.5 L15.9,22.5 L16.05,13.4 L18.3,10.4 L18.1,13.4 L16.8,14.9 L16.8,17.9 L20.7,14.2 Z", "", true),
+            [CapsLock] = new IconDrawing("M12,3 L20,11 H16 V16 H8 V11 H4 Z M8,20.5 H16"),
+            [NumLock] = new IconDrawing("M4,4 H20 V20 H4 Z", "M9.5,9.5 L12.5,7.5 V16.5 M9.5,16.5 H15.5"),
+            [Locked] = new IconDrawing("M5,11 H19 V21 H5 Z M8,11 V8 A4,4 0 0 1 16,8 V11", "M12,14.5 V17.5"),
+            [Unlocked] = new IconDrawing("M5,11 H19 V21 H5 Z M8,11 V6.5 A4,4 0 0 1 16,6.5", "M12,14.5 V17.5"),
+            [Touchpad] = new IconDrawing(Pad),
+            [TouchpadOff] = new IconDrawing(Pad, "M4,21.5 L20,2.5"),
+            [LightBrighter] = new IconDrawing("M3,19 H21 M8,19 A4,4 0 0 1 16,19", "M12,11 V5 M6.5,13.5 L2.5,9.5 M17.5,13.5 L21.5,9.5"),
+            [LightDimmer] = new IconDrawing("M3,19 H21 M8,19 A4,4 0 0 1 16,19", "M12,11 V9.5 M6.5,13.5 L5.5,12.5 M17.5,13.5 L18.5,12.5"),
+            [Microphone] = new IconDrawing(Mic),
+            [MicrophoneOff] = new IconDrawing(Mic, "M4,3 L20,20"),
             ["Static"] = new IconDrawing("M1,6 H23 V18 H1 Z", "", true),
             ["Breathing"] = new IconDrawing("M1,6 H23 V18 H1 Z", "M7,12 H17 M9,10 H15 M9,14 H15"),
             ["Neon"] = new IconDrawing("M5,6 V18 M19,6 V18", "M12,6 V18"),

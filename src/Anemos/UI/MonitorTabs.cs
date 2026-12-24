@@ -28,7 +28,8 @@ namespace Anemos.UI
         private HistoryKeeper history;
         private List<KeyValuePair<string, string>> sheet;
         private Snapshot last;
-        private bool watched, asking, loading;
+        private bool watched, loading;
+        private ShortcutUse? asking;
         private string shortcutProblem;
 
         public MonitorTabs(MainWindow window)
@@ -148,51 +149,62 @@ namespace Anemos.UI
             window.MemoryNow.Text = latest?.MemoryGb is double memory ? $"{memory:0.0} GB" : "-";
         }
 
-        public void AskShortcut()
+        public void AskShortcut(ShortcutUse use)
         {
-            asking = !asking;
+            ShortcutUse? wanted = asking == use ? (ShortcutUse?)null : use;
             shortcutProblem = null;
-            if (asking) window.ChangeShortcut.Focus();
+            // The button that loses the focus stops asking, so this comes first.
+            if (wanted != null) (use == ShortcutUse.View ? window.ChangeShortcut : window.ChangePosition).Focus();
+            asking = wanted;
             ShowShortcut();
         }
 
         public void StopAsking()
         {
-            if (!asking) return;
-            asking = false;
+            if (asking == null) return;
+            asking = null;
             ShowShortcut();
         }
 
         /// <summary>Returns true when the key was for the new shortcut.</summary>
         public bool TakeKey(Key key, ModifierKeys modifiers)
         {
-            if (!asking) return false;
+            if (!(asking is ShortcutUse use)) return false;
             if (key == Key.Escape) { StopAsking(); return true; }
             if (key == Key.Tab) return false;
             if (new[] { Key.LeftCtrl, Key.RightCtrl, Key.LeftAlt, Key.RightAlt, Key.LeftShift, Key.RightShift, Key.LWin, Key.RWin }.Contains(key)) return true;        // the rest comes next
             Shortcut wanted = Shortcut.Create(modifiers, key);
             if (wanted == null) shortcutProblem = "Use Ctrl or Alt with a function key, or two of Ctrl, Alt and Shift with a letter or a digit.";
-            else if (!window.UseShortcut(wanted)) shortcutProblem = $"{wanted} belongs to another program. Press other keys, or Esc.";
+            else if (Other(use).ToString() == wanted.ToString()) shortcutProblem = $"{wanted} is the other shortcut of the overlay. Press other keys, or Esc.";
+            else if (!window.UseShortcut(use, wanted)) shortcutProblem = $"{wanted} belongs to another program. Press other keys, or Esc.";
             else
             {
                 shortcutProblem = null;
-                asking = false;
-                window.SaveShortcut(wanted);
-                ShowShortcut(wanted);
+                asking = null;
+                window.SaveShortcut(use, wanted);
+                ShowShortcut(use, wanted);
                 return true;
             }
             ShowShortcut();
             return true;
         }
 
-        private void ShowShortcut(Shortcut shortcut = null)
+        private Shortcut Other(ShortcutUse use) => window.ShortcutFor(use == ShortcutUse.View ? ShortcutUse.Position : ShortcutUse.View);
+
+        /// <param name="saved">The keys that were chosen now, because the settings get them a moment later.</param>
+        private void ShowShortcut(ShortcutUse changed = ShortcutUse.View, Shortcut saved = null)
         {
-            window.ShortcutKeys.Children.Clear();
-            foreach (string part in (shortcut ?? window.OverlayShortcut).Parts)
-                window.ShortcutKeys.Children.Add(new Border { Style = (Style)window.FindResource("KeyName"), Child = new TextBlock { Text = part, FontSize = 12 } });
-            window.ChangeShortcut.Content = asking ? "Press the keys, or Esc" : "Change";
-            window.ShortcutNote.Text = asking && shortcutProblem != null ? shortcutProblem
-                : "Changes between Full, Compact and Off. Games need a borderless window.";
+            void Row(ShortcutUse use, Panel keys, Button change)
+            {
+                keys.Children.Clear();
+                foreach (string part in (saved != null && use == changed ? saved : window.ShortcutFor(use)).Parts)
+                    keys.Children.Add(new Border { Style = (Style)window.FindResource("KeyName"), Child = new TextBlock { Text = part, FontSize = 12 } });
+                change.Content = asking == use ? "Press the keys, or Esc" : "Change";
+            }
+            Row(ShortcutUse.View, window.ShortcutKeys, window.ChangeShortcut);
+            Row(ShortcutUse.Position, window.PositionKeys, window.ChangePosition);
+            window.ShortcutNote.Text = asking != null && shortcutProblem != null ? shortcutProblem
+                : "The first one changes between Full, Compact and Off. Games need a borderless window.";
         }
 
         /// <summary>Reads the sheet once, apart from the window.</summary>

@@ -149,6 +149,24 @@ Sources: [kbrgb](https://github.com/shwetankg07/kbrgb/blob/main/PROTOCOL.md) and
 A HID report of the laptop's own keyboard device, usage page `0x0088`, usage `0x01`: `04 85 FF` at each press. Raw input receives it
 also in the background, without a keyboard hook. It does not seem to arrive while the keyboard blinks.
 
+## Special keys
+
+Windows or the laptop does what these keys say. They only announce it, each one in its own way:
+
+| Key | How it is heard |
+|---|---|
+| Predator key, next to Num Lock | Keyboard key with the number `0xFF`, scan code `E0 75` |
+| Fn + Windows key | The same number, scan code `E0 59` when it locks the Windows key and `E0 62` when it unlocks it |
+| F10, touchpad | WMI event `APGeEvent` in `root\WMI`, `EventDetail` `01 82 02` and `01 82 00`, one after the other. Bit 1 set means that the touchpad is on now. The setting of Windows does not change |
+| Fn + F11 and Fn + F12, keyboard light | Reports of the same device as the mode key: `04 7D FF` dimmer, `04 7C FF` brighter. The level cannot be read |
+| F4, microphone | Windows mutes its default microphone |
+| Caps Lock and Num Lock | `IOCTL_KEYBOARD_QUERY_INDICATORS` on the laptop's own keyboard, opened without any access right |
+| F8 | The keyboard itself sends Windows + L |
+
+- `RegisterHotKey` accepts the number `0xFF`. It hears the Predator key and Fn + Windows key without a hook, but it does not say which one. After
+  it, raw input only gets the release of the key, and its scan code says it.
+- The two share that number, so Windows gives both to one program.
+
 ## NVIDIA GPU
 
 - Is it awake? Device property `DEVPKEY_Device_PowerData`, 32-bit integer at byte 4, minus 1: 0 is awake (D0) and 3 asleep (D3). It wakes

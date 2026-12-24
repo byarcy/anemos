@@ -126,6 +126,7 @@ namespace Anemos
                     return 0;
                 }
                 closing.Reset();
+                if (Installer.IsInstalledCopy) Installer.WaitForKey(false);
 
                 string reason = readOnly ? "Read only: hardware writes are blocked in this session." : BlockedReason();
                 string configuration = Settings.DefaultPath;
@@ -182,12 +183,14 @@ namespace Anemos
                         if (mark != null) Installer.Watch(true);
                         // With the values that Anemos brings there is nothing to ask.
                         Action keepCopy = !failed || settings.ModesAreTested ? null : (Action)(() => KeepCopy(configuration));
-                        RunInterface(manager, screens, history, () => activity.LastRate?.Average, show, quit, !logon, logon ? ModeManager.WaitAfterSignIn : TimeSpan.Zero,
+                        bool byUser = RunInterface(manager, screens, keyboard, history, () => activity.LastRate?.Average, show, quit, !logon, logon ? ModeManager.WaitAfterSignIn : TimeSpan.Zero,
                             signsOut => { sessionEnds = true; manager.SessionEnds = true; manager.SignsOut = signsOut; mark?.Write(RunMark.State.SessionEnd); }, keepCopy,
                             settings.Damaged ? "The configuration could not be read. Anemos uses its tested values, and keeps a copy of the file." : null);
                         if (!sessionEnds)
                         {
                             closing.Set();      // who opens Anemos now waits for the end of this copy
+                            // Not when an installer closed it, which replaces the files.
+                            if (byUser && mark != null && manager.PredatorKey == PredatorUse.Open) Installer.WaitForKey(true);
                             mark?.Write(RunMark.State.Closing);
                         }
                     }
@@ -248,7 +251,8 @@ namespace Anemos
             return question;
         }
 
-        private static void RunInterface(ModeManager manager, ScreenManager screens, HistoryKeeper history, Func<double?> readFrames, EventWaitHandle show, EventWaitHandle quit, bool open, TimeSpan delay, Action<bool> sessionEnds, Action keepCopy, string news)
+        /// <summary>Returns true when the user closed Anemos, and false when it was an installer or Windows.</summary>
+        private static bool RunInterface(ModeManager manager, ScreenManager screens, KeyboardUse keyboard, HistoryKeeper history, Func<double?> readFrames, EventWaitHandle show, EventWaitHandle quit, bool open, TimeSpan delay, Action<bool> sessionEnds, Action keepCopy, string news)
         {
             // Draw with the processor, before any window exists. Installed copies also have the empty d3d9.dll of the
             // NoDirect3D project, because this setting alone still loads the driver of the GPU that has the screen.
@@ -264,10 +268,21 @@ namespace Anemos
             Look.Use(manager.Theme);
             var window = new MainWindow(manager, screens) { History = history, AtLogon = Installer.AtLogon };
             var notice = new NoticeWindow();
+            var keyNotice = new KeyNotice { Below = () => notice.IsVisible ? notice.ActualHeight : 0 };
+            notice.IsVisibleChanged += (sender, e) => keyNotice.Place();
+            notice.SizeChanged += (sender, e) => keyNotice.Place();
             var overlay = new OverlayWindow { ReadFrames = readFrames };
             window.Overlay = overlay;
             ModeId? mode = null;
             QuestionWindow question = null;
+            bool byUser = true;
+
+            // The Predator key: a window that is behind others comes to the front first.
+            void OpenOrClose()
+            {
+                if (window.IsVisible && window.IsActive) window.Hide();
+                else Open();
+            }
 
             void Open()
             {
@@ -277,18 +292,27 @@ namespace Anemos
             }
 
             using (var modeKey = new ModeKey(Log.Write))
+            using (var keys = new KeyWatch(modeKey, keyboard, Log.Write))
             using (var hotkey = new Hotkey())
+            using (var positionHotkey = new Hotkey())
             using (var tray = new TrayIcon(manager.SwitchMode, Open, app.Shutdown, manager.MetersShown, manager.ShowMeters, screens, overlay))
             {
                 modeKey.Pressed += manager.NextMode;
                 hotkey.Pressed += overlay.Next;
-                if (!hotkey.Use(manager.OverlayShortcut)) Log.Write($"Another program uses {manager.OverlayShortcut}, so the shortcut of the overlay does not work.");
-                window.UseShortcut = hotkey.Use;
+                positionHotkey.Pressed += overlay.NextCorner;
+                keys.PredatorPressed += use => { if (use == PredatorUse.Overlay) overlay.Next(); else OpenOrClose(); };
+                window.ShowKeys(manager.PredatorKey, manager.KeyNotices);
+                window.ChooseKeys = (predator, notices) => { keys.Choose(predator, notices); manager.SetKeys(predator, notices); };
+                Hotkey HotkeyFor(ShortcutUse use) => use == ShortcutUse.View ? hotkey : positionHotkey;
+                foreach (ShortcutUse use in Enum.GetValues(typeof(ShortcutUse)))
+                    if (!HotkeyFor(use).Use(manager.ShortcutFor(use))) Log.Write($"Another program uses {manager.ShortcutFor(use)}, so that shortcut of the overlay does not work.");
+                window.UseShortcut = (use, shortcut) => HotkeyFor(use).Use(shortcut);
                 window.MetersShown = manager.MetersShown;
                 window.ShowMeters = tray.ShowMeters;
                 tray.MetersChanged += shown => window.MetersShown = shown;
                 void OnDispatcher(Action action) => app.Dispatcher.BeginInvoke(action);
 
+                keys.Happened += news => OnDispatcher(() => keyNotice.Display(news, mode));
                 manager.Updated += snapshot => OnDispatcher(() =>
                 {
                     mode = snapshot.Mode;
@@ -302,11 +326,17 @@ namespace Anemos
                     tray.Update(view);
                     window.Update(view);
                 });
-                screens.Failed += message => OnDispatcher(() => notice.Display(message, Palette.Mode(mode)));
-                manager.Notice += message => OnDispatcher(() => notice.Display(message, Palette.Mode(mode)));
+                screens.Failed += message => OnDispatcher(() => notice.Add(message, Palette.Mode(mode)));
+                manager.Notice += message => OnDispatcher(() =>
+                {
+                    if (message == ChargerFollower.OnBattery) { keyNotice.Display(ModeId.Daily, "On battery"); return; }
+                    foreach (ModeId one in Settings.AllModes)
+                        if (message == ModeManager.ChangedTo(one)) { keyNotice.Display(one); return; }
+                    notice.Add(message, Palette.Mode(mode));
+                });
 
                 var waitShow = ThreadPool.RegisterWaitForSingleObject(show, (state, timedOut) => OnDispatcher(Open), null, -1, false);
-                var waitQuit = ThreadPool.RegisterWaitForSingleObject(quit, (state, timedOut) => OnDispatcher(app.Shutdown), null, -1, true);
+                var waitQuit = ThreadPool.RegisterWaitForSingleObject(quit, (state, timedOut) => OnDispatcher(() => { byUser = false; app.Shutdown(); }), null, -1, true);
                 var modeEvents = Settings.AllModes.ToDictionary(m => m, m => NamedEvent.Listen(ModeEventName(m), EventResetMode.AutoReset));
                 var modeWaits = modeEvents.Select(pair => ThreadPool.RegisterWaitForSingleObject(pair.Value, (state, timedOut) => manager.SwitchMode(pair.Key), null, -1, false)).ToList();
                 PowerModeChangedEventHandler power = (sender, e) => { if (e.Mode == PowerModes.Suspend) manager.Suspending(); if (e.Mode == PowerModes.Resume) manager.Resumed(); if (screens.PowerChanged()) manager.ChargerChanged(); };
@@ -318,7 +348,7 @@ namespace Anemos
                 SystemEvents.UserPreferenceChanged += preferences;
                 // Windows may end the process right after this event, so the fans go back to Auto here.
                 // It may also cancel the restart later and leave the session open: the guard then sets the safe values.
-                app.SessionEnding += (sender, e) => { sessionEnds(e.ReasonSessionEnding == ReasonSessionEnding.Logoff); manager.Dispose(); };
+                app.SessionEnding += (sender, e) => { byUser = false; sessionEnds(e.ReasonSessionEnding == ReasonSessionEnding.Logoff); manager.Dispose(); };
 
                 app.Startup += (sender, e) =>
                 {
@@ -333,6 +363,7 @@ namespace Anemos
                         });
                     }
                     screens.Start();
+                    keys.Choose(manager.PredatorKey, manager.KeyNotices);
                     if (open) Open();
                     if (news != null) notice.Display(news, Palette.Mode(ModeId.Daily));
                     overlay.Choose(manager.OverlayView, manager.OverlayCorner);
@@ -349,6 +380,7 @@ namespace Anemos
                 foreach (var request in modeEvents.Values) request.Dispose();
                 window.Quitting = true;
             }
+            return byUser;
         }
     }
 }

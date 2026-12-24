@@ -60,10 +60,22 @@ namespace Anemos.UI
             Closed += (sender, e) => Look.Changed -= Paint;
             SourceInitialized += (sender, e) =>
             {
-                handle = new WindowInteropHelper(this).Handle;
-                SetWindowLong(handle, ExStyle, GetWindowLong(handle, ExStyle) | ClickThrough);
+                handle = LetClicksThrough(this);
             };
         }
+
+        /// <summary>For a window that only shows something. Call it when the window has its handle, and it returns that handle.</summary>
+        internal static IntPtr LetClicksThrough(Window window)
+        {
+            IntPtr handle = new WindowInteropHelper(window).Handle;
+            SetWindowLong(handle, ExStyle, GetWindowLong(handle, ExStyle) | ClickThrough);
+            return handle;
+        }
+
+        /// <summary>Above the others again, without taking the focus.</summary>
+        internal static void PutOnTop(IntPtr handle) => SetWindowPos(handle, Topmost_, 0, 0, 0, 0, NoMove | NoSize | NoActivate);
+
+        internal static int StyleOf(Window window) => GetWindowLong(new WindowInteropHelper(window).Handle, ExStyle);
 
         /// <summary>Shows that view in that corner, keeps the choice and tells the tray menu and the window.</summary>
         public void Choose(OverlayView view, OverlayCorner corner)
@@ -81,6 +93,14 @@ namespace Anemos.UI
 
         /// <summary>What the shortcut does: full, compact, off, and full again.</summary>
         public void Next() => Choose(View == OverlayView.Full ? OverlayView.Compact : View == OverlayView.Compact ? OverlayView.Off : OverlayView.Full, Corner);
+
+        /// <summary>What the other shortcut does: the next corner, clockwise. While the overlay is off nobody would see it, so nothing changes.</summary>
+        public void NextCorner()
+        {
+            if (View == OverlayView.Off) return;
+            Choose(View, Corner == OverlayCorner.TopLeft ? OverlayCorner.TopRight : Corner == OverlayCorner.TopRight ? OverlayCorner.BottomRight
+                : Corner == OverlayCorner.BottomRight ? OverlayCorner.BottomLeft : OverlayCorner.TopLeft);
+        }
 
         /// <summary>In the chosen corner of the work area. The width changes with the numbers, so a right corner keeps the right edge.</summary>
         private void Place()
@@ -125,7 +145,7 @@ namespace Anemos.UI
             fans.Visibility = Visible(full && rpm > 0);
             framesName.Visibility = frames.Visibility = Visible(rate != null);
             // A game that comes to the front may cover it: put it on top again, without taking the focus.
-            if (handle != IntPtr.Zero && IsVisible) SetWindowPos(handle, Topmost_, 0, 0, 0, 0, NoMove | NoSize | NoActivate);
+            if (handle != IntPtr.Zero && IsVisible) PutOnTop(handle);
         }
 
         private static void Show(TextBlock text, HeatSource source, int value, string unknown)

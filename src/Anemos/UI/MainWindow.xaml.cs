@@ -446,11 +446,11 @@ namespace Anemos.UI
         }
 
         /// <summary>Asks Windows for a shortcut. It returns false when another program has it.</summary>
-        internal Func<Shortcut, bool> UseShortcut { get; set; } = shortcut => true;
+        internal Func<ShortcutUse, Shortcut, bool> UseShortcut { get; set; } = (use, shortcut) => true;
 
-        internal Shortcut OverlayShortcut => manager.OverlayShortcut;
+        internal Shortcut ShortcutFor(ShortcutUse use) => manager.ShortcutFor(use);
 
-        internal void SaveShortcut(Shortcut shortcut) => manager.SetOverlayShortcut(shortcut);
+        internal void SaveShortcut(ShortcutUse use, Shortcut shortcut) => manager.SetShortcut(use, shortcut);
 
         /// <summary>The numbers in the tray. They can be changed from its menu too.</summary>
         internal Action<bool> ShowMeters { get; set; } = show => { };
@@ -460,11 +460,34 @@ namespace Anemos.UI
             set { MetersOn.IsChecked = value; MetersOff.IsChecked = !value; }
         }
 
+        /// <summary>What the special keys do: the Predator key, and whether the others show a notice.</summary>
+        internal Action<PredatorUse, bool> ChooseKeys { get; set; } = (predator, notices) => { };
+
+        internal void ShowKeys(PredatorUse predator, bool notices)
+        {
+            PredatorOpens.IsChecked = predator == PredatorUse.Open;
+            PredatorOverlay.IsChecked = predator == PredatorUse.Overlay;
+            PredatorOff.IsChecked = predator == PredatorUse.Nothing;
+            NoticesOn.IsChecked = notices;
+            NoticesOff.IsChecked = !notices;
+            ShowPredatorNote();
+        }
+
+        /// <summary>Windows gives the Predator key and the lock of the Windows key to the same program, so one of them alone is not free.</summary>
+        private void ShowPredatorNote() =>
+            PredatorNote.Visibility = PredatorOff.IsChecked == true && NoticesOn.IsChecked == true ? Visibility.Visible : Visibility.Collapsed;
+
+        private void Keys_Click(object sender, RoutedEventArgs e)
+        {
+            ShowPredatorNote();
+            ChooseKeys(PredatorOff.IsChecked == true ? PredatorUse.Nothing : PredatorOverlay.IsChecked == true ? PredatorUse.Overlay : PredatorUse.Open, NoticesOn.IsChecked == true);
+        }
+
         private void Meters_Click(object sender, RoutedEventArgs e) => ShowMeters(sender == MetersOn);
 
         private void Range_Click(object sender, RoutedEventArgs e) => tabs.Draw();
 
-        private void ChangeShortcut_Click(object sender, RoutedEventArgs e) => tabs.AskShortcut();
+        private void ChangeShortcut_Click(object sender, RoutedEventArgs e) => tabs.AskShortcut(sender == ChangePosition ? ShortcutUse.Position : ShortcutUse.View);
 
         private void ChangeShortcut_LostFocus(object sender, KeyboardFocusChangedEventArgs e) => tabs.StopAsking();
 

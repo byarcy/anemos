@@ -37,22 +37,31 @@ namespace Anemos.UI
             if (!string.IsNullOrEmpty(Text)) Draw(drawing, Text, new Rect(0, 0, Size, Size), Foreground, TwoColors, Look.Colors);
         }
 
-        internal static void Draw(DrawingContext drawing, string text, Rect place, Brush brush, bool twoColors, ColorSet colors)
+        /// <param name="edge">The color of an edge around the icon, to read it over anything, or null for none.</param>
+        internal static void Draw(DrawingContext drawing, string text, Rect place, Brush brush, bool twoColors, ColorSet colors, Brush edge = null, double edgeWidth = 0)
         {
             IconDrawing icon = UI.IconSet.Find(text, colors.Style);
             if (icon == null)
             {
                 var glyph = new FormattedText(text, CultureInfo.InvariantCulture, FlowDirection.LeftToRight, Font, place.Width, brush, 1.25);
-                drawing.DrawText(glyph, new Point(place.X + (place.Width - glyph.Width) / 2, place.Y + (place.Height - glyph.Height) / 2));
+                var corner = new Point(place.X + (place.Width - glyph.Width) / 2, place.Y + (place.Height - glyph.Height) / 2);
+                if (edge != null) drawing.DrawGeometry(null, new Pen(edge, 2 * edgeWidth) { LineJoin = PenLineJoin.Round }, glyph.BuildGeometry(corner));
+                drawing.DrawText(glyph, corner);
                 return;
             }
             bool sharp = colors.Style == DrawingStyle.Cyberpunk;
-            Pen Line(Brush color) => new Pen(color, sharp ? 2 : 1.9)
+            Pen Line(Brush color, double wider = 0) => new Pen(color, (sharp ? 2 : 1.9) + wider)
             {
                 StartLineCap = sharp ? PenLineCap.Flat : PenLineCap.Round, EndLineCap = sharp ? PenLineCap.Flat : PenLineCap.Round, LineJoin = sharp ? PenLineJoin.Miter : PenLineJoin.Round
             };
             drawing.PushTransform(new TranslateTransform(place.X, place.Y));
             drawing.PushTransform(new ScaleTransform(place.Width / 24, place.Height / 24));
+            if (edge != null)
+            {
+                Pen around = Line(edge, 2 * edgeWidth * 24 / place.Width);
+                drawing.DrawGeometry(null, around, icon.Main);
+                if (icon.Detail != null) drawing.DrawGeometry(null, around, icon.Detail);
+            }
             drawing.DrawGeometry(icon.Filled ? brush : null, icon.Filled ? null : Line(brush), icon.Main);
             if (icon.Detail != null) drawing.DrawGeometry(null, Line(twoColors && colors.IconDetail is Color detail ? new SolidColorBrush(detail) : brush), icon.Detail);
             drawing.Pop();

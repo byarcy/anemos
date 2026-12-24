@@ -234,7 +234,7 @@ namespace Anemos.Setup
             RenderOptions.ProcessRenderMode = RenderMode.SoftwareOnly;
             var app = new Application { ShutdownMode = ShutdownMode.OnExplicitShutdown };
             Look.Use(Settings.Load(Settings.DefaultPath, Log.Write).Theme);
-            var timer = new DispatcherTimer { Interval = TimeSpan.FromSeconds(8) };
+            var timer = new DispatcherTimer { Interval = NoticeWindow.TimeFor(news) + TimeSpan.FromSeconds(1) };
             timer.Tick += (sender, e) => app.Shutdown();
             app.Startup += (sender, e) => { new NoticeWindow().Display(news, Palette.Mode(null)); timer.Start(); };
             app.Run();

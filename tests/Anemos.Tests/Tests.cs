@@ -22,7 +22,7 @@ namespace Anemos.Tests
             int part = args.Length == 3 && args[0] == "--part" ? int.Parse(args[1]) - 1 : 0, parts = args.Length == 3 && args[0] == "--part" ? int.Parse(args[2]) : 1;
             int failed = 0, total = 0;
             foreach (var test in new[] { typeof(ConfigTests), typeof(ControllerTests), typeof(LoopTests), typeof(SteadyTests), typeof(ManagerTests), typeof(ActivityTests), typeof(FrameTests), typeof(LightTests), typeof(WindowTests), typeof(InstallerTests), typeof(LookTests),
-                typeof(EdidTests), typeof(ChangerTests), typeof(ScreenFileTests), typeof(NvidiaTests), typeof(NvidiaChangerTests), typeof(ScreenStateTests), typeof(ScreenManagerTests), typeof(GpuClockTests), typeof(MonitorTests), typeof(LimitTests), typeof(ModeChangeTests), typeof(StartTests), typeof(ProfileTests), typeof(WelcomeTests), typeof(SafeFolderTests), typeof(KeepControlTests), typeof(RunLockTests) }
+                typeof(EdidTests), typeof(ChangerTests), typeof(ScreenFileTests), typeof(NvidiaTests), typeof(NvidiaChangerTests), typeof(ScreenStateTests), typeof(ScreenManagerTests), typeof(GpuClockTests), typeof(MonitorTests), typeof(LimitTests), typeof(ModeChangeTests), typeof(StartTests), typeof(ProfileTests), typeof(WelcomeTests), typeof(SafeFolderTests), typeof(KeepControlTests), typeof(RunLockTests), typeof(KeyTests) }
                 .SelectMany(type => type.GetMethods(BindingFlags.Public | BindingFlags.Static | BindingFlags.DeclaredOnly)).Where((method, i) => args.Length == 2 && args[0] == "--only" ? method.Name == args[1] : i % parts == part))
             {
                 total++;
@@ -1399,8 +1399,14 @@ namespace Anemos.Tests
             Check.That(Math.Abs(overlay.Left - (area.Left + 12)) < 1, "compact stays in its corner");
             overlay.Next();
             Check.That(!overlay.IsVisible && overlay.View == OverlayView.Off && changes == 4, "hidden when turned off");
+            overlay.NextCorner();
+            Check.That(!overlay.IsVisible && overlay.Corner == OverlayCorner.BottomLeft && changes == 4, "it does not move while it is off");
             overlay.Next();
             Check.That(overlay.IsVisible && overlay.View == OverlayView.Full, "and full again");
+            var corners = new List<OverlayCorner>();
+            for (int i = 0; i < 4; i++) { overlay.NextCorner(); corners.Add(overlay.Corner); }
+            Check.Equal("TopLeft,TopRight,BottomRight,BottomLeft", string.Join(",", corners), "every corner, clockwise");
+            Check.That(overlay.IsVisible && overlay.View == OverlayView.Full, "the same view after moving");
             overlay.Close();
         }
 

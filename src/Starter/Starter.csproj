@@ -1,6 +1,7 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <PropertyGroup>
     <OutputType>WinExe</OutputType>
+    <UseWindowsForms>true</UseWindowsForms>
     <RootNamespace>Anemos.Starter</RootNamespace>
     <AssemblyName>AnemosStart</AssemblyName>
     <!-- Task Manager shows this title in its list of startup apps. -->
@@ -13,6 +14,7 @@
   </PropertyGroup>
   <ItemGroup>
     <ProjectReference Include="..\AppIcon\AppIcon.csproj" ReferenceOutputAssembly="false" />
+    <Compile Include="..\Anemos\Hardware\NamelessKeys.cs" Link="NamelessKeys.cs" />
     <PackageReference Include="Microsoft.NETFramework.ReferenceAssemblies.net48" Version="1.0.3" PrivateAssets="all" />
   </ItemGroup>
 </Project>

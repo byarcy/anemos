@@ -53,6 +53,8 @@ namespace Anemos.Control
             ModeBefore = wanted;
         }
 
+        public const string OnBattery = "Daily mode, on battery";
+
         /// <summary>The mode that <see cref="Start"/> would choose now.</summary>
         public ModeId First(ModeId wanted)
         {
@@ -73,14 +75,14 @@ namespace Anemos.Control
                 log("The laptop runs on battery.");
                 activate(ModeId.Daily);
                 ModeBefore = before;
-                notice("Daily mode, on battery");
+                notice(OnBattery);
             }
             else if (ModeBefore != null)
             {
                 ModeId back = ModeBefore.Value;
                 log(battery ? "Daily on battery was turned off." : "The charger is plugged in.");
                 activate(back);
-                notice($"{back} mode");
+                notice(ModeManager.ChangedTo(back));
             }
         }
     }

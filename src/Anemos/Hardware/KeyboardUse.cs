@@ -19,6 +19,8 @@ namespace Anemos.Hardware
     /// <summary>
     /// Knows when a key was pressed, and never which one: Windows sends a message for each key, and Anemos does not ask for what is in it.
     /// The mouse, the touchpad and game controllers do not count. It listens only while the keyboard has to go dark by itself.
+    /// The one exception are the keys without a name. Windows says that one of them was pressed, but not which one. Only then Anemos looks into the
+    /// messages, until that key is released or for <see cref="NamelessKeys.LongestPress"/>, and it takes nothing from those of other keys.
     /// Create it on a thread that handles window messages. Everything else can be called from any thread.
     /// </summary>
     internal sealed class KeyboardUse : NativeWindow, IKeyboardUse, IDisposable
@@ -27,6 +29,8 @@ namespace Anemos.Hardware
         internal const int InputMessage = 0x00FF, ListenMessage = 0x8001;
         private const uint Background = 0x100, Remove = 0x001;
         private const int NameOfObject = 2;
+        internal const int HotkeyMessage = 0x0312;
+        private const int HotkeyId = 1;
 
         [StructLayout(LayoutKind.Sequential)]
         private struct Device { public ushort Page, Usage; public uint Flags; public IntPtr Window; }
@@ -50,17 +54,57 @@ namespace Anemos.Hardware
         [return: MarshalAs(UnmanagedType.Bool)]
         private static extern bool GetUserObjectInformation(IntPtr item, int index, StringBuilder text, int size, out int needed);
 
+        [DllImport("user32.dll", SetLastError = true)]
+        [return: MarshalAs(UnmanagedType.Bool)]
+        private static extern bool RegisterHotKey(IntPtr window, int id, uint modifiers, uint key);
+
+        [DllImport("user32.dll")]
+        [return: MarshalAs(UnmanagedType.Bool)]
+        private static extern bool UnregisterHotKey(IntPtr window, int id);
+
         private static readonly Stopwatch Clock = Stopwatch.StartNew();
         private readonly Action<string> log;
         private readonly IntPtr window;
         private long lastKey;
+        private readonly System.Windows.Forms.Timer giveUp = new System.Windows.Forms.Timer { Interval = NamelessKeys.LongestPress };
         private volatile bool wanted, listening;
+        private bool registered, looking, hears;
 
         public KeyboardUse(Action<string> log)
         {
             this.log = log;
             CreateHandle(new CreateParams());
             window = Handle;
+            giveUp.Tick += (sender, e) => Look(false);
+        }
+
+        /// <summary>One of the keys without a name was released. Raised on the thread of the window.</summary>
+        public event Action<NamelessKey> NamelessPressed;
+
+        /// <summary>
+        /// Hears the keys without a name, or leaves them to other programs. Windows gives them all to one program, because they have the same number.
+        /// Call it on the thread of the window.
+        /// </summary>
+        public void HearNameless(bool on)
+        {
+            if (on == hears) return;
+            if (!on)
+            {
+                UnregisterHotKey(window, HotkeyId);
+                hears = false;
+                Look(false);
+                return;
+            }
+            hears = RegisterHotKey(window, HotkeyId, NamelessKeys.NoRepeat, NamelessKeys.Number);
+            if (!hears) log($"The Predator key and the lock of the Windows key are not available: {new Win32Exception(Marshal.GetLastWin32Error()).Message}.");
+        }
+
+        private void Look(bool on)
+        {
+            giveUp.Stop();
+            looking = on;
+            if (on) giveUp.Start();
+            Change();
         }
 
         public TimeSpan Unused
@@ -96,19 +140,34 @@ namespace Anemos.Hardware
 
         protected override void WndProc(ref Message m)
         {
-            if (m.Msg == InputMessage) Used(TimeSpan.Zero);
+            if (m.Msg == InputMessage)
+            {
+                Used(TimeSpan.Zero);
+                if (looking && NamelessKeys.Find(NamelessKeys.Read(m.LParam), NamelessKeys.HeaderSize) is NamelessKey key)
+                {
+                    Look(false);
+                    try { NamelessPressed?.Invoke(key); }
+                    catch (Exception error) { log($"ERROR with a key of the laptop: {error.Message}"); }
+                }
+            }
+            else if (m.Msg == HotkeyMessage && m.WParam == (IntPtr)HotkeyId) Look(true);
             else if (m.Msg == ListenMessage) Change();
             base.WndProc(ref m);
         }
 
         private void Change()
         {
-            bool on = wanted;
-            if (on == listening) return;
+            bool on = wanted || looking;
+            if (on != registered)
+            {
+                bool done = on ? Register(Background, window) : Register(Remove, IntPtr.Zero);
+                if (on && !done) log($"The keys are not heard, so the keyboard does not go dark by itself: {new Win32Exception(Marshal.GetLastWin32Error()).Message}.");
+                registered = on && done;
+            }
+            bool listens = wanted && registered;
+            if (listens == listening) return;
             Used(TimeSpan.Zero);
-            bool done = on ? Register(Background, window) : Register(Remove, IntPtr.Zero);
-            if (on && !done) log($"The use of the keyboard is not known, so it does not go dark by itself: {new Win32Exception(Marshal.GetLastWin32Error()).Message}.");
-            listening = on && done;
+            listening = listens;
         }
 
         /// <summary>False on the lock screen and while Windows asks for permission.</summary>
@@ -127,8 +186,10 @@ namespace Anemos.Hardware
         public void Dispose()
         {
             if (Handle == IntPtr.Zero) return;
-            if (listening) Register(Remove, IntPtr.Zero);
-            listening = false;
+            giveUp.Dispose();
+            if (hears) UnregisterHotKey(window, HotkeyId);
+            if (registered) Register(Remove, IntPtr.Zero);
+            registered = listening = looking = hears = false;
             DestroyHandle();
         }
     }

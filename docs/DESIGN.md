@@ -15,7 +15,7 @@ taking power from the CPU.
 | `src/Anemos/Setup` | Installer, guard, read-only probe, guided hardware test |
 | `src/Anemos/UI` | Window, tray icon, overlay, themes |
 | `src/AppIcon` | Runs only in the build. It draws the icon that goes inside the programs, the same one for every theme |
-| `src/Starter` | Small program in Windows' list of startup apps. It runs the scheduled task that opens Anemos, so there is no UAC prompt |
+| `src/Starter` | Small program in Windows' list of startup apps. It runs the scheduled task that opens Anemos, so there is no UAC prompt. While Anemos is closed, it waits for the Predator key |
 | `src/NoDirect3D` | Empty `d3d9.dll`. It keeps the graphics driver out of Anemos, so that the NVIDIA GPU can sleep |
 | `tests/Anemos.Tests` | Tests with simulated hardware |
 
@@ -80,12 +80,28 @@ for it: the next start of Anemos reads them.
 - The keyboard and the lid logo have separate effects. A single light only has static, breathing and neon. The brightness is the same for both.
 - **Turn off when unused:** the keyboard goes dark after 3 seconds to 15 minutes without a key. The mouse, the touchpad and game
   controllers do not count. While this option is on, Windows sends Anemos a message for each key (raw input). Anemos only notes the
-  time: it never asks what is in the message, so it does not know which key it was. While the keyboard is dark, it looks five times
+  time: it does not ask what is in the message, so it does not know which key it was ([one exception](#special-keys)). While the keyboard is dark, it looks five times
   per second whether somebody types again. A change of mode or of the lights also lights it.
 - On the lock screen Windows gives the keys to nobody else. There any use counts, also the mouse.
 - The lid logo and the mode key stay on.
 - The chip keeps its last message, so Anemos lights the keyboard before it closes. If it is killed while the keyboard is dark, the
   light comes back when Anemos opens again.
+
+## Special keys
+
+- The Predator key opens and closes the window of Anemos, changes the overlay, or does nothing. The choice is in the Look tab. A window behind
+  others comes to the front first.
+- **While Anemos is closed**, the key opens it again. When the user quits Anemos, a scheduled task runs the starter, which waits for the key without
+  administrator rights and ends when Anemos opens. It does not wait after a sign-in in which Anemos did not start, or after Anemos was killed.
+- **On-screen display:** Caps Lock, Num Lock, the lock of the Windows key, the touchpad, the keyboard light and the microphone. Anemos only shows what
+  happened, as Acer's programs did. It does not do the work of these keys. One switch turns them all off, and then none is watched.
+- Windows says that a key without a name was pressed (the Predator key or the lock of the Windows key), but not which one. Only then does Anemos look into
+  the messages of the keyboard, until that key is released or for 1.5 s. It checks if each one is about that key and keeps nothing of
+  the others. There is no keyboard hook.
+- Both keys go to the same program. For another program to use the Predator key, turn off the key and the on-screen display.
+- Caps Lock and Num Lock are read about seven times per second, because Windows announces no change.
+- The level of the keyboard light cannot be read, so the notice only says brighter or dimmer. At the next change of mode or of the lights, Anemos
+  writes its own brightness again.
 
 ## Installation
 
@@ -195,6 +211,11 @@ laptop's sensor shows a temperature and Windows does not say that the GPU sleeps
 - The colors of the chart lines were checked for color blindness.
 - There are no animations, and a minimized window is not drawn: the window is drawn by the processor, and this was most of the processor time of
   Anemos.
+- The notices of the keys and of a change of mode have no box: an icon and two lines with a thin edge in the background color of the theme. Clicks go
+  through them, and they never take the focus.
+- Longer messages keep their box. They stay for 4 s and one more for each 10 characters, and at least 8 s. A second message does not
+  take the place of the first one: both are shown.
+- The overlay has two shortcuts for every program: one changes its view and the other moves it to the next corner, clockwise.
 - The overlay uses the readings of the fan control. It reads no sensor and does not wake the GPU.
 
 ## Activity log

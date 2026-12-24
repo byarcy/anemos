@@ -30,7 +30,9 @@ PredatorSense.
   dark when nobody types.
 - **Refresh rates:** 60, 75, 100, 120, 144 and 165 Hz besides the 240 Hz of the factory.
 - **Battery charge limit** of 80 %.
-- **Monitoring:** charts, temperatures in the tray, an overlay for games, and an activity log that stays on the laptop.
+- **Monitoring:** charts, temperatures in the tray, an overlay for games with its own shortcuts, and an activity log that stays on the laptop.
+- **Special keys:** the Predator key opens and closes Anemos, or changes the overlay. Caps Lock, Num Lock, the lock of the Windows key, the
+  touchpad, the keyboard light and the microphone show a short notice on the screen.
 - **Five themes.**
 
 When Anemos is closed, or ends by accident, it leaves the laptop with safe values. See [docs/DESIGN.md](docs/DESIGN.md).
@@ -90,8 +92,14 @@ Anemos sends nothing to the Internet. Every ten seconds, the activity log saves:
 It never saves window titles, pages or keys. It stays in `C:\ProgramData\Anemos` and can be turned off. While Anemos runs, it
 deletes the files older than 30 days. After an uninstall, the last ones stay.
 
-While the keyboard is set to turn off by itself, Windows tells Anemos that a key was pressed. Anemos never asks which one, and
+While the keyboard is set to turn off by itself, Windows tells Anemos that a key was pressed. Anemos does not ask which one, and
 saves nothing about it.
+
+There is one exception. The Predator key and the lock of the Windows key look the same to Windows. When one of them is pressed, Anemos reads
+the messages of the keyboard for 1.5 seconds at most, only to find out which of the two it was. It keeps and saves nothing about other keys.
+After
+you quit Anemos, its starter does the same while it waits for the Predator key. Turning off the key and the on-screen display, both in
+the Look tab, avoids it.
 
 ## Third parties
 

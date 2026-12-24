@@ -160,6 +160,9 @@ namespace Anemos.Control
 
         private void Tell(string text) => Notice?.Invoke(text);
 
+        /// <summary>The notice of a change of mode. The interface compares with it to show an icon instead of a message.</summary>
+        public static string ChangedTo(ModeId mode) => $"{mode} mode";
+
         /// <summary>The last run ended and nobody asked for it, so this one starts in Daily, whatever the mode of before. Set before <see cref="Start"/>.</summary>
         public bool StartInDaily { get; set; }
 
@@ -207,11 +210,21 @@ namespace Anemos.Control
             log($"Frame rates in the activity log {(on ? "on" : "off")}.");
         });
 
-        public Shortcut OverlayShortcut { get { lock (settings) return settings.OverlayShortcut; } }
+        public Shortcut ShortcutFor(ShortcutUse use) { lock (settings) return use == ShortcutUse.View ? settings.OverlayShortcut : settings.PositionShortcut; }
 
-        public void SetOverlayShortcut(Shortcut shortcut) => Post(() =>
+        public void SetShortcut(ShortcutUse use, Shortcut shortcut) => Post(() =>
         {
-            lock (settings) settings.OverlayShortcut = shortcut;
+            lock (settings) { if (use == ShortcutUse.View) settings.OverlayShortcut = shortcut; else settings.PositionShortcut = shortcut; }
+            Persist();
+        });
+
+        public bool KeyNotices { get { lock (settings) return settings.KeyNotices; } }
+
+        public PredatorUse PredatorKey { get { lock (settings) return settings.PredatorKey; } }
+
+        public void SetKeys(PredatorUse predatorKey, bool notices) => Post(() =>
+        {
+            lock (settings) { settings.PredatorKey = predatorKey; settings.KeyNotices = notices; }
             Persist();
         });
 
@@ -635,7 +648,7 @@ namespace Anemos.Control
             UseFans();
             lights.Follow(next);
             if (changed) log($"Mode {next}: {Describe(next)}.");
-            if (changed && byUser) Tell($"{next} mode");
+            if (changed && byUser) Tell(ChangedTo(next));
             limits.Apply();
         }
 

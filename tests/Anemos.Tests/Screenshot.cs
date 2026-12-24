@@ -36,6 +36,7 @@ namespace Anemos.Tests
                 SaveOverlay(Path.Combine(folder, "overlay" + end), OverlayView.Full);
                 SaveOverlay(Path.Combine(folder, "compact" + end), OverlayView.Compact);
                 SaveDrawings(Path.Combine(folder, "drawings" + end));
+                SaveKeyNotices(Path.Combine(folder, "keys" + end));
             }
             Look.Use(ThemeChoice.Synthwave);
             var laptop = new FakeLaptop { Cpu = 74, Gpu = 61 };
@@ -282,7 +283,7 @@ namespace Anemos.Tests
             names.Add("fan");
             using (var context = picture.RenderOpen())
             {
-                context.DrawRectangle(new SolidColorBrush(Palette.Card), null, new Rect(0, 0, 800, 420));
+                context.DrawRectangle(new SolidColorBrush(Palette.Card), null, new Rect(0, 0, 800, 500));
                 for (int i = 0; i < names.Count; i++)
                 {
                     double x = 10 + i % 10 * 78, y = 10 + i / 10 * 80;
@@ -290,11 +291,34 @@ namespace Anemos.Tests
                     ThemeIcon.Draw(context, names[i], new Rect(x + 50, y + 24, 18, 18), new SolidColorBrush(Palette.Text), true, Look.Colors);
                 }
             }
-            var bitmap = new RenderTargetBitmap(1200, 630, 144, 144, PixelFormats.Pbgra32);
+            var bitmap = new RenderTargetBitmap(1200, 750, 144, 144, PixelFormats.Pbgra32);
             bitmap.Render(picture);
             var encoder = new PngBitmapEncoder();
             encoder.Frames.Add(BitmapFrame.Create(bitmap));
             using (var file = File.Create(path)) encoder.Save(file);
+        }
+
+        /// <summary>Some notices over a game, a light window and a dark one.</summary>
+        private static void SaveKeyNotices(string path)
+        {
+            var row = new StackPanel { Orientation = Orientation.Horizontal };
+            var news = new[] { KeyNews.CapsOn, KeyNews.NumOff, KeyNews.WindowsKeyLocked, KeyNews.WindowsKeyUnlocked, KeyNews.TouchpadOff, KeyNews.LightBrighter, KeyNews.LightDimmer, KeyNews.MicrophoneMuted };
+            var backs = new[] { Color.FromRgb(0x5A, 0x6B, 0x4A), Color.FromRgb(0xF4, 0xF4, 0xF4), Color.FromRgb(0x1A, 0x1A, 0x1A) };
+            for (int i = 0; i <= news.Length; i++)
+            {
+                var notice = new KeyNotice();
+                if (i < news.Length) notice.Display(news[i], ModeId.Daily); else notice.Display(ModeId.Games);
+                Wait(0.1);
+                var content = (UIElement)notice.Content;
+                notice.Content = null;
+                notice.Close();
+                row.Children.Add(new Border { Background = new SolidColorBrush(backs[i % 3]), Padding = new Thickness(12), Child = content });
+            }
+            var window = new Window { Content = row, SizeToContent = SizeToContent.WidthAndHeight, WindowStyle = WindowStyle.None, ShowInTaskbar = false, ShowActivated = false, WindowStartupLocation = WindowStartupLocation.Manual, Left = -5000 };
+            window.Show();
+            Wait(0.3);
+            Save(window, path);
+            window.Close();
         }
 
         private static void SaveOverlay(string path, OverlayView view)

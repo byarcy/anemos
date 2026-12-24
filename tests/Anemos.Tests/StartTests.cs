@@ -383,6 +383,8 @@ namespace Anemos.Tests
         {
             TaskScheduler.Check("Anemos test", Installer.GuardXml());
             TaskScheduler.Check("Anemos test", Installer.TaskXml("--logon"));
+            TaskScheduler.Check("Anemos test", Installer.KeyXml());
+            Check.That(Installer.KeyXml().Contains("AnemosStart.exe<") && Installer.KeyXml().Contains(">LeastPrivilege<"), "the key needs no administrator rights");
             Check.That(!TaskScheduler.Exists("Anemos test"), "nothing was registered");
             Check.That(Installer.GuardXml().Contains("<StateChange>SessionUnlock</StateChange>") && Installer.GuardXml().Contains(">--guard<"), "what the guard needs");
             bool refused = false;

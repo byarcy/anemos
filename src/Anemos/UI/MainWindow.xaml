@@ -1082,6 +1082,33 @@
                             </Border>
                         </Grid>
                     </Border>
+                    <Border Style="{StaticResource CardBox}">
+                        <StackPanel>
+                            <Grid>
+                                <ContentControl Style="{StaticResource CardTitle}" Content="Predator key" ui:Glyph.Icon="Predator" />
+                                <Border Style="{StaticResource Segments}">
+                                    <StackPanel Orientation="Horizontal">
+                                        <RadioButton x:Name="PredatorOpens" Style="{StaticResource Segment}" GroupName="PredatorKey" Content="Open Anemos" IsChecked="True" Click="Keys_Click" ToolTip="Opens and closes this window. It also opens Anemos after you quit it" />
+                                        <RadioButton x:Name="PredatorOverlay" Style="{StaticResource Segment}" GroupName="PredatorKey" Content="Overlay" Click="Keys_Click" ToolTip="Each press changes the overlay, like its shortcut" />
+                                        <RadioButton x:Name="PredatorOff" Style="{StaticResource Segment}" GroupName="PredatorKey" Content="Off" Click="Keys_Click" />
+                                    </StackPanel>
+                                </Border>
+                            </Grid>
+                            <TextBlock x:Name="PredatorNote" Style="{StaticResource Small}" Margin="0,6,0,0" Visibility="Collapsed"
+                                       Text="To use the key in another program, also turn off the on-screen display." />
+                            <Grid Margin="0,12,0,0">
+                                <ContentControl Style="{StaticResource CardTitle}" Content="On-screen display" ui:Glyph.Icon="&#xE765;" />
+                                <Border Style="{StaticResource Segments}">
+                                    <StackPanel Orientation="Horizontal">
+                                        <RadioButton x:Name="NoticesOn" Style="{StaticResource Segment}" GroupName="KeyNotices" Content="On" IsChecked="True" Click="Keys_Click" />
+                                        <RadioButton x:Name="NoticesOff" Style="{StaticResource Segment}" GroupName="KeyNotices" Content="Off" Click="Keys_Click" />
+                                    </StackPanel>
+                                </Border>
+                            </Grid>
+                            <TextBlock Style="{StaticResource Small}" Margin="0,8,0,0"
+                                       Text="For Caps Lock, Num Lock, Windows key lock, touchpad, keyboard light and microphone." />
+                        </StackPanel>
+                    </Border>
                     <Border x:Name="OverlayCard" Style="{StaticResource CardBox}" Visibility="Collapsed">
                         <StackPanel>
                             <Grid>
@@ -1102,8 +1129,13 @@
                             </UniformGrid>
                             <DockPanel>
                                 <Button x:Name="ChangeShortcut" Style="{StaticResource FlatButton}" DockPanel.Dock="Right" Padding="12,4" Content="Change" Click="ChangeShortcut_Click" LostKeyboardFocus="ChangeShortcut_LostFocus" />
-                                <TextBlock Text="Shortcut" VerticalAlignment="Center" />
+                                <TextBlock Text="Shortcut for the view" VerticalAlignment="Center" />
                                 <StackPanel x:Name="ShortcutKeys" Orientation="Horizontal" HorizontalAlignment="Right" />
+                            </DockPanel>
+                            <DockPanel Margin="0,6,0,0">
+                                <Button x:Name="ChangePosition" Style="{StaticResource FlatButton}" DockPanel.Dock="Right" Padding="12,4" Content="Change" Click="ChangeShortcut_Click" LostKeyboardFocus="ChangeShortcut_LostFocus" />
+                                <TextBlock Text="Shortcut for the position" VerticalAlignment="Center" />
+                                <StackPanel x:Name="PositionKeys" Orientation="Horizontal" HorizontalAlignment="Right" />
                             </DockPanel>
                             <TextBlock x:Name="ShortcutNote" Style="{StaticResource Small}" Margin="0,10,0,0" />
                         </StackPanel>

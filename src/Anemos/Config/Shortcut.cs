@@ -5,10 +5,13 @@ using System.Windows.Input;
 
 namespace Anemos.Config
 {
+    /// <summary>What a shortcut changes in the overlay.</summary>
+    public enum ShortcutUse { View, Position }
+
     /// <summary>A combination of keys that works in every program, such as Ctrl+Shift+F9.</summary>
     public sealed class Shortcut
     {
-        public static readonly Shortcut Default = new Shortcut(ModifierKeys.Control | ModifierKeys.Shift, Key.F9);
+        public static readonly Shortcut Default = new Shortcut(ModifierKeys.Control | ModifierKeys.Shift, Key.F9), DefaultPosition = new Shortcut(ModifierKeys.Control | ModifierKeys.Shift, Key.F10);
 
         private static readonly (ModifierKeys Key, string Name)[] Names = { (ModifierKeys.Control, "Ctrl"), (ModifierKeys.Alt, "Alt"), (ModifierKeys.Shift, "Shift") };
 

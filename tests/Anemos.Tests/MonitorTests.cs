@@ -124,6 +124,11 @@ namespace Anemos.Tests
                 Check.Equal(view, Settings.FromJson(new Settings { Overlay = view }.ToJson()).Overlay, "overlay");
             var keys = new Settings { OverlayShortcut = Shortcut.Create(ModifierKeys.Alt, Key.F7) };
             Check.Equal("Alt+F7", Settings.FromJson(keys.ToJson()).OverlayShortcut.ToString(), "shortcut");
+            string Position(string json) => Settings.FromJson(json).PositionShortcut.ToString();
+            Check.Equal("Ctrl+Shift+F10", Position("{}"), "the position in an older file");
+            Check.Equal("Ctrl+Shift+F9", Position("{\"overlayShortcut\":\"Ctrl+Shift+F10\"}"), "an older file that already uses those keys");
+            Check.Equal("Ctrl+Shift+F10", Position("{\"overlayShortcut\":\"Alt+F7\",\"positionShortcut\":\"Alt+F7\"}"), "the same keys twice");
+            Check.Equal("Alt+F6", Position(new Settings { PositionShortcut = Shortcut.Create(ModifierKeys.Alt, Key.F6) }.ToJson()), "the shortcut of the position");
             foreach (string wrong in new[] { "\"dark\"", "\"2\"", "\"Pink\"", "null" })
                 Check.Equal(ThemeChoice.Synthwave, Settings.FromJson("{\"theme\":" + wrong + ",\"overlayShortcut\":\"A\"}").Theme, $"theme {wrong}");
         }
@@ -373,21 +378,27 @@ namespace Anemos.Tests
                 ((TabControl)window.FindName("Pages")).SelectedItem = window.FindName("LookTab");
                 Screenshot.Wait(0.3);
                 var asked = new List<string>();
-                window.UseShortcut = shortcut => { asked.Add(shortcut.ToString()); return shortcut.Key != Key.F8; };
+                window.UseShortcut = (use, shortcut) => { asked.Add((use == ShortcutUse.Position ? "position " : "") + shortcut); return shortcut.Key != Key.F8; };
                 string Keys() => string.Join("+", WindowTests.Inside<TextBlock>((DependencyObject)window.FindName("ShortcutKeys")).Select(text => text.Text));
                 string Note() => ((TextBlock)window.FindName("ShortcutNote")).Text;
                 var tabs = window.Tabs;
                 Check.That(!tabs.TakeKey(Key.F7, ModifierKeys.Control), "keys do nothing before Change");
-                tabs.AskShortcut();
+                tabs.AskShortcut(ShortcutUse.View);
                 Check.That(tabs.TakeKey(Key.LeftCtrl, ModifierKeys.Control) && tabs.TakeKey(Key.C, ModifierKeys.Control) && Note().StartsWith("Use Ctrl"), "a usual command is refused");
                 Check.That(tabs.TakeKey(Key.F8, ModifierKeys.Control) && Note().Contains("another program"), "keys of another program are refused");
                 tabs.TakeKey(Key.F7, ModifierKeys.Control);
                 Screenshot.Wait(0.5);
-                Check.Equal("Ctrl+F7", manager.OverlayShortcut.ToString(), "saved");
+                Check.Equal("Ctrl+F7", manager.ShortcutFor(ShortcutUse.View).ToString(), "saved");
                 Check.Equal("Ctrl+F7", Keys(), "shown");
-                tabs.AskShortcut();
+                tabs.AskShortcut(ShortcutUse.View);
                 Check.That(tabs.TakeKey(Key.Escape, ModifierKeys.None) && !tabs.TakeKey(Key.F9, ModifierKeys.Control), "Esc ends it");
-                Check.Equal("Ctrl+F8,Ctrl+F7", string.Join(",", asked), "asked to Windows");
+                tabs.AskShortcut(ShortcutUse.View);
+                tabs.AskShortcut(ShortcutUse.Position);
+                Check.That(tabs.TakeKey(Key.F7, ModifierKeys.Control) && Note().Contains("other shortcut"), "the keys of the other shortcut are refused");
+                tabs.TakeKey(Key.F6, ModifierKeys.Alt);
+                Screenshot.Wait(0.5);
+                Check.Equal("Alt+F6 Ctrl+F7", $"{manager.ShortcutFor(ShortcutUse.Position)} {manager.ShortcutFor(ShortcutUse.View)}", "only the position changed");
+                Check.Equal("Ctrl+F8,Ctrl+F7,position Alt+F6", string.Join(",", asked), "asked to Windows");
             });
         }
 

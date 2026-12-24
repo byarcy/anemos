@@ -17,11 +17,12 @@ namespace Anemos.Setup
 {
     /// <summary>
     /// Copies the app to Program Files. Windows starts it at logon from its list of startup apps, through a small program that runs a
-    /// scheduled task, so there is no UAC prompt. A second task opens the window from the Start menu shortcut, and a third one runs the guard.
+    /// scheduled task, so there is no UAC prompt. A second task opens the window from the Start menu shortcut, a third one runs the guard,
+    /// and a fourth one waits for the Predator key while Anemos is closed.
     /// </summary>
     internal static class Installer
     {
-        private const string LogonTask = "Anemos", OpenTask = "Anemos Open", GuardTask = "Anemos Guard";
+        private const string LogonTask = "Anemos", OpenTask = "Anemos Open", GuardTask = "Anemos Guard", KeyTask = "Anemos Key";
         private const string NoDirect3DName = "d3d9.dll", StarterName = "AnemosStart.exe", LicenseName = "PresentMon-LICENSE.txt";
         private const string UninstallKey = @"SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall\Anemos";
 
@@ -77,6 +78,7 @@ namespace Anemos.Setup
             try
             {
                 TaskScheduler.Stop(GuardTask);      // its file could not be replaced
+                EndKeyTask();
 
                 Directory.CreateDirectory(Folder);
                 FrameCounter.EndLeftOver(Folder);       // its file could not be replaced
@@ -92,6 +94,7 @@ namespace Anemos.Setup
                 TaskScheduler.Register(LogonTask, TaskXml("--logon"));
                 TaskScheduler.Register(OpenTask, TaskXml(""));
                 TaskScheduler.Register(GuardTask, GuardXml());
+                TaskScheduler.Register(KeyTask, KeyXml());
                 startup.Add(Starter);
                 CreateShortcut();
                 SHChangeNotify(AssociationsChanged, 0, IntPtr.Zero, IntPtr.Zero);      // Windows shows the new icon at once
@@ -129,6 +132,8 @@ namespace Anemos.Setup
             {
                 new LogonStart().Remove();
                 TaskScheduler.Stop(GuardTask);
+                EndKeyTask();
+                TaskScheduler.Delete(KeyTask);
                 TaskScheduler.Delete(LogonTask);
                 TaskScheduler.Delete(OpenTask);
                 TaskScheduler.Delete(GuardTask);
@@ -185,6 +190,23 @@ namespace Anemos.Setup
             catch (Exception error) { Log.Write($"The guard could not be turned {(on ? "on" : "off")}: {error.Message}"); }
         }
 
+        /// <summary>While Anemos is closed, its starter waits for the Predator key and opens it. Windows gives the key to only one of them at a time.</summary>
+        public static void WaitForKey(bool on)
+        {
+            try { if (on) TaskScheduler.Run(KeyTask); else TaskScheduler.Stop(KeyTask); }
+            catch (Exception error) { Log.Write($"The Predator key {(on ? "cannot open Anemos while it is closed" : "could not be taken back")}: {error.Message}"); }
+        }
+
+        /// <summary>Waits until it has ended, because its file may be replaced next.</summary>
+        private static void EndKeyTask()
+        {
+            TaskScheduler.Stop(KeyTask);
+            for (int i = 0; i < 50 && Runs(Starter); i++) Thread.Sleep(100);
+        }
+
+        /// <summary>Without administrator rights, because it stays open.</summary>
+        internal static string KeyXml() => TaskXml("--key", "", "IgnoreNew", "PT0S", Starter, "LeastPrivilege");
+
         public static void FansToAuto()
         {
             using (var laptop = new AcerWmi(false))
@@ -200,14 +222,14 @@ namespace Anemos.Setup
             $"<SessionStateChangeTrigger><Enabled>true</Enabled><StateChange>SessionUnlock</StateChange><UserId>{User}</UserId></SessionStateChangeTrigger>", "IgnoreNew", "PT5M");
 
         /// <param name="instances">The second copy that the shortcut starts only tells the first one to show its window.</param>
-        internal static string TaskXml(string arguments, string triggers = "", string instances = "Parallel", string timeLimit = "PT0S")
+        internal static string TaskXml(string arguments, string triggers = "", string instances = "Parallel", string timeLimit = "PT0S", string program = null, string rights = "HighestAvailable")
         {
             string user = User;
             return $@"<?xml version=""1.0"" encoding=""UTF-16""?>
 <Task version=""1.2"" xmlns=""http://schemas.microsoft.com/windows/2004/02/mit/task"">
   <RegistrationInfo><Author>byarcy</Author><Description>Anemos: fan and power modes</Description></RegistrationInfo>
   <Triggers>{triggers}</Triggers>
-  <Principals><Principal id=""Author""><UserId>{user}</UserId><LogonType>InteractiveToken</LogonType><RunLevel>HighestAvailable</RunLevel></Principal></Principals>
+  <Principals><Principal id=""Author""><UserId>{user}</UserId><LogonType>InteractiveToken</LogonType><RunLevel>{rights}</RunLevel></Principal></Principals>
   <Settings>
     <MultipleInstancesPolicy>{instances}</MultipleInstancesPolicy>
     <DisallowStartIfOnBatteries>false</DisallowStartIfOnBatteries>
@@ -215,7 +237,7 @@ namespace Anemos.Setup
     <ExecutionTimeLimit>{timeLimit}</ExecutionTimeLimit>
     <Priority>4</Priority>
   </Settings>
-  <Actions Context=""Author""><Exec><Command>{SecurityElement.Escape(Executable)}</Command><Arguments>{arguments}</Arguments></Exec></Actions>
+  <Actions Context=""Author""><Exec><Command>{SecurityElement.Escape(program ?? Executable)}</Command><Arguments>{arguments}</Arguments></Exec></Actions>
 </Task>";
         }
 

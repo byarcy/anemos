@@ -14,6 +14,9 @@ namespace Anemos.Config
     /// <summary>Full: the mode, every temperature, the fans and the frames. Compact: only the CPU and the GPU.</summary>
     public enum OverlayView { Off, Full, Compact }
 
+    /// <summary>What the key with the Predator logo does. With <see cref="Nothing"/>, Anemos leaves it to other programs.</summary>
+    public enum PredatorUse { Open, Overlay, Nothing }
+
     /// <summary>Windows follows the light or dark mode of Windows.</summary>
     public enum ThemeChoice { Windows, Light, Dark, Synthwave, Cyberpunk }
 
@@ -51,6 +54,12 @@ namespace Anemos.Config
 
         /// <summary>The keys that go to the next view of the overlay.</summary>
         public Shortcut OverlayShortcut { get; set; } = Shortcut.Default;
+        public Shortcut PositionShortcut { get; set; } = Shortcut.DefaultPosition;
+
+        public PredatorUse PredatorKey { get; set; } = PredatorUse.Open;
+
+        /// <summary>Caps Lock, the touchpad and the other special keys show a short notice.</summary>
+        public bool KeyNotices { get; set; } = true;
 
         public ThemeChoice Theme { get; set; } = ThemeChoice.Synthwave;
 
@@ -154,7 +163,7 @@ namespace Anemos.Config
 
         public string ToJson()
         {
-            var file = new FileData { Modes = new List<ModeData>(), TrayMeters = TrayMeters, Overlay = Overlay != OverlayView.Off, OverlayCompact = Overlay == OverlayView.Compact, OverlayShortcut = OverlayShortcut.ToString(), Theme = Theme.ToString(), OverlayCorner = OverlayCorner.ToString(), BatteryLimit = BatteryLimit, DailyOnBattery = DailyOnBattery, RememberMode = RememberMode, LastMode = LastMode?.ToString(), ActivityLog = ActivityLog, FrameRates = FrameRates, Lights = LightData.From(lights), Screen = ScreenData.From(screen),
+            var file = new FileData { Modes = new List<ModeData>(), TrayMeters = TrayMeters, Overlay = Overlay != OverlayView.Off, OverlayCompact = Overlay == OverlayView.Compact, OverlayShortcut = OverlayShortcut.ToString(), PositionShortcut = PositionShortcut.ToString(), PredatorKey = PredatorKey.ToString(), KeyNotices = KeyNotices, Theme = Theme.ToString(), OverlayCorner = OverlayCorner.ToString(), BatteryLimit = BatteryLimit, DailyOnBattery = DailyOnBattery, RememberMode = RememberMode, LastMode = LastMode?.ToString(), ActivityLog = ActivityLog, FrameRates = FrameRates, Lights = LightData.From(lights), Screen = ScreenData.From(screen),
                 GraphicsInUse = GraphicsInUse?.ToString(), GraphicsBoot = GraphicsBoot == null ? (long?)null : (long)(GraphicsBoot.Value - Epoch).TotalSeconds };
             foreach (var mode in AllModes)
             {
@@ -180,6 +189,13 @@ namespace Anemos.Config
             settings.TrayMeters = file?.TrayMeters ?? true;
             settings.Overlay = file?.Overlay != true ? OverlayView.Off : file.OverlayCompact == true ? OverlayView.Compact : OverlayView.Full;
             settings.OverlayShortcut = Shortcut.Parse(file?.OverlayShortcut) ?? Shortcut.Default;
+            settings.PositionShortcut = Shortcut.Parse(file?.PositionShortcut) ?? Shortcut.DefaultPosition;
+            // An older file may use the new keys for the other shortcut. The same keys cannot do both.
+            if (settings.PositionShortcut.ToString() == settings.OverlayShortcut.ToString())
+                settings.PositionShortcut = settings.OverlayShortcut.ToString() == Shortcut.DefaultPosition.ToString() ? Shortcut.Default : Shortcut.DefaultPosition;
+            // The names must be the ones that Anemos writes: numbers are read by TryParse too.
+            if (Enum.TryParse(file?.PredatorKey, false, out PredatorUse use) && use.ToString() == file.PredatorKey && Enum.IsDefined(typeof(PredatorUse), use)) settings.PredatorKey = use;
+            settings.KeyNotices = file?.KeyNotices ?? true;
             if (file?.Theme != null && Array.IndexOf(Enum.GetNames(typeof(ThemeChoice)), file.Theme) >= 0) settings.Theme = (ThemeChoice)Enum.Parse(typeof(ThemeChoice), file.Theme);
             if (file?.OverlayCorner != null && Array.IndexOf(Enum.GetNames(typeof(OverlayCorner)), file.OverlayCorner) >= 0)
                 settings.OverlayCorner = (OverlayCorner)Enum.Parse(typeof(OverlayCorner), file.OverlayCorner);
@@ -290,6 +306,9 @@ namespace Anemos.Config
             [DataMember(Name = "theme", Order = 16)] public string Theme { get; set; }
             [DataMember(Name = "rememberMode", Order = 17)] public bool? RememberMode { get; set; }
             [DataMember(Name = "lastMode", Order = 18, EmitDefaultValue = false)] public string LastMode { get; set; }
+            [DataMember(Name = "positionShortcut", Order = 22, EmitDefaultValue = false)] public string PositionShortcut { get; set; }
+            [DataMember(Name = "predatorKey", Order = 21, EmitDefaultValue = false)] public string PredatorKey { get; set; }
+            [DataMember(Name = "keyNotices", Order = 20)] public bool? KeyNotices { get; set; }
             [DataMember(Name = "profiles", Order = 19, EmitDefaultValue = false)] public List<ModeData> Profiles { get; set; }
         }
 
