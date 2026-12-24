@@ -72,7 +72,7 @@ namespace Anemos.UI
             return menu;
         }
 
-        /// <summary>The theme changed.</summary>
+        /// <summary>Windows changed between light and dark.</summary>
         private void Redraw()
         {
             cpu.Draw();

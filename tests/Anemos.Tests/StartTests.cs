@@ -184,7 +184,7 @@ namespace Anemos.Tests
 
         private static Settings WithOwnDaily()
         {
-            var settings = new Settings { Theme = ThemeChoice.Dark };
+            var settings = new Settings { Overlay = OverlayView.Compact };
             var own = settings.Get(ModeId.Daily);
             own.SustainedWatts = 15;
             own.ShortWatts = 25;
@@ -216,7 +216,7 @@ namespace Anemos.Tests
                 WaitFor(() => run.LastLimits?.StartsWith("48=25 47=35 ") == true, "the tested values");
             }
             Check.That(settings.ModesAreTested && !settings.NeedsConfirmation(ModeId.Daily), "the three modes");
-            Check.Equal(ThemeChoice.Dark, settings.Theme, "the rest does not change");
+            Check.Equal(OverlayView.Compact, settings.Overlay, "the rest does not change");
 
             using (var run = new Run(WithOwnDaily(), unexpected: true, wait: true))
             {

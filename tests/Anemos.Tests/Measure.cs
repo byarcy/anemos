@@ -60,13 +60,13 @@ namespace Anemos.Tests
                 double tabs = Spent(() => { for (int i = 0; i < rounds; i++) foreach (var tab in pages.Items) { pages.SelectedItem = tab; Screenshot.Wait(0.15); } });
                 pages.SelectedIndex = 0;
                 Screenshot.Wait(0.3);
-                var themes = new[] { ThemeChoice.Cyberpunk, ThemeChoice.Light, ThemeChoice.Dark, ThemeChoice.Synthwave };
-                double paint = Spent(() => { for (int i = 0; i < rounds; i++) foreach (var theme in themes) { Look.Use(theme); Screenshot.Wait(0.15); } });
+                var looks = new[] { ColorSet.WindowsLight, ColorSet.WindowsDark };
+                double paint = Spent(() => { for (int i = 0; i < rounds; i++) foreach (var colors in looks) { Look.Use(colors); Screenshot.Wait(0.15); } });
                 GC.Collect();
                 GC.WaitForPendingFinalizers();
                 GC.Collect();
                 self.Refresh();
-                Console.WriteLine($"make {making:0} ms | open {open:0} ms | update {home / updates:0.0} ms | tab {tabs / rounds / pages.Items.Count:0} ms | theme {paint / rounds / themes.Length:0} ms | 6 s without changes {idle:0} ms | memory {self.PrivateMemorySize64 / 1048576.0:0} MB, managed {GC.GetTotalMemory(false) / 1048576.0:0.0} MB");
+                Console.WriteLine($"make {making:0} ms | open {open:0} ms | update {home / updates:0.0} ms | tab {tabs / rounds / pages.Items.Count:0} ms | light or dark {paint / rounds / looks.Length:0} ms | 6 s without changes {idle:0} ms | memory {self.PrivateMemorySize64 / 1048576.0:0} MB, managed {GC.GetTotalMemory(false) / 1048576.0:0.0} MB");
                 window.Quitting = true;
                 window.Close();
             }

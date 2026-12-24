@@ -10,7 +10,7 @@ using Anemos.Control;
 
 namespace Anemos.UI
 {
-    /// <summary>An element that draws itself with the colors of the theme. It draws only when something changes, so it costs nothing while it waits.</summary>
+    /// <summary>An element that draws itself with the colors in use. It draws only when something changes, so it costs nothing while it waits.</summary>
     public abstract class ThemeDrawing : FrameworkElement
     {
         protected static Brush Solid(Color color, double opacity = 1) => Metal.Solid(opacity == 1 ? color : Color.FromArgb((byte)(255 * opacity), color.R, color.G, color.B));
@@ -38,7 +38,7 @@ namespace Anemos.UI
 
         protected static Pen Line(Color color, double thick, bool flat = false)
         {
-            PenLineCap cap = flat || Look.Colors.Sharp ? PenLineCap.Flat : PenLineCap.Round;
+            PenLineCap cap = flat ? PenLineCap.Flat : PenLineCap.Round;
             return new Pen(Solid(color), thick) { StartLineCap = cap, EndLineCap = cap };
         }
     }
@@ -202,7 +202,7 @@ namespace Anemos.UI
                 .Concat(Lines.Where(line => line.Value(near) != null).Select(line => Label($"{line.Name} {line.Value(near):0} °C", 12, Palette.Text))).ToList();
             double width = texts.Max(text => text.Width) + 16, height = texts.Sum(text => text.Height) + 10;
             double left = x + 10 + width > area.Right ? x - 10 - width : x + 10, top = area.Top + 4;
-            drawing.DrawRoundedRectangle(Solid(Palette.Raised), new Pen(Solid(Palette.Line), 1), new Rect(left, top, width, height), Look.Colors.RoundSmall, Look.Colors.RoundSmall);
+            drawing.DrawRoundedRectangle(Solid(Palette.Raised), new Pen(Solid(Palette.Line), 1), new Rect(left, top, width, height), Palette.RoundSmall.TopLeft, Palette.RoundSmall.TopLeft);
             top += 5;
             foreach (var text in texts)
             {
@@ -323,7 +323,7 @@ namespace Anemos.UI
         protected override void OnRender(DrawingContext drawing)
         {
             var area = new Rect(RenderSize);
-            double round = Hues ? Look.Colors.Round > 0 ? area.Height / 2 : 0 : Look.Colors.RoundSmall;
+            double round = Hues ? area.Height / 2 : Palette.RoundSmall.TopLeft;
             var edge = new Pen(Solid(IsKeyboardFocused ? Palette.Text : Palette.Line), IsKeyboardFocused ? 2 : 1);
             Point dot;
             if (Hues)
@@ -343,31 +343,5 @@ namespace Anemos.UI
         }
 
         private static Color Rgb(int color) => Color.FromRgb((byte)(color >> 16), (byte)(color >> 8), (byte)color);
-    }
-
-    /// <summary>A small picture of a theme, with its own colors and icon.</summary>
-    public sealed class ThemePreview : ThemeDrawing
-    {
-        public ThemeChoice Choice { get; set; }
-
-        protected override void OnRender(DrawingContext drawing)
-        {
-            if (Choice == ThemeChoice.Windows)
-            {
-                Half(drawing, ColorSet.WindowsLight, 0, RenderSize.Width / 2);
-                Half(drawing, ColorSet.WindowsDark, RenderSize.Width / 2, RenderSize.Width / 2);
-            }
-            else Half(drawing, Look.For(Choice), 0, RenderSize.Width);
-        }
-
-        private void Half(DrawingContext drawing, ColorSet colors, double left, double width)
-        {
-            double height = RenderSize.Height;
-            drawing.DrawRectangle(Solid(colors.Dusk), new Pen(Solid(colors.Line), 1), new Rect(left, 0, width, height));
-            drawing.DrawRectangle(Solid(colors.Strip[colors.Strip.Length / 2]), null, new Rect(left, 0, width, 2));
-            drawing.DrawRoundedRectangle(Solid(colors.Card), null, new Rect(left + 5, 8, width - 10, height - 14), colors.RoundSmall / 2, colors.RoundSmall / 2);
-            ThemeIcon.Draw(drawing, IconSet.Home, new Rect(left + width / 2 - 10, 10, 20, 20), colors.Metal, colors.Daily);
-            drawing.DrawRectangle(Solid(colors.Daily), null, new Rect(left + 10, height - 15, (width - 20) * 0.6, 4));
-        }
     }
 }

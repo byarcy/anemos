@@ -16,6 +16,7 @@ namespace Anemos.Tests
         [STAThread]
         private static int Main(string[] args)
         {
+            Look.Use(ColorSet.WindowsDark);         // the same colors on every PC
             if (args.Length == 2 && args[0] == ModeChangeTests.ChildSwitch) return ModeChangeTests.Child(args[1]);
             if (args.Length >= 2 && args[0] == "--screenshots") return Screenshot.Run(args[1], args.ElementAtOrDefault(2));
             if (args.Length >= 1 && args[0] == "--measure") return Measure.Run(args.ElementAtOrDefault(1) == "open");
@@ -1274,7 +1275,7 @@ namespace Anemos.Tests
             }
         }
 
-        public static void EveryTabFitsInTheFixedWindowInEveryTheme()
+        public static void EveryTabFitsInTheFixedWindowInLightAndDark()
         {
             var settings = new Settings { Lights = new LightSettings { Enabled = true } };
             using (var manager = new ModeManager(() => new FakeLaptop(), new FakePower(), new FakeLights(), () => 50, settings, s => { }, text => { }, null))
@@ -1301,27 +1302,27 @@ namespace Anemos.Tests
                 }
                 try
                 {
-                    foreach (ThemeChoice theme in Enum.GetValues(typeof(ThemeChoice)))
+                    foreach (ColorSet colors in LookTests.Both)
                     {
-                        Look.Use(theme);
+                        Look.Use(colors);
                         foreach (System.Windows.Controls.TabItem tab in pages.Items)
                         {
                             pages.SelectedItem = tab;
                             Screenshot.Wait(tab.Name == "AboutTab" ? 1.5 : 0.3);
                             window.ShowPower(new HistoryPoint { CpuWatts = 45, Gpu = 70, GpuLoad = 90, GpuWatts = 110, Plugged = true, BatteryPercent = 72, BatteryWatts = 38.4 });
                             window.UpdateLayout();
-                            Look_($"{tab.Header} with {theme}");
+                            Look_($"{tab.Header} in {colors.Name}");
                         }
                         // The longest page: every color, and the logo with its speed.
                         pages.SelectedItem = window.FindName("HomeTab");
                         manager.SetLights(new LightSettings { Enabled = true, ModeColor = false, LogoEffect = LightEffect.Breathing, KeyboardRests = true, RestAfter = 900 });
                         pages.SelectedItem = window.FindName("LightsTab");
                         Screenshot.Wait(0.4);
-                        Look_($"Lights with every color and {theme}");
+                        Look_($"Lights with every color in {colors.Name}");
                         manager.SetLights(new LightSettings());
                     }
                 }
-                finally { Look.Use(ThemeChoice.Synthwave); }
+                finally { Look.Use(ColorSet.WindowsDark); }
                 foreach (LightEffect effect in Enum.GetValues(typeof(LightEffect)))
                 {
                     pages.SelectedItem = window.FindName("HomeTab");
@@ -2212,11 +2213,11 @@ namespace Anemos.Tests
     {
         public static void EveryTextColorCanBeRead()
         {
-            foreach (ColorSet c in Themes)
+            foreach (ColorSet c in Both)
             {
                 string name = c.Name;
                 foreach (var text in new[] { c.Text, c.Muted, c.Daily, c.Games, c.Maximum, c.NoMode, c.Cpu, c.Gpu, c.Chassis, c.Warning, c.Cool, c.Normal, c.Warm, c.Hot })
-                    foreach (var back in new[] { c.Night, c.Dusk, c.Card, c.Raised })
+                    foreach (var back in new[] { c.Back, c.Card, c.Raised })
                         Check.Between(Contrast(text, back), 4.5, 21, $"{name}: contrast of {text} on {back}");
                 foreach (ModeId? mode in new ModeId?[] { ModeId.Daily, ModeId.Games, ModeId.Maximum, null })
                     Check.Between(Contrast(c.OnAccent, c.Mode(mode)), 4.5, 21, $"{name}: contrast of the letter in the {mode} icon");
@@ -2224,7 +2225,7 @@ namespace Anemos.Tests
                     Check.Between(Contrast(line, c.Card), 2.5, 21, $"{name}: contrast of the line {line}");
                 // An icon may have a darker or a lighter line, but its metal as a whole has to stand out. So does the metal of each mode.
                 foreach (var metal in new[] { c.Metal, Metal.Of(c.Daily, c.Dark), Metal.Of(c.Games, c.Dark), Metal.Of(c.Maximum, c.Dark) })
-                    foreach (var back in new[] { c.Night, c.Card, c.Raised })
+                    foreach (var back in new[] { c.Back, c.Card, c.Raised })
                     {
                         Check.Between(metal.Colors.Average(color => Contrast(color, back)), 3.5, 21, $"{name}: contrast of a metal on {back}");
                         Check.Between(metal.Colors.Min(color => Contrast(color, back)), 2, 21, $"{name}: contrast of the weakest part of a metal on {back}");
@@ -2232,7 +2233,7 @@ namespace Anemos.Tests
             }
         }
 
-        private static readonly ColorSet[] Themes = { ColorSet.Synthwave, ColorSet.Cyberpunk, ColorSet.WindowsDark, ColorSet.WindowsLight };
+        internal static readonly ColorSet[] Both = { ColorSet.WindowsDark, ColorSet.WindowsLight };
 
         public static void ApplicationIconHasEverySize()
         {
@@ -2242,14 +2243,14 @@ namespace Anemos.Tests
                     Check.Equal(size, read.Width, "icon size");
         }
 
-        public static void TheIconsAreTheSameInEveryTheme()
+        public static void TheIconsAreTheSameInLightAndDark()
         {
             var seen = new HashSet<string>();
             try
             {
-                foreach (ThemeChoice theme in Enum.GetValues(typeof(ThemeChoice)))
+                foreach (ColorSet colors in LookTests.Both)
                 {
-                    Look.Use(theme);
+                    Look.Use(colors);
                     var pictures = new List<string> { Convert.ToBase64String(AppIcon.ToFile()) };
                     foreach (ModeId? mode in new ModeId?[] { ModeId.Daily, ModeId.Games, ModeId.Maximum, null })
                         using (var icon = Theme.TrayIcon(mode))
@@ -2262,7 +2263,7 @@ namespace Anemos.Tests
                     seen.Add(string.Join(" ", pictures));
                 }
             }
-            finally { Look.Use(ThemeChoice.Synthwave); }
+            finally { Look.Use(ColorSet.WindowsDark); }
             Check.Equal(1, seen.Count, "sets of icons");
         }
 

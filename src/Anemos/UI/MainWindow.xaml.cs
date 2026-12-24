@@ -103,7 +103,7 @@ namespace Anemos.UI
             IntPtr handle = new WindowInteropHelper(this).Handle;
             if (handle == IntPtr.Zero) return;
             SetAttribute(DarkMode, Look.Colors.Dark ? 1 : 0);
-            SetAttribute(CaptionColor, Palette.Night.R | Palette.Night.G << 8 | Palette.Night.B << 16);
+            SetAttribute(CaptionColor, Palette.Back.R | Palette.Back.G << 8 | Palette.Back.B << 16);
             SetAttribute(TextColor, Palette.Muted.R | Palette.Muted.G << 8 | Palette.Muted.B << 16);
             void SetAttribute(int attribute, int value) => DwmSetWindowAttribute(handle, attribute, ref value, sizeof(int));
         }
@@ -111,7 +111,7 @@ namespace Anemos.UI
         private Color? accent, editAccent;
 
         /// <summary>
-        /// Puts the colors of the theme in the window. They are one dictionary that every theme makes once, so the window is drawn again once, and not once for
+        /// Puts the light or the dark colors in the window. Each of them is one dictionary that is made once, so the window is drawn again once, and not once for
         /// each color. Everything uses them as dynamic resources.
         /// </summary>
         private void UseColors()
@@ -467,13 +467,6 @@ namespace Anemos.UI
 
         /// <summary>The readings for the charts. Without it, as in most tests, they stay empty.</summary>
         internal HistoryKeeper History { set => tabs.Use(value); }
-
-        internal void ChooseTheme(ThemeChoice theme)
-        {
-            Look.Use(theme);
-            tabs.MarkTheme();
-            manager.SetTheme(theme);
-        }
 
         /// <summary>Asks Windows for a shortcut. It returns false when another program has it.</summary>
         internal Func<ShortcutUse, Shortcut, bool> UseShortcut { get; set; } = (use, shortcut) => true;

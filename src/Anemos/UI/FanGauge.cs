@@ -57,7 +57,7 @@ namespace Anemos.UI
 
     /// <summary>
     /// A laptop fan drawn like a photograph: a round housing with screws, a dark opening and many thin metal blades around a turned hub. It is drawn once for each
-    /// theme and size, and kept as a picture. It never turns: moving it would take processor time for nothing.
+    /// size, in light and dark, and kept as a picture. It never turns: moving it would take processor time for nothing.
     /// </summary>
     internal static class FanPicture
     {

@@ -47,7 +47,7 @@ namespace Anemos.UI
     }
 
     /// <summary>
-    /// The icons, one set for every theme: what changes is their metal. The key is the character of Windows' icon font with the same meaning, or a name for
+    /// The icons, one set for light and dark: what changes is their metal. The key is the character of Windows' icon font with the same meaning, or a name for
     /// the icons that the font does not have.
     /// </summary>
     internal static class IconSet

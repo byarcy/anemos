@@ -13,8 +13,8 @@ taking power from the CPU.
 | `src/Anemos/Hardware` | Acer WMI, Intel XTU, the lighting chip, `nvidia-smi`, sensors |
 | `src/Anemos/Display` | Refresh rates |
 | `src/Anemos/Setup` | Installer, guard, read-only probe, guided hardware test |
-| `src/Anemos/UI` | Window, tray icon, overlay, themes |
-| `src/AppIcon` | Runs only in the build. It draws the icon that goes inside the programs, the same one for every theme |
+| `src/Anemos/UI` | Window, tray icon, overlay, colors |
+| `src/AppIcon` | Runs only in the build. It draws the icon that goes inside the programs, the same one for light and dark |
 | `src/Starter` | Small program in Windows' list of startup apps. It runs the scheduled task that opens Anemos, so there is no UAC prompt. While Anemos is closed, it waits for the Predator key |
 | `src/NoDirect3D` | Empty `d3d9.dll`. It keeps the graphics driver out of Anemos, so that the NVIDIA GPU can sleep |
 | `tests/Anemos.Tests` | Tests with simulated hardware |
@@ -218,21 +218,23 @@ laptop's sensor shows a temperature and Windows does not say that the GPU sleeps
 ## Window
 
 - The pages are in a bar on the left, and every page fits in the window without a scroll bar at 100 %. On a small screen the window shrinks down to 80 %.
-- **Themes:** each one is a single dictionary of colors that is made once. A change of theme swaps that dictionary, so the window is drawn again
-  once and not once for each color. The color of the mode is only set when it changes.
-- **Icons:** one set of solid shapes for every theme. The theme gives the metal: a face that reflects light, an edge and a shadow. The detail of an
+- **Colors:** Anemos follows the light or dark mode that Windows has for apps, also while it is open. There is nothing to choose and nothing is saved.
+  Windows does not change the colors of a program like this one, it only says which mode is on, so Anemos has a set for each. A set is a single
+  dictionary that is made once and swapped, so the window is drawn again once and not once for each color. The color of the mode is only set when it
+  changes.
+- **Icons:** one set of solid shapes for light and dark. What changes is the metal: a face that reflects light, an edge and a shadow. The detail of an
   icon has the color of the mode. On a colored button the icon is flat.
-- **Fans:** the picture is drawn in code, once for each theme and size, and kept. It does not turn (see the animations below).
+- **Fans:** the picture is drawn in code, once for each size in light and in dark, and kept. It does not turn (see the animations below).
 - While the window waits in the tray, a thread makes the icons and the picture of the fan (`DrawAhead.cs`). Made at the first opening, they
   delayed it by about 70 ms.
 - `Anemos.Tests.exe --measure` says what the window costs, with a simulated laptop. It serves to compare two versions on the same computer.
-- Every text except the signature has a contrast of at least 4.5 in every theme. In the window, a level of temperature has a word besides its color.
+- Every text except the signature has a contrast of at least 4.5 in light and in dark. In the window, a level of temperature has a word besides its color.
 - The colors of the chart lines were checked for color blindness.
 - There are no animations, and a minimized window is not drawn: the window is drawn by the processor, and this was most of the processor time of
   Anemos.
 - When the window opens, Windows does not show it until it is drawn ("cloak" of the desktop). Without it, the window was a white sheet each time that
   it opened again, for as long as Anemos had other work first. After one second it is shown in any case.
-- The notices of the keys and of a change of mode have no box: an icon and two lines with a thin edge in the background color of the theme. Clicks go
+- The notices of the keys and of a change of mode have no box: an icon and two lines with a thin edge in the background color of the window. Clicks go
   through them, and they never take the focus.
 - Longer messages keep their box. They stay for 4 s and one more for each 10 characters, and at least 8 s. A second message does not
   take the place of the first one: both are shown.

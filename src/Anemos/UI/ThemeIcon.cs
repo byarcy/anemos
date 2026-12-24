@@ -5,10 +5,10 @@ using System.Windows.Media;
 
 namespace Anemos.UI
 {
-    /// <summary>Metal: the one of the theme, with a detail in the accent color. Tinted: a metal of the foreground color. Flat: only that color, for a colored button.</summary>
+    /// <summary>Metal: the usual one, with a detail in the accent color. Tinted: a metal of the foreground color. Flat: only that color, for a colored button.</summary>
     public enum IconFinish { Metal, Tinted, Flat }
 
-    /// <summary>An icon that changes with the theme. Its style gives it the resource Theme, so that it is drawn again when the theme changes.</summary>
+    /// <summary>An icon with the colors in use. Its style gives it the resource Colors, so that it is drawn again when Windows changes between light and dark.</summary>
     public sealed class ThemeIcon : FrameworkElement
     {
         public static readonly DependencyProperty TextProperty = Register("Text", typeof(string), "");
@@ -29,7 +29,7 @@ namespace Anemos.UI
         public IconFinish Finish { get => (IconFinish)GetValue(FinishProperty); set => SetValue(FinishProperty, value); }
         /// <summary>The color of the detail.</summary>
         public Brush Accent { get => (Brush)GetValue(AccentProperty); set => SetValue(AccentProperty, value); }
-        /// <summary>The ColorSet of the theme.</summary>
+        /// <summary>The ColorSet in use.</summary>
         public object Colors { get => GetValue(ColorsProperty); set => SetValue(ColorsProperty, value); }
         public Brush Foreground { get => (Brush)GetValue(ForegroundProperty); set => SetValue(ForegroundProperty, value); }
 

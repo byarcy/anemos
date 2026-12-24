@@ -37,7 +37,7 @@ namespace Anemos.UI
 
         internal static string Tip(string name, int temperature, string withoutReading) => temperature > 0 ? $"{name} {temperature} °C" : $"{name} {withoutReading}";
 
-        /// <summary>Again, for example with the colors of another theme.</summary>
+        /// <summary>Again, for example with the light colors after the dark ones.</summary>
         public void Draw()
         {
             Icon old = icon.Icon;

@@ -3,7 +3,6 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
 using System.Windows;
-using System.Windows.Automation;
 using System.Windows.Controls;
 using System.Windows.Input;
 using System.Windows.Media;
@@ -17,7 +16,6 @@ namespace Anemos.UI
     internal sealed class MonitorTabs
     {
         private readonly MainWindow window;
-        private readonly Dictionary<ThemeChoice, RadioButton> themes = new Dictionary<ThemeChoice, RadioButton>();
         private readonly ChartLine[] temperatures =
         {
             new ChartLine { Name = "CPU", Value = point => point.Cpu, Color = () => Look.Colors.CpuLine },
@@ -42,32 +40,12 @@ namespace Anemos.UI
             double total = VitalsReader.Memory()?.Total ?? 32;
             window.MemoryChart.SmallUntil = total;
             window.MemoryTotal.Text = $"of {Math.Ceiling(total):0} GB";
-            foreach (ThemeChoice choice in Enum.GetValues(typeof(ThemeChoice)))
-            {
-                var picture = new StackPanel();
-                picture.Children.Add(new ThemePreview { Choice = choice, Width = 116, Height = 52 });
-                picture.Children.Add(new TextBlock { Text = choice.ToString(), HorizontalAlignment = HorizontalAlignment.Center, Margin = new Thickness(0, 4, 0, 0), FontSize = 13 });
-                var option = new RadioButton { Style = (Style)window.FindResource("BoxChoice"), GroupName = "Theme", Padding = new Thickness(4, 5, 4, 3), HorizontalContentAlignment = HorizontalAlignment.Center, Content = picture };
-                AutomationProperties.SetName(option, choice.ToString());
-                if (choice == ThemeChoice.Windows) option.ToolTip = "Follows the light or dark mode of the system";
-                option.Click += (sender, e) => window.ChooseTheme(choice);
-                themes[choice] = option;
-                window.Themes.Children.Add(option);
-            }
-            MarkTheme();
-        }
-
-        public void MarkTheme()
-        {
-            foreach (var pair in themes) pair.Value.IsChecked = pair.Key == Look.Choice;
         }
 
         /// <summary>What has colors that the resources of the window do not give.</summary>
         public void Paint()
         {
-            MarkTheme();
             foreach (var chart in new[] { window.TempChart, window.CpuChart, window.GpuChart, window.MemoryChart }) chart.InvalidateVisual();
-            foreach (RadioButton option in window.Themes.Children) ((StackPanel)option.Content).Children[0].InvalidateVisual();
             window.TempLegend.Children.Clear();
             foreach (var line in temperatures)
             {

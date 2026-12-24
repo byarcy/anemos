@@ -119,8 +119,8 @@ namespace Anemos.UI
 
         private void Paint()
         {
-            box.Background = new SolidColorBrush(Palette.Night) { Opacity = Look.Colors.Dark ? 0.82 : 0.9 };
-            box.CornerRadius = new CornerRadius(Look.Colors.RoundSmall);
+            box.Background = new SolidColorBrush(Palette.Back) { Opacity = Look.Colors.Dark ? 0.82 : 0.9 };
+            box.CornerRadius = Palette.RoundSmall;
             foreach (var name in new[] { cpuName, gpuName, chassisName, framesName, fans }) name.Foreground = new SolidColorBrush(Palette.Muted);
             frames.Foreground = new SolidColorBrush(Palette.Text);
             if (last != null) Update(last);

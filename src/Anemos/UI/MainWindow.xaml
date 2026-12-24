@@ -5,7 +5,7 @@
         Title="Anemos" SizeToContent="WidthAndHeight" ResizeMode="CanMinimize"
         WindowStartupLocation="CenterScreen"
         FontFamily="Segoe UI" FontSize="14" UseLayoutRounding="True"
-        Foreground="{DynamicResource Text}" Background="{DynamicResource Sky}">
+        Foreground="{DynamicResource Text}" Background="{DynamicResource Back}">
     <Window.Resources>
         <Style TargetType="ToolTip">
             <Setter Property="Background" Value="{DynamicResource Raised}" />
@@ -38,7 +38,7 @@
         </Style>
         <Style x:Key="CardBox" TargetType="Border">
             <Setter Property="Background" Value="{DynamicResource Card}" />
-            <Setter Property="CornerRadius" Value="{DynamicResource Round}" />
+            <Setter Property="CornerRadius" Value="{x:Static ui:Palette.Round}" />
             <Setter Property="BorderBrush" Value="{DynamicResource CardEdge}" />
             <Setter Property="BorderThickness" Value="{DynamicResource CardEdgeSize}" />
             <Setter Property="Padding" Value="16,10" />
@@ -49,7 +49,7 @@
             <Setter Property="VerticalAlignment" Value="Center" />
             <Setter Property="Margin" Value="0,0,9,0" />
             <Setter Property="Accent" Value="{DynamicResource EditAccent}" />
-            <Setter Property="Colors" Value="{DynamicResource Theme}" />
+            <Setter Property="Colors" Value="{DynamicResource Colors}" />
             <Style.Triggers>
                 <Trigger Property="Text" Value="">
                     <Setter Property="Visibility" Value="Collapsed" />
@@ -77,13 +77,13 @@
             <Setter Property="Foreground" Value="{DynamicResource Text}" />
             <Setter Property="Background" Value="{DynamicResource Raised}" />
             <Setter Property="FocusVisualStyle" Value="{x:Null}" />
-            <Setter Property="Padding" Value="14,7" />
+            <Setter Property="Padding" Value="14,8" />
             <Setter Property="Margin" Value="8,0,0,0" />
             <Setter Property="HorizontalContentAlignment" Value="Center" />
             <Setter Property="Template">
                 <Setter.Value>
                     <ControlTemplate TargetType="Button">
-                        <Border x:Name="Box" Background="{TemplateBinding Background}" CornerRadius="{DynamicResource RoundSmall}"
+                        <Border x:Name="Box" Background="{TemplateBinding Background}" CornerRadius="{x:Static ui:Palette.RoundSmall}"
                                 BorderThickness="2" BorderBrush="Transparent" Padding="{TemplateBinding Padding}">
                             <StackPanel Orientation="Horizontal" HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}">
                                 <ui:ThemeIcon Style="{StaticResource Icon}" Text="{TemplateBinding ui:Glyph.Icon}" Finish="{TemplateBinding ui:Glyph.Finish}" Size="17" />
@@ -121,7 +121,7 @@
             <Setter Property="Template">
                 <Setter.Value>
                     <ControlTemplate TargetType="RadioButton">
-                        <Border x:Name="Box" Background="{DynamicResource Card}" CornerRadius="{DynamicResource Round}" BorderThickness="2"
+                        <Border x:Name="Box" Background="{DynamicResource Card}" CornerRadius="{x:Static ui:Palette.Round}" BorderThickness="2"
                                 BorderBrush="{DynamicResource Line}" Padding="{TemplateBinding Padding}">
                             <StackPanel Orientation="Horizontal" HorizontalAlignment="Center">
                                 <ui:ThemeIcon x:Name="Picture" Style="{StaticResource Icon}" Text="{TemplateBinding ui:Glyph.Icon}" Size="24" />
@@ -297,7 +297,7 @@
             <Setter Property="Template">
                 <Setter.Value>
                     <ControlTemplate TargetType="TabItem">
-                        <Border x:Name="Box" Background="Transparent" CornerRadius="{DynamicResource Round}" Margin="0,0,0,4" Height="46">
+                        <Border x:Name="Box" Background="Transparent" CornerRadius="{x:Static ui:Palette.Round}" Margin="0,0,0,4" Height="46">
                             <DockPanel>
                                 <Border x:Name="Line" Width="3" Height="22" CornerRadius="1.5" Background="Transparent" Margin="3,0,9,0" />
                                 <ui:ThemeIcon Style="{StaticResource Icon}" Text="{TemplateBinding ui:Glyph.Icon}" Size="24" Margin="0,0,11,0" />
@@ -370,7 +370,7 @@
             <Setter Property="Template">
                 <Setter.Value>
                     <ControlTemplate TargetType="RadioButton">
-                        <Border x:Name="Box" CornerRadius="{DynamicResource RoundSmall}" BorderThickness="2" BorderBrush="Transparent" Padding="4,4,4,2" Background="Transparent">
+                        <Border x:Name="Box" CornerRadius="{x:Static ui:Palette.RoundSmall}" BorderThickness="2" BorderBrush="Transparent" Padding="4,4,4,2" Background="Transparent">
                             <DockPanel>
                                 <ContentPresenter DockPanel.Dock="Bottom" HorizontalAlignment="Center" Margin="0,3,0,0" />
                                 <ui:LightPart Fill="{TemplateBinding Background}" Height="48" />
@@ -392,7 +392,7 @@
                 </Setter.Value>
             </Setter>
         </Style>
-        <!-- A choice in a box with its icon: an effect of the keyboard, or a theme with its picture. -->
+        <!-- A choice in a box with its icon: an effect of the keyboard. -->
         <Style x:Key="BoxChoice" TargetType="RadioButton">
             <Setter Property="Foreground" Value="{DynamicResource Text}" />
             <Setter Property="FocusVisualStyle" Value="{x:Null}" />
@@ -402,7 +402,7 @@
             <Setter Property="Template">
                 <Setter.Value>
                     <ControlTemplate TargetType="RadioButton">
-                        <Border x:Name="Box" Background="Transparent" CornerRadius="{DynamicResource RoundSmall}" BorderThickness="2"
+                        <Border x:Name="Box" Background="Transparent" CornerRadius="{x:Static ui:Palette.RoundSmall}" BorderThickness="2"
                                 BorderBrush="{DynamicResource Line}" Padding="{TemplateBinding Padding}">
                             <StackPanel Orientation="Horizontal" HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}">
                                 <ui:ThemeIcon Style="{StaticResource Icon}" Text="{TemplateBinding ui:Glyph.Icon}" Size="20" Margin="0,0,7,0" />
@@ -430,8 +430,8 @@
             <Setter Property="Template">
                 <Setter.Value>
                     <ControlTemplate TargetType="RadioButton">
-                        <Border x:Name="Box" Background="Transparent" CornerRadius="{DynamicResource RoundSmall}" BorderThickness="2" BorderBrush="Transparent" Padding="11,3">
-                            <ContentPresenter />
+                        <Border x:Name="Box" Background="Transparent" CornerRadius="{x:Static ui:Palette.RoundSmall}" BorderThickness="2" BorderBrush="Transparent" Padding="11,0" Height="28">
+                            <ContentPresenter VerticalAlignment="Center" />
                         </Border>
                         <ControlTemplate.Triggers>
                             <Trigger Property="IsChecked" Value="True">
@@ -452,17 +452,17 @@
         <!-- The track of a row of segments, no taller than the title beside it. -->
         <Style x:Key="Segments" TargetType="Border">
             <Setter Property="Background" Value="{DynamicResource Raised}" />
-            <Setter Property="CornerRadius" Value="{DynamicResource RoundSmall}" />
+            <Setter Property="CornerRadius" Value="{x:Static ui:Palette.RoundSmall}" />
             <Setter Property="Padding" Value="1" />
             <Setter Property="Margin" Value="0,-6" />
             <Setter Property="HorizontalAlignment" Value="Right" />
             <Setter Property="VerticalAlignment" Value="Center" />
         </Style>
         <Style x:Key="KeyName" TargetType="Border">
-            <Setter Property="CornerRadius" Value="{DynamicResource RoundSmall}" />
+            <Setter Property="CornerRadius" Value="{x:Static ui:Palette.RoundSmall}" />
             <Setter Property="BorderThickness" Value="1" />
             <Setter Property="BorderBrush" Value="{DynamicResource Outline}" />
-            <Setter Property="Background" Value="{DynamicResource Dusk}" />
+            <Setter Property="Background" Value="{DynamicResource Back}" />
             <Setter Property="Padding" Value="8,3" />
             <Setter Property="Margin" Value="0,0,6,0" />
             <Setter Property="VerticalAlignment" Value="Center" />
@@ -539,7 +539,6 @@
         <DockPanel.LayoutTransform>
             <ScaleTransform x:Name="Zoom" />
         </DockPanel.LayoutTransform>
-        <Rectangle DockPanel.Dock="Top" Height="2" Fill="{DynamicResource Sunset}" />
         <StackPanel x:Name="Bars" DockPanel.Dock="Top" Margin="12,8,12,0" SizeChanged="Bars_SizeChanged">
             <Border x:Name="ConfirmBar" Style="{StaticResource CardBox}" BorderBrush="{DynamicResource Accent}" BorderThickness="1" Visibility="Collapsed">
                 <DockPanel>
@@ -771,7 +770,7 @@
                             <TextBlock x:Name="ProfileNote" Style="{StaticResource Small}" Margin="10,0,0,0" VerticalAlignment="Center" TextWrapping="NoWrap" TextTrimming="CharacterEllipsis" />
                         </DockPanel>
                         <Popup x:Name="ProfilePopup" PlacementTarget="{Binding ElementName=ProfilesButton}" Placement="Top" VerticalOffset="-6" StaysOpen="False" AllowsTransparency="True">
-                            <Border Width="430" Padding="16,12,16,12" Background="{DynamicResource Card}" CornerRadius="{DynamicResource Round}" BorderThickness="1" BorderBrush="{DynamicResource Outline}">
+                            <Border Width="430" Padding="16,12,16,12" Background="{DynamicResource Card}" CornerRadius="{x:Static ui:Palette.Round}" BorderThickness="1" BorderBrush="{DynamicResource Outline}">
                                 <StackPanel>
                                     <ContentControl Style="{StaticResource CardTitle}" Content="Profiles" ui:Glyph.Icon="&#xE81E;" />
                                     <TextBlock Style="{StaticResource Small}" Margin="0,4,0,10" Text="Click a profile to fill in this tab. Save the mode to apply it." />
@@ -784,7 +783,7 @@
                                     <DockPanel Margin="0,0,0,2">
                                         <Button x:Name="ProfileSave" DockPanel.Dock="Right" Style="{StaticResource MainButton}" Background="{DynamicResource EditAccent}" Content="Save profile" />
                                         <TextBox x:Name="ProfileName" Padding="7,0" VerticalContentAlignment="Center" Foreground="{DynamicResource Text}" CaretBrush="{DynamicResource Text}"
-                                                 Background="{DynamicResource Dusk}" BorderBrush="{DynamicResource Outline}" AutomationProperties.Name="Name of the profile" />
+                                                 Background="{DynamicResource Back}" BorderBrush="{DynamicResource Outline}" AutomationProperties.Name="Name of the profile" />
                                     </DockPanel>
                                     <TextBlock x:Name="ProfileFull" Style="{StaticResource Small}" Margin="0,6,0,0" Text="The list is full. Delete a profile or reuse a name." />
                                 </StackPanel>
@@ -891,10 +890,10 @@
                                         </Grid>
                                         <StackPanel x:Name="CustomColors" Margin="0,8,0,0">
                                             <StackPanel Orientation="Horizontal" HorizontalAlignment="Center" Background="Transparent">
-                                                <Border x:Name="KeyboardBox" CornerRadius="{DynamicResource Round}" BorderThickness="2" BorderBrush="{DynamicResource Line}" Background="{DynamicResource Dusk}" Padding="2" Margin="0,0,8,0">
+                                                <Border x:Name="KeyboardBox" CornerRadius="{x:Static ui:Palette.Round}" BorderThickness="2" BorderBrush="{DynamicResource Line}" Background="{DynamicResource Back}" Padding="2" Margin="0,0,8,0">
                                                     <UniformGrid x:Name="KeyboardParts" Columns="4" Width="252" />
                                                 </Border>
-                                                <Border x:Name="LogoBox" CornerRadius="{DynamicResource Round}" BorderThickness="2" BorderBrush="{DynamicResource Line}" Background="{DynamicResource Dusk}" Padding="2">
+                                                <Border x:Name="LogoBox" CornerRadius="{x:Static ui:Palette.Round}" BorderThickness="2" BorderBrush="{DynamicResource Line}" Background="{DynamicResource Back}" Padding="2">
                                                     <Grid x:Name="LogoPart" Width="72" />
                                                 </Border>
                                             </StackPanel>
@@ -908,9 +907,9 @@
                                             <ui:ColorField x:Name="Shades" Height="96" AutomationProperties.Name="Shade of the color" />
                                             <ui:ColorField x:Name="Hues" Hues="True" Height="14" Margin="0,10,0,0" AutomationProperties.Name="Color" />
                                             <DockPanel Margin="0,10,0,0">
-                                                <Border x:Name="NowColor" Width="30" Height="28" CornerRadius="{DynamicResource RoundSmall}" BorderThickness="1" BorderBrush="{DynamicResource Outline}" />
+                                                <Border x:Name="NowColor" Width="30" Height="28" CornerRadius="{x:Static ui:Palette.RoundSmall}" BorderThickness="1" BorderBrush="{DynamicResource Outline}" />
                                                 <TextBox x:Name="ColorCode" Width="78" MaxLength="7" Margin="9,0,12,0" Padding="5,3" VerticalAlignment="Center" FontFamily="Consolas" Foreground="{DynamicResource Text}" CaretBrush="{DynamicResource Text}"
-                                                         Background="{DynamicResource Dusk}" BorderBrush="{DynamicResource Outline}" AutomationProperties.Name="Color code" ToolTip="For example #FF0050" />
+                                                         Background="{DynamicResource Back}" BorderBrush="{DynamicResource Outline}" AutomationProperties.Name="Color code" ToolTip="For example #FF0050" />
                                                 <UniformGrid x:Name="Swatches" Columns="6" />
                                             </DockPanel>
                                         </StackPanel>
@@ -1137,12 +1136,6 @@
 
                 <TabItem x:Name="LookTab" Header="Look" ui:Glyph.Icon="&#xE771;">
                   <StackPanel>
-                    <Border Style="{StaticResource CardBox}">
-                        <StackPanel>
-                            <ContentControl Style="{StaticResource CardTitle}" Content="Theme" ui:Glyph.Icon="&#xE771;" Margin="0,0,0,8" />
-                            <UniformGrid x:Name="Themes" Columns="5" Margin="-3,0" />
-                        </StackPanel>
-                    </Border>
                     <UniformGrid Columns="2">
                       <StackPanel>
                         <Border x:Name="OverlayCard" Style="{StaticResource CardBox}" Visibility="Collapsed">

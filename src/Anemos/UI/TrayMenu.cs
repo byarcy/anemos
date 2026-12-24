@@ -46,7 +46,7 @@ namespace Anemos.UI
 
         private sealed class Colors : ProfessionalColorTable
         {
-            // Read each time, because the theme can change.
+            // Read each time, because Windows can change between light and dark.
             private static Color Back => Theme.Gdi(Palette.Card);
             private static Color Edge => Theme.Gdi(Palette.Line);
 

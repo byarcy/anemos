@@ -75,7 +75,6 @@ namespace Anemos.Setup
         public static int Run()
         {
             RenderOptions.ProcessRenderMode = RenderMode.SoftwareOnly;
-            Look.Use(Settings.Load(Settings.DefaultPath, Log.Write).Theme);
             var choice = Choice.Nothing;
             Window(For(Support.Problem(), XtuWorker.Installed, Installer.InstalledVersion, Program.Version), answer => choice = answer).ShowDialog();
             switch (choice)

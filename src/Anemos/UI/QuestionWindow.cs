@@ -5,7 +5,7 @@ using System.Windows.Media;
 
 namespace Anemos.UI
 {
-    /// <summary>A question with two answers, in the colors of the theme. Closing it is no answer.</summary>
+    /// <summary>A question with two answers, in the colors of the window. Closing it is no answer.</summary>
     internal sealed class QuestionWindow : Window
     {
         /// <summary>True for the second button, which stands out.</summary>
@@ -38,7 +38,7 @@ namespace Anemos.UI
             window.ResizeMode = ResizeMode.NoResize;
             window.WindowStartupLocation = WindowStartupLocation.CenterScreen;
             window.Topmost = true;
-            window.Background = new SolidColorBrush(Palette.Dusk);
+            window.Background = new SolidColorBrush(Palette.Back);
             window.Foreground = new SolidColorBrush(Palette.Text);
             window.FontFamily = new FontFamily("Segoe UI");
             window.FontSize = 16;

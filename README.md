@@ -37,7 +37,7 @@ PredatorSense.
   touchpad, the keyboard light and the microphone show a short notice on the screen.
 - **Fn lock:** F1 to F8 and F10 do what is drawn on them without Fn, such as volume and brightness. Fn + B turns it
   on and off.
-- **Five themes**, with metallic icons and fans.
+- **Light and dark**, as Windows is set, with metallic icons and fans.
 
 When Anemos is closed, or ends by accident, it leaves the laptop with safe values. See [docs/DESIGN.md](docs/DESIGN.md).
 

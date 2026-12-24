@@ -5,7 +5,7 @@ using Anemos.Config;
 
 namespace Anemos.UI
 {
-    /// <summary>The icons of the tray. Like the icon of the application, their shape is the same in every theme.</summary>
+    /// <summary>The icons of the tray. Like the icon of the application, their shape is always the same.</summary>
     internal static class Theme
     {
         private const string LetterFont = "Segoe UI";
@@ -13,7 +13,7 @@ namespace Anemos.UI
         /// <summary>The same color for the tray, which does not use WPF.</summary>
         public static Color Gdi(System.Windows.Media.Color c) => Color.FromArgb(c.R, c.G, c.B);
 
-        /// <summary>Tray icon: the first letter of the mode, so it does not depend on color alone. The colors are the same in every theme.</summary>
+        /// <summary>Tray icon: the first letter of the mode, so it does not depend on color alone. The colors are the same in light and dark.</summary>
         public static Icon TrayIcon(ModeId? mode)
         {
             byte[] file = AppIcon.ToIco(size => AppIcon.Paint(size, g =>
@@ -41,7 +41,7 @@ namespace Anemos.UI
 
         public static Bitmap DrawMeter(int size, string text, Color color, Color line) => AppIcon.Paint(size, g =>
         {
-            using (var fill = new SolidBrush(Gdi(Palette.Night)))
+            using (var fill = new SolidBrush(Gdi(Palette.Back)))
             using (var shape = AppIcon.Tile(size))
                 g.FillPath(fill, shape);
             int thick = Math.Max(2, (int)Math.Round(size * 0.1));

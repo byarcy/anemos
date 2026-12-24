@@ -134,25 +134,25 @@ namespace Anemos.Tests
         public static void TheDrawingsAreMadeAhead()
         {
             const double size = 333;
-            Check.That(!FanPicture.IsMade(ColorSet.Cyberpunk, size), "not made yet");
-            DrawAhead.Start(ColorSet.Cyberpunk, size);
-            for (int i = 0; i < 100 && !FanPicture.IsMade(ColorSet.Cyberpunk, size); i++) System.Threading.Thread.Sleep(50);
-            Check.That(FanPicture.IsMade(ColorSet.Cyberpunk, size), "made in time");
-            var picture = FanPicture.Of(ColorSet.Cyberpunk, size);
+            Check.That(!FanPicture.IsMade(ColorSet.WindowsLight, size), "not made yet");
+            DrawAhead.Start(ColorSet.WindowsLight, size);
+            for (int i = 0; i < 100 && !FanPicture.IsMade(ColorSet.WindowsLight, size); i++) System.Threading.Thread.Sleep(50);
+            Check.That(FanPicture.IsMade(ColorSet.WindowsLight, size), "made in time");
+            var picture = FanPicture.Of(ColorSet.WindowsLight, size);
             Check.That(picture.IsFrozen && picture.Width == size && IconSet.Find(IconSet.Home).Body.IsFrozen, "this thread can use them");
             var image = new Image { Source = picture, Width = size, Height = size };
             image.Measure(new System.Windows.Size(size, size));
             Check.Equal(size, image.DesiredSize.Width, "in a window");
         }
 
-        /// <summary>A theme is one change for the window, and the color of the mode is only set when it changes.</summary>
-        public static void AThemeIsMadeOnce()
+        /// <summary>Going from dark to light is one change for the window, and the color of the mode is only set when it changes.</summary>
+        public static void TheColorsAreMadeOnce()
         {
-            foreach (var theme in new[] { ColorSet.Synthwave, ColorSet.Cyberpunk, ColorSet.WindowsDark, ColorSet.WindowsLight })
+            foreach (var colors in LookTests.Both)
             {
-                Check.That(theme.Resources == theme.Resources, "the same dictionary");
-                foreach (object value in theme.Resources.Values)
-                    if (value is System.Windows.Freezable brush) Check.That(brush.IsFrozen, $"{theme.Name}: {brush} can change");
+                Check.That(colors.Resources == colors.Resources, "the same dictionary");
+                foreach (object value in colors.Resources.Values)
+                    if (value is System.Windows.Freezable brush) Check.That(brush.IsFrozen, $"{colors.Name}: {brush} can change");
             }
             MonitorTests.WithWindow((window, manager) =>
             {
@@ -162,15 +162,14 @@ namespace Anemos.Tests
                 object accent = window.Resources["Accent"];
                 window.Update(snapshot);
                 Check.That(window.Resources["Accent"] == accent && ((System.Windows.Media.SolidColorBrush)accent).Color == Look.Colors.Games, "the color of the mode");
-                var before = Look.Choice;
                 try
                 {
-                    Look.Use(ThemeChoice.Cyberpunk);
-                    Check.That(window.Resources.MergedDictionaries.Single() == ColorSet.Cyberpunk.Resources && ((System.Windows.Media.SolidColorBrush)window.Resources["Accent"]).Color == ColorSet.Cyberpunk.Games, "another theme");
+                    Look.Use(ColorSet.WindowsLight);
+                    Check.That(window.Resources.MergedDictionaries.Single() == ColorSet.WindowsLight.Resources && ((System.Windows.Media.SolidColorBrush)window.Resources["Accent"]).Color == ColorSet.WindowsLight.Games, "the light colors");
                 }
-                finally { Look.Use(before); }
+                finally { Look.Use(ColorSet.WindowsDark); }
                 var fan = FanPicture.Of(Look.Colors, 180);
-                Check.That(fan.IsFrozen && fan == FanPicture.Of(Look.Colors, 180.2) && fan != FanPicture.Of(ColorSet.WindowsLight, 180), "one picture of the fan for each theme and size");
+                Check.That(fan.IsFrozen && fan == FanPicture.Of(Look.Colors, 180.2) && fan != FanPicture.Of(ColorSet.WindowsLight, 180), "one picture of the fan for each size, in light and dark");
             });
         }
     }

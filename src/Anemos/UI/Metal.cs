@@ -7,8 +7,8 @@ using System.Windows.Media;
 namespace Anemos.UI
 {
     /// <summary>
-    /// The brushes of a metal: a face that reflects the sky above a dark horizon, an edge that takes the light from above, and a soft shadow. Every theme has
-    /// its own, and any color can be one too, like anodized aluminium. They are frozen and made once.
+    /// The brushes of a metal: a face that reflects the sky above a dark horizon, an edge that takes the light from above, and a soft shadow. The light and
+    /// the dark colors have their own, and any color can be one too, like anodized aluminium. They are frozen and made once.
     /// </summary>
     internal sealed class Metal
     {
@@ -39,7 +39,7 @@ namespace Anemos.UI
             return brush;
         }
 
-        /// <summary>A metal of that color. On a light theme it stays dark enough to be seen.</summary>
+        /// <summary>A metal of that color. With the light colors it stays dark enough to be seen.</summary>
         public static Metal Of(Color color, bool dark)
         {
             if (tinted.TryGetValue((color, dark), out Metal made)) return made;

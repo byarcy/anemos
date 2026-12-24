@@ -244,14 +244,6 @@ namespace Anemos.Control
             Persist();
         });
 
-        public ThemeChoice Theme { get { lock (settings) return settings.Theme; } }
-
-        public void SetTheme(ThemeChoice theme) => Post(() =>
-        {
-            lock (settings) settings.Theme = theme;
-            Persist();
-        });
-
         public ScreenSettings ScreenSettings { get { lock (settings) return settings.Screen; } }
 
         /// <summary>The file is written when this returns.</summary>

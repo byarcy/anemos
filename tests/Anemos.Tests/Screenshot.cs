@@ -15,18 +15,16 @@ namespace Anemos.Tests
     /// <summary>"--screenshots folder": saves pictures of the window fed by a simulated laptop.</summary>
     internal static class Screenshot
     {
-        private static readonly ThemeChoice[] Themes = { ThemeChoice.Synthwave, ThemeChoice.Cyberpunk, ThemeChoice.Light, ThemeChoice.Dark };
-
-        /// <param name="part">"themes" or "states" for one half, so that both can run at the same time.</param>
+        /// <param name="part">"looks" or "states" for one half, so that both can run at the same time.</param>
         public static int Run(string folder, string part = null)
         {
             Directory.CreateDirectory(folder);
-            bool themes = part != "states", states = part != "themes";
-            foreach (var theme in Themes)
+            bool looks = part != "states", states = part != "looks";
+            foreach (var colors in LookTests.Both)
             {
-                if (!themes) break;
-                Look.Use(theme);
-                string end = "-" + theme.ToString().ToLowerInvariant() + ".png";
+                if (!looks) break;
+                Look.Use(colors);
+                string end = "-" + colors.Name.ToLowerInvariant() + ".png";
                 SaveMeters(Path.Combine(folder, "meters" + end));
                 SaveIcons(Path.Combine(folder, "icons" + end));
                 SaveMenu(Path.Combine(folder, "menu" + end));
@@ -38,7 +36,7 @@ namespace Anemos.Tests
                 SaveDrawings(Path.Combine(folder, "drawings" + end));
                 SaveKeyNotices(Path.Combine(folder, "keys" + end));
             }
-            Look.Use(ThemeChoice.Synthwave);
+            Look.Use(ColorSet.WindowsDark);
             var laptop = new FakeLaptop { Cpu = 74, Gpu = 61 };
             var screen = new FakeScreen();
             var screens = FakeScreen.Manager(screen);
@@ -64,7 +62,7 @@ namespace Anemos.Tests
                     Save(window, Path.Combine(folder, $"tab-{tab}.png".ToLowerInvariant()));
                 }
 
-                if (themes) foreach (string range in new[] { "RangeHour", "RangeDay" })
+                if (looks) foreach (string range in new[] { "RangeHour", "RangeDay" })
                 {
                     Open("ActivityTab");
                     Press(window, range);
@@ -72,7 +70,7 @@ namespace Anemos.Tests
                     Wait(0.5);
                     Save(window, Path.Combine(folder, range + ".png"));
                 }
-                if (themes) SaveProfiles(window, manager, Path.Combine(folder, "profiles-empty.png"));
+                if (looks) SaveProfiles(window, manager, Path.Combine(folder, "profiles-empty.png"));
                 foreach (int i in new[] { 0, 1, 2 })
                 {
                     var values = ModeSettings.Default(Settings.AllModes[i]);
@@ -80,21 +78,20 @@ namespace Anemos.Tests
                     if (i == 2) { values.GpuClock = 1200; values.GpuClockAuto = true; values.Laptop = LaptopMode.Performance; values.ShortWatts = 120; }
                     manager.SaveProfile(new[] { "Reading at night", "Evening games", "WWWWWWWWWWWWWWWWWWWWWWWW" }[i], values);
                 }
-                foreach (var theme in Themes)
+                foreach (var colors in LookTests.Both)
                 {
-                    if (!themes) continue;
-                    Look.Use(theme);
-                    SaveProfiles(window, manager, Path.Combine(folder, $"profiles-{theme}.png".ToLowerInvariant()));
-                    if (theme == ThemeChoice.Synthwave) continue;
+                    if (!looks) continue;
+                    Look.Use(colors);
+                    SaveProfiles(window, manager, Path.Combine(folder, $"profiles-{colors.Name}.png".ToLowerInvariant()));
                     manager.SetLights(new LightSettings { Enabled = true, Effect = LightEffect.Static, ModeColor = false });
                     foreach (string tab in new[] { "Home", "Modes", "Lights", "Screen", "Battery", "Activity", "Look", "About" })
                     {
                         Open(tab + "Tab");
                         Wait(0.6);
-                        Save(window, Path.Combine(folder, $"{theme}-{tab}.png".ToLowerInvariant()));
+                        Save(window, Path.Combine(folder, $"{colors.Name}-{tab}.png".ToLowerInvariant()));
                     }
                 }
-                Look.Use(ThemeChoice.Synthwave);
+                Look.Use(ColorSet.WindowsDark);
                 manager.SetLights(new LightSettings());
 
                 if (!states)

@@ -21,10 +21,7 @@ namespace Anemos.Hardware
 
         /// <summary>"--screen-question 15 75": 15 s to answer, and 75 Hz is missing.</summary>
         public static int Ask(string[] arguments) => ChildProcess.Answer(log =>
-        {
-            Look.Use(Config.Settings.Load(Config.Settings.DefaultPath, log).Theme);
-            return KeepWindow.Ask(arguments.Skip(1).Select(int.Parse).ToArray(), TimeSpan.FromSeconds(int.Parse(arguments[0])), log) ? KeepAnswer : "";
-        });
+            KeepWindow.Ask(arguments.Skip(1).Select(int.Parse).ToArray(), TimeSpan.FromSeconds(int.Parse(arguments[0])), log) ? KeepAnswer : "");
 
         private static string Execute(string command, int[] numbers, Action<string> log)
         {

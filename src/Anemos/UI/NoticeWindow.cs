@@ -56,7 +56,7 @@ namespace Anemos.UI
             text.Text = message;
             text.Foreground = new SolidColorBrush(Palette.Text);
             box.Background = new SolidColorBrush(Palette.Card) { Opacity = 0.96 };
-            box.CornerRadius = new CornerRadius(Look.Colors.Round);
+            box.CornerRadius = Palette.Round;
             box.BorderBrush = new SolidColorBrush(accent);
             timer.Stop();
             timer.Interval = time ?? TimeFor(message);

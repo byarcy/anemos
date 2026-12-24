@@ -17,9 +17,6 @@ namespace Anemos.Config
     /// <summary>What the key with the Predator logo does. With <see cref="Nothing"/>, Anemos leaves it to other programs.</summary>
     public enum PredatorUse { Open, Overlay, Nothing }
 
-    /// <summary>Windows follows the light or dark mode of Windows.</summary>
-    public enum ThemeChoice { Windows, Light, Dark, Synthwave, Cyberpunk }
-
     /// <summary>The configuration file. Missing or invalid values fall back to the defaults.</summary>
     public sealed class Settings
     {
@@ -64,8 +61,6 @@ namespace Anemos.Config
 
         /// <summary>Caps Lock, the touchpad and the other special keys show a short notice.</summary>
         public bool KeyNotices { get; set; } = true;
-
-        public ThemeChoice Theme { get; set; } = ThemeChoice.Synthwave;
 
         /// <summary>Where the overlay goes. Top right by default: games often show their frame rate top left.</summary>
         public OverlayCorner OverlayCorner { get; set; } = OverlayCorner.TopRight;
@@ -167,7 +162,7 @@ namespace Anemos.Config
 
         public string ToJson()
         {
-            var file = new FileData { Modes = new List<ModeData>(), TrayMeters = TrayMeters, Overlay = Overlay != OverlayView.Off, OverlayCompact = Overlay == OverlayView.Compact, OverlayShortcut = OverlayShortcut.ToString(), PositionShortcut = PositionShortcut.ToString(), FnLockShortcut = FnLockShortcut.ToString(), FnLock = FnLock, PredatorKey = PredatorKey.ToString(), KeyNotices = KeyNotices, Theme = Theme.ToString(), OverlayCorner = OverlayCorner.ToString(), BatteryLimit = BatteryLimit, DailyOnBattery = DailyOnBattery, RememberMode = RememberMode, LastMode = LastMode?.ToString(), ActivityLog = ActivityLog, FrameRates = FrameRates, Lights = LightData.From(lights), Screen = ScreenData.From(screen),
+            var file = new FileData { Modes = new List<ModeData>(), TrayMeters = TrayMeters, Overlay = Overlay != OverlayView.Off, OverlayCompact = Overlay == OverlayView.Compact, OverlayShortcut = OverlayShortcut.ToString(), PositionShortcut = PositionShortcut.ToString(), FnLockShortcut = FnLockShortcut.ToString(), FnLock = FnLock, PredatorKey = PredatorKey.ToString(), KeyNotices = KeyNotices, OverlayCorner = OverlayCorner.ToString(), BatteryLimit = BatteryLimit, DailyOnBattery = DailyOnBattery, RememberMode = RememberMode, LastMode = LastMode?.ToString(), ActivityLog = ActivityLog, FrameRates = FrameRates, Lights = LightData.From(lights), Screen = ScreenData.From(screen),
                 GraphicsInUse = GraphicsInUse?.ToString(), GraphicsBoot = GraphicsBoot == null ? (long?)null : (long)(GraphicsBoot.Value - Epoch).TotalSeconds };
             foreach (var mode in AllModes)
             {
@@ -203,7 +198,6 @@ namespace Anemos.Config
             // The names must be the ones that Anemos writes: numbers are read by TryParse too.
             if (Enum.TryParse(file?.PredatorKey, false, out PredatorUse use) && use.ToString() == file.PredatorKey && Enum.IsDefined(typeof(PredatorUse), use)) settings.PredatorKey = use;
             settings.KeyNotices = file?.KeyNotices ?? true;
-            if (file?.Theme != null && Array.IndexOf(Enum.GetNames(typeof(ThemeChoice)), file.Theme) >= 0) settings.Theme = (ThemeChoice)Enum.Parse(typeof(ThemeChoice), file.Theme);
             if (file?.OverlayCorner != null && Array.IndexOf(Enum.GetNames(typeof(OverlayCorner)), file.OverlayCorner) >= 0)
                 settings.OverlayCorner = (OverlayCorner)Enum.Parse(typeof(OverlayCorner), file.OverlayCorner);
             settings.BatteryLimit = file?.BatteryLimit;
@@ -310,7 +304,6 @@ namespace Anemos.Config
             [DataMember(Name = "overlayCorner", Order = 13, EmitDefaultValue = false)] public string OverlayCorner { get; set; }
             [DataMember(Name = "overlayCompact", Order = 14)] public bool? OverlayCompact { get; set; }
             [DataMember(Name = "overlayShortcut", Order = 15)] public string OverlayShortcut { get; set; }
-            [DataMember(Name = "theme", Order = 16)] public string Theme { get; set; }
             [DataMember(Name = "rememberMode", Order = 17)] public bool? RememberMode { get; set; }
             [DataMember(Name = "lastMode", Order = 18, EmitDefaultValue = false)] public string LastMode { get; set; }
             [DataMember(Name = "fnLock", Order = 23)] public bool? FnLock { get; set; }

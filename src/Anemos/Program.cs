@@ -276,7 +276,6 @@ namespace Anemos
                 e.Handled = true;       // the window is not worth losing the fan control
             };
 
-            Look.Use(manager.Theme);
             var window = new MainWindow(manager, screens) { History = history, AtLogon = Installer.AtLogon };
             var notice = new NoticeWindow();
             var keyNotice = new KeyNotice { Below = () => notice.IsVisible ? notice.ActualHeight : 0 };

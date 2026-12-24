@@ -14,7 +14,7 @@ using Anemos.UI;
 
 namespace Anemos.Tests
 {
-    /// <summary>The readings, the charts, the themes, the overlay shortcut and the color palette.</summary>
+    /// <summary>The readings, the charts, light and dark, the overlay shortcut and the color palette.</summary>
     public static class MonitorTests
     {
         public static void ReadsActivityFilesOldAndNew()
@@ -118,9 +118,7 @@ namespace Anemos.Tests
         public static void SettingsKeepTheLook()
         {
             var usual = Settings.FromJson("{\"overlay\":true,\"windowWidth\":700,\"windowHeight\":900}");
-            Check.That(usual.Overlay == OverlayView.Full && usual.Theme == ThemeChoice.Synthwave && usual.OverlayShortcut.ToString() == "Ctrl+Shift+F9", "an older file");
-            foreach (ThemeChoice theme in Enum.GetValues(typeof(ThemeChoice)))
-                Check.Equal(theme, Settings.FromJson(new Settings { Theme = theme }.ToJson()).Theme, "theme");
+            Check.That(usual.Overlay == OverlayView.Full && usual.OverlayShortcut.ToString() == "Ctrl+Shift+F9", "an older file");
             foreach (OverlayView view in Enum.GetValues(typeof(OverlayView)))
                 Check.Equal(view, Settings.FromJson(new Settings { Overlay = view }.ToJson()).Overlay, "overlay");
             var keys = new Settings { OverlayShortcut = Shortcut.Create(ModifierKeys.Alt, Key.F7) };
@@ -136,8 +134,10 @@ namespace Anemos.Tests
             Check.Equal("False Fn+B", $"{Settings.FromJson("{}").FnLock} {Settings.FromJson("{}").FnLockShortcut}", "the Fn lock in an older file");
             Check.Equal("Fn+B", Settings.FromJson(new Settings().ToJson()).FnLockShortcut.ToString(), "its usual keys");
             Check.Equal("Alt+F6", Position(new Settings { PositionShortcut = Shortcut.Create(ModifierKeys.Alt, Key.F6) }.ToJson()), "the shortcut of the position");
-            foreach (string wrong in new[] { "\"dark\"", "\"2\"", "\"Pink\"", "null" })
-                Check.Equal(ThemeChoice.Synthwave, Settings.FromJson("{\"theme\":" + wrong + ",\"overlayShortcut\":\"A\"}").Theme, $"theme {wrong}");
+            // Versions before v0.17 saved a theme. The rest of such a file must be read, and the theme goes away when it is saved again.
+            var themed = Settings.FromJson("{\"trayMeters\":false,\"overlay\":true,\"overlayShortcut\":\"Alt+F7\",\"theme\":\"Cyberpunk\",\"rememberMode\":true,\"lastMode\":\"Games\",\"keyNotices\":false}");
+            Check.That(!themed.TrayMeters && themed.Overlay == OverlayView.Full && themed.OverlayShortcut.ToString() == "Alt+F7" && themed.RememberMode && themed.LastMode == ModeId.Games && !themed.KeyNotices, "a file with a theme");
+            Check.That(!themed.ToJson().Contains("heme"), "the theme is not saved again");
         }
 
         public static void TemperatureLevels()
@@ -151,7 +151,7 @@ namespace Anemos.Tests
             Check.Equal("under 60|60 to 74|75 to 89|90 or more", string.Join("|", new[] { Heat.Cool, Heat.Normal, Heat.Warm, Heat.Hot }.Select(heat => HeatLevel.Describe(HeatSource.Cpu, heat))), "table");
         }
 
-        public static void EveryIconExistsInEveryTheme()
+        public static void EveryIconExists()
         {
             var icons = typeof(IconSet).GetFields().Where(field => field.IsLiteral && field.FieldType == typeof(string)).Select(field => (string)field.GetRawConstantValue())
                 .Concat(Enum.GetNames(typeof(LightEffect))).ToList();
@@ -240,31 +240,54 @@ namespace Anemos.Tests
 
         private static void Click(FrameworkElement button) => button.RaiseEvent(new RoutedEventArgs(ButtonBase.ClickEvent));
 
-        public static void ThemesChangeWithoutRestarting()
+        public static void LightAndDarkChangeWithoutRestarting()
         {
-            var settings = new Settings();
+            Check.That(LookTests.Both.Contains(Look.OfWindows()), "the colors that Windows says");
             try
             {
                 WithWindow((window, manager) =>
                 {
-                    manager.Start(TimeSpan.Zero);
-                    ((TabControl)window.FindName("Pages")).SelectedItem = window.FindName("LookTab");
-                    Screenshot.Wait(0.3);
-                    var choices = ((Panel)window.FindName("Themes")).Children.OfType<RadioButton>().ToList();
-                    Check.Equal(5, choices.Count, "themes");
-                    Check.That(choices[(int)ThemeChoice.Synthwave].IsChecked == true, "the usual theme is marked");
-                    Click(choices[(int)ThemeChoice.Light]);
-                    Screenshot.Wait(0.5);
-                    Check.Equal(ColorSet.WindowsLight.Text, ((System.Windows.Media.SolidColorBrush)window.Foreground).Color, "text color of the window");
-                    Check.That(choices[(int)ThemeChoice.Light].IsChecked == true && manager.Theme == ThemeChoice.Light, "the choice is kept");
                     var overlay = new OverlayWindow();
                     overlay.Update(new Snapshot { ShownCpu = 95 });
-                    Click(choices[(int)ThemeChoice.Cyberpunk]);
-                    Check.Equal(ColorSet.Cyberpunk, Look.Colors, "colors");
+                    Color Of(Brush brush) => ((SolidColorBrush)brush).Color;
+                    foreach (var colors in new[] { ColorSet.WindowsLight, ColorSet.WindowsDark })
+                    {
+                        Look.Use(colors);
+                        Screenshot.Wait(0.3);
+                        Check.Equal(colors.Text, Of(window.Foreground), $"{colors.Name}: text of the window");
+                        Check.Equal(colors.Back, Of(window.Background), $"{colors.Name}: background of the window");
+                        Check.Equal(colors.Back, Of(((Border)overlay.Content).Background), $"{colors.Name}: background of the overlay");
+                    }
                     overlay.Close();
-                }, settings);
+                });
             }
-            finally { Look.Use(ThemeChoice.Synthwave); }
+            finally { Look.Use(ColorSet.WindowsDark); }
+        }
+
+        /// <summary>A text that gets less height than it needs loses the lower part of letters such as "g".</summary>
+        public static void NoTextIsCut()
+        {
+            var cut = new List<string>();
+            WithWindow((window, manager) =>
+            {
+                window.Overlay = new OverlayWindow();
+                var pages = (TabControl)window.FindName("Pages");
+                foreach (TabItem tab in pages.Items)
+                {
+                    pages.SelectedItem = tab;
+                    Screenshot.Wait(0.3);
+                    foreach (var text in WindowTests.Inside<TextBlock>(window).Where(one => one.IsVisible && !string.IsNullOrEmpty(one.Text)))
+                        for (var part = (FrameworkElement)text; part != null && !(part is ScrollContentPresenter); part = VisualTreeHelper.GetParent(part) as FrameworkElement)
+                        {
+                            Rect? clip = System.Windows.Controls.Primitives.LayoutInformation.GetLayoutClip(part)?.Bounds;
+                            if (clip == null) continue;
+                            Rect needs = text.TransformToAncestor(window).TransformBounds(new Rect(text.RenderSize)), given = part.TransformToAncestor(window).TransformBounds(clip.Value);
+                            if (given.Bottom < needs.Bottom - 0.1 || given.Top > needs.Top + 0.1 || part == text && clip.Value.Height < text.DesiredSize.Height - text.Margin.Top - text.Margin.Bottom - 0.1)
+                                cut.Add($"{tab.Header}, \"{text.Text}\": {part.GetType().Name} {part.Name} gives {given.Top:0.00} to {given.Bottom:0.00}, and the text goes from {needs.Top:0.00} to {needs.Bottom:0.00}");
+                        }
+                }
+            });
+            Check.That(cut.Count == 0, $"{cut.Count} texts are cut:\n" + string.Join("\n", cut.Take(40)));
         }
 
         internal sealed class FakeLogonStart : Setup.ILogonStart
@@ -482,9 +505,9 @@ namespace Anemos.Tests
             };
             try
             {
-                foreach (ThemeChoice theme in new[] { ThemeChoice.Dark, ThemeChoice.Cyberpunk })
+                foreach (ColorSet look in LookTests.Both)
                 {
-                    Look.Use(theme);
+                    Look.Use(look);
                     var chip = new FakeLights();
                     var settings = new Settings { Lights = new LightSettings { Enabled = true, Brightness = 45, ModeColor = false, LogoEffect = LightEffect.Off } };
                     WithWindow((window, manager) =>
@@ -496,7 +519,7 @@ namespace Anemos.Tests
                         var zones = ((Panel)window.FindName("KeyboardParts")).Children.OfType<RadioButton>().ToList();
                         var whole = ((Panel)window.FindName("WholePart")).Children.OfType<RadioButton>().Single();
                         var swatches = ((Panel)window.FindName("Swatches")).Children.OfType<Button>().ToList();
-                        void Try(string name, Action action) { try { action(); } catch (Exception error) { problems.Add($"{theme}, {name}: {error.Message}"); } }
+                        void Try(string name, Action action) { try { action(); } catch (Exception error) { problems.Add($"{look.Name}, {name}: {error.Message}"); } }
                         byte[][] Keys() => chip.Last.Where(report => report[1] == LightReport.Keyboard).ToArray();
                         string Colors() => string.Join(" ", Keys().Select(report => $"{report[6]:X2}{report[7]:X2}{report[8]:X2}/{report[9]:X}"));
                         foreach (var from in effects)
@@ -538,7 +561,7 @@ namespace Anemos.Tests
                     }, settings, chip);
                 }
             }
-            finally { Look.Use(ThemeChoice.Synthwave); }
+            finally { Look.Use(ColorSet.WindowsDark); }
             Check.That(problems.Count == 0, $"{problems.Count} problems:\n" + string.Join("\n", problems.Take(40)));
         }
 

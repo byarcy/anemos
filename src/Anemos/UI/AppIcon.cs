@@ -9,7 +9,7 @@ using System.IO;
 namespace Anemos.UI
 {
     /// <summary>
-    /// The icon of the application: an A whose bar is a line of wind. It is the same in every theme. It is drawn in code, so the repository holds no
+    /// The icon of the application: an A whose bar is a line of wind. It is the same in light and dark. It is drawn in code, so the repository holds no
     /// binary files: the AppIcon project uses this file too, and writes the icon that goes inside the executables.
     /// </summary>
     public static class AppIcon

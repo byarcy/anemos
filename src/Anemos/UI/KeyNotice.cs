@@ -10,7 +10,7 @@ using Anemos.Hardware;
 namespace Anemos.UI
 {
     /// <summary>
-    /// What a key did: an icon with two short lines, without a box, near the bottom of the screen. A thin edge in the background color of the theme
+    /// What a key did: an icon with two short lines, without a box, near the bottom of the screen. A thin edge in the background color of the window
     /// keeps it readable over anything. Clicks go through it and it never takes the focus.
     /// </summary>
     internal sealed class KeyNotice : Window
@@ -119,7 +119,7 @@ namespace Anemos.UI
 
             protected override void OnRender(DrawingContext drawing)
             {
-                var edge = Metal.Solid(Palette.Night);
+                var edge = Metal.Solid(Palette.Back);
                 var fill = Metal.Solid(color);
                 var place = new Rect((ActualWidth - IconSize) / 2, Edge, IconSize, IconSize);
                 ThemeIcon.DrawEdge(drawing, icon, place, edge, Edge);
