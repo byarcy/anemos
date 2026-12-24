@@ -116,7 +116,7 @@ namespace Anemos.Control
             }
         }
 
-        /// <summary>On exit and before sleep. Waits for a call in flight, so that a limit cannot land after the reset.</summary>
+        /// <summary>On exit and before hibernation. Waits for a call in flight, so that a limit cannot land after the reset.</summary>
         public void ResetNow()
         {
             generation++;

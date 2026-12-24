@@ -45,7 +45,9 @@ These rules decide what Anemos may write to the laptop. Every change to the code
 - Only to lower the highest graphics clock, to a value from 900 to 2500 MHz. The lowest clock stays the one of the GPU.
 - Never memory clocks, clock offsets, voltages, power limits or undocumented NVIDIA calls.
 - A mode has a limit only if the user chose it, fixed or automatic.
-- Remove the limit on exit, on error, at the end of the Windows session, before sleep and in a mode without one.
+- Remove the limit on exit, on error, at the end of the Windows session, before hibernation and in a mode without one.
+- During the usual sleep (Modern Standby) the limit stays, because Windows does not tell Anemos that it comes. After it, set the limit
+  again, or remove it if the mode no longer needs it.
 - Check under load that the clock stays at or below the limit. If that cannot be checked, remove it.
 - If `nvidia-smi` does not say whether it set a limit, treat it as set, and remove it.
 - Do not use it together with another tool that sets GPU clocks: the last one wins.

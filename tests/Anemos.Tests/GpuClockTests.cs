@@ -337,7 +337,7 @@ namespace Anemos.Tests
             var bench = new Bench();
             bench.Keeper.Want(1500);
             bench.Passes(1, true);
-            bench.Keeper.ResetNow();        // before sleep
+            bench.Keeper.ResetNow();        // before hibernation
             bench.Keeper.Resumed();
             bench.Passes(1, true);
             Check.Equal(2, bench.Gpu.Count("lock 1500"), "the limit comes back");
