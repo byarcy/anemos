@@ -49,6 +49,7 @@ namespace Anemos.UI
                 picture.Children.Add(new TextBlock { Text = choice.ToString(), HorizontalAlignment = HorizontalAlignment.Center, Margin = new Thickness(0, 4, 0, 0), FontSize = 13 });
                 var option = new RadioButton { Style = (Style)window.FindResource("BoxChoice"), GroupName = "Theme", Padding = new Thickness(4, 5, 4, 3), Content = picture };
                 AutomationProperties.SetName(option, choice.ToString());
+                if (choice == ThemeChoice.Windows) option.ToolTip = "Follows the light or dark mode of the system";
                 option.Click += (sender, e) => window.ChooseTheme(choice);
                 themes[choice] = option;
                 window.Themes.Children.Add(option);
@@ -154,7 +155,7 @@ namespace Anemos.UI
             ShortcutUse? wanted = asking == use ? (ShortcutUse?)null : use;
             shortcutProblem = null;
             // The button that loses the focus stops asking, so this comes first.
-            if (wanted != null) (use == ShortcutUse.View ? window.ChangeShortcut : window.ChangePosition).Focus();
+            if (wanted != null) (use == ShortcutUse.View ? window.ChangeShortcut : use == ShortcutUse.Position ? window.ChangePosition : window.ChangeFn).Focus();
             asking = wanted;
             ShowShortcut();
         }
@@ -174,8 +175,9 @@ namespace Anemos.UI
             if (key == Key.Tab) return false;
             if (new[] { Key.LeftCtrl, Key.RightCtrl, Key.LeftAlt, Key.RightAlt, Key.LeftShift, Key.RightShift, Key.LWin, Key.RWin }.Contains(key)) return true;        // the rest comes next
             Shortcut wanted = Shortcut.Create(modifiers, key);
-            if (wanted == null) shortcutProblem = "Use Ctrl or Alt with a function key, or two of Ctrl, Alt and Shift with a letter or a digit.";
-            else if (Other(use).ToString() == wanted.ToString()) shortcutProblem = $"{wanted} is the other shortcut of the overlay. Press other keys, or Esc.";
+            if (wanted == null) shortcutProblem = "Use Fn+B, Ctrl or Alt with an F key, or two of Ctrl, Alt and Shift with a letter or digit.";
+            else if (Enum.GetValues(typeof(ShortcutUse)).Cast<ShortcutUse>().Any(other => other != use && window.ShortcutFor(other).ToString() == wanted.ToString()))
+                shortcutProblem = $"{wanted} is another shortcut of Anemos. Press other keys, or Esc.";
             else if (!window.UseShortcut(use, wanted)) shortcutProblem = $"{wanted} belongs to another program. Press other keys, or Esc.";
             else
             {
@@ -189,8 +191,6 @@ namespace Anemos.UI
             return true;
         }
 
-        private Shortcut Other(ShortcutUse use) => window.ShortcutFor(use == ShortcutUse.View ? ShortcutUse.Position : ShortcutUse.View);
-
         /// <param name="saved">The keys that were chosen now, because the settings get them a moment later.</param>
         private void ShowShortcut(ShortcutUse changed = ShortcutUse.View, Shortcut saved = null)
         {
@@ -203,7 +203,10 @@ namespace Anemos.UI
             }
             Row(ShortcutUse.View, window.ShortcutKeys, window.ChangeShortcut);
             Row(ShortcutUse.Position, window.PositionKeys, window.ChangePosition);
-            window.ShortcutNote.Text = asking != null && shortcutProblem != null ? shortcutProblem
+            Row(ShortcutUse.FnLock, window.FnKeys, window.ChangeFn);
+            window.FnNote.Text = asking == ShortcutUse.FnLock && shortcutProblem != null ? shortcutProblem
+                : "F1 to F8 and F10 do what is drawn on them, without Fn. F8 looks for wireless displays.";
+            window.ShortcutNote.Text = asking != null && asking != ShortcutUse.FnLock && shortcutProblem != null ? shortcutProblem
                 : "The first one changes between Full, Compact and Off. Games need a borderless window.";
         }
 

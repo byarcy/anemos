@@ -99,6 +99,15 @@ for it: the next start of Anemos reads them.
   the messages of the keyboard, until that key is released or for 1.5 s. It checks if each one is about that key and keeps nothing of
   the others. There is no keyboard hook.
 - Both keys go to the same program. For another program to use the Predator key, turn off the key and the on-screen display.
+- **Fn lock:** F1 to F8 and F10 do what is drawn on them without Fn. The keyboard cannot do it, so Anemos asks Windows for those keys and does their
+  work: volume, microphone, brightness of the screen, choice of displays, wireless displays (F8) and touchpad. A switch in the Look tab and a shortcut
+  change it.
+  - With Ctrl, Alt or Shift they are still F keys. The key alone does not reach other programs while the lock is on, for example F5 to reload a page.
+  - The usual shortcut is Fn + B. The keyboard sends the Pause key for it, so the Pause key of another keyboard does the same, and other programs do
+    not get that key.
+  - F9, F11 and F12 stay as they are. Windows has no public way for the flight mode and keeps F12 for itself.
+  - F10 uses the shortcut of Windows for the touchpad, and Fn + F10 the switch of the laptop. They are separate: if one of them turned the touchpad
+    off, the same one turns it on.
 - Caps Lock and Num Lock are read about seven times per second, because Windows announces no change.
 - The level of the keyboard light cannot be read, so the notice only says brighter or dimmer. At the next change of mode or of the lights, Anemos
   writes its own brightness again.

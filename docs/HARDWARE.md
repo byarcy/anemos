@@ -163,6 +163,13 @@ Windows or the laptop does what these keys say. They only announce it, each one 
 | Caps Lock and Num Lock | `IOCTL_KEYBOARD_QUERY_INDICATORS` on the laptop's own keyboard, opened without any access right |
 | F8 | The keyboard itself sends Windows + L |
 
+- F1 to F12 are plain F keys, and do what is drawn on them only with Fn. Fn + Esc changes nothing: it is a plain Esc.
+- Fn alone sends nothing. With most keys it changes nothing either: the other letters, Tab, Caps Lock, Space, Backspace, Delete, the arrows, the
+  Predator key and the mode key send the same as without it. The manual does not mention these three:
+  - Fn + B is the Pause key.
+  - Fn + S is Scroll Lock. It turns on and off also when a program has the key as its shortcut.
+  - Fn + Q is Print Screen, with scan code `54`.
+- Windows refuses F12 alone in `RegisterHotKey` (error 1409).
 - `RegisterHotKey` accepts the number `0xFF`. It hears the Predator key and Fn + Windows key without a hook, but it does not say which one. After
   it, raw input only gets the release of the key, and its scan code says it.
 - The two share that number, so Windows gives both to one program.

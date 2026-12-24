@@ -210,11 +210,27 @@ namespace Anemos.Control
             log($"Frame rates in the activity log {(on ? "on" : "off")}.");
         });
 
-        public Shortcut ShortcutFor(ShortcutUse use) { lock (settings) return use == ShortcutUse.View ? settings.OverlayShortcut : settings.PositionShortcut; }
+        public Shortcut ShortcutFor(ShortcutUse use) { lock (settings) return use == ShortcutUse.View ? settings.OverlayShortcut : use == ShortcutUse.Position ? settings.PositionShortcut : settings.FnLockShortcut; }
 
         public void SetShortcut(ShortcutUse use, Shortcut shortcut) => Post(() =>
         {
-            lock (settings) { if (use == ShortcutUse.View) settings.OverlayShortcut = shortcut; else settings.PositionShortcut = shortcut; }
+            lock (settings)
+            {
+                if (use == ShortcutUse.View) settings.OverlayShortcut = shortcut;
+                else if (use == ShortcutUse.Position) settings.PositionShortcut = shortcut;
+                else settings.FnLockShortcut = shortcut;
+            }
+            Persist();
+        });
+
+        /// <summary>Never in a session that writes nothing: some of those keys change the screen.</summary>
+        public bool FnLock { get { lock (settings) return settings.FnLock && CanLockFn; } }
+
+        public bool CanLockFn => readOnlyReason == null;
+
+        public void SetFnLock(bool on) => Post(() =>
+        {
+            lock (settings) settings.FnLock = on;
             Persist();
         });
 

@@ -1060,7 +1060,6 @@
                         <StackPanel>
                             <ContentControl Style="{StaticResource CardTitle}" Content="Theme" ui:Glyph.Icon="&#xE771;" Margin="0,0,0,8" />
                             <UniformGrid x:Name="Themes" Columns="5" Margin="-3,0" />
-                            <TextBlock Style="{StaticResource Small}" Margin="0,6,0,0" Text="Windows follows the light or dark mode of the system." />
                         </StackPanel>
                     </Border>
                     <Border Style="{StaticResource CardBox}">
@@ -1094,8 +1093,6 @@
                                     </StackPanel>
                                 </Border>
                             </Grid>
-                            <TextBlock x:Name="PredatorNote" Style="{StaticResource Small}" Margin="0,6,0,0" Visibility="Collapsed"
-                                       Text="To use the key in another program, also turn off the on-screen display." />
                             <Grid Margin="0,12,0,0">
                                 <ContentControl Style="{StaticResource CardTitle}" Content="On-screen display" ui:Glyph.Icon="&#xE765;" />
                                 <Border Style="{StaticResource Segments}">
@@ -1105,8 +1102,22 @@
                                     </StackPanel>
                                 </Border>
                             </Grid>
-                            <TextBlock Style="{StaticResource Small}" Margin="0,8,0,0"
+                            <TextBlock x:Name="PredatorNote" Style="{StaticResource Small}" Margin="0,8,0,0" Visibility="Collapsed"
+                                       Text="To use the Predator key in another program, also turn off the on-screen display." />
+                            <TextBlock x:Name="NoticesNote" Style="{StaticResource Small}" Margin="0,8,0,0"
                                        Text="For Caps Lock, Num Lock, Windows key lock, touchpad, keyboard light and microphone." />
+                            <DockPanel Margin="0,12,0,0">
+                                <Border Style="{StaticResource Segments}" DockPanel.Dock="Right" Margin="8,0,0,0">
+                                    <StackPanel x:Name="FnChoices" Orientation="Horizontal">
+                                        <RadioButton x:Name="FnOn" Style="{StaticResource Segment}" GroupName="FnLock" Content="On" Click="Fn_Click" />
+                                        <RadioButton x:Name="FnOff" Style="{StaticResource Segment}" GroupName="FnLock" Content="Off" IsChecked="True" Click="Fn_Click" />
+                                    </StackPanel>
+                                </Border>
+                                <Button x:Name="ChangeFn" Style="{StaticResource FlatButton}" DockPanel.Dock="Right" Padding="12,4" Content="Change" Click="ChangeShortcut_Click" LostKeyboardFocus="ChangeShortcut_LostFocus" />
+                                <StackPanel x:Name="FnKeys" Orientation="Horizontal" DockPanel.Dock="Right" VerticalAlignment="Center" />
+                                <ContentControl Style="{StaticResource CardTitle}" Content="Fn lock" ui:Glyph.Icon="FnLock" />
+                            </DockPanel>
+                            <TextBlock x:Name="FnNote" Style="{StaticResource Small}" Margin="0,8,0,0" />
                         </StackPanel>
                     </Border>
                     <Border x:Name="OverlayCard" Style="{StaticResource CardBox}" Visibility="Collapsed">

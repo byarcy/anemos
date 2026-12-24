@@ -100,18 +100,19 @@ namespace Anemos.Tests
         public static void AcceptsOnlyShortcutsThatDoNotDisturb()
         {
             const ModifierKeys ctrl = ModifierKeys.Control, shift = ModifierKeys.Shift, alt = ModifierKeys.Alt;
-            foreach (var good in new[] { (ctrl | shift, Key.F9), (ctrl, Key.F8), (alt, Key.F9), (ctrl | alt, Key.T), (ctrl | shift, Key.D5) })
+            foreach (var good in new[] { (ctrl | shift, Key.F9), (ctrl, Key.F8), (alt, Key.F9), (ctrl | alt, Key.T), (ctrl | shift, Key.D5), (ModifierKeys.None, Key.Pause) })
             {
                 var shortcut = Shortcut.Create(good.Item1, good.Item2);
                 Check.That(shortcut != null, $"{good} is refused");
                 var copy = Shortcut.Parse(shortcut.ToString());
                 Check.That(copy != null && copy.Key == shortcut.Key && copy.Modifiers == shortcut.Modifiers, $"{shortcut} changes in the file");
             }
-            foreach (var bad in new[] { (ctrl, Key.C), (shift, Key.F9), (ModifierKeys.None, Key.F9), (alt, Key.F4), (ctrl | ModifierKeys.Windows, Key.F9), (ctrl | shift, Key.Space) })
+            foreach (var bad in new[] { (ctrl, Key.C), (shift, Key.F9), (ModifierKeys.None, Key.F9), (alt, Key.F4), (ctrl | ModifierKeys.Windows, Key.F9), (ctrl | shift, Key.Space), (ctrl, Key.Pause), (ModifierKeys.None, Key.Scroll) })
                 Check.That(Shortcut.Create(bad.Item1, bad.Item2) == null, $"{bad} is accepted");
-            foreach (string wrong in new[] { null, "", "F9", "Ctrl+", "Ctrl+C", "Ctrl+Shift+5000", "Hyper+F9", "Ctrl+Shift+F9+F9", "ctrl+shift+f9" })
+            foreach (string wrong in new[] { null, "", "F9", "Ctrl+", "Ctrl+C", "Ctrl+Shift+5000", "Hyper+F9", "Ctrl+Shift+F9+F9", "ctrl+shift+f9", "Pause", "Fn+C", "Ctrl+Fn+B" })
                 Check.That(Shortcut.Parse(wrong) == null, $"\"{wrong}\" is accepted");
             Check.Equal("Ctrl+Shift+F9", Shortcut.Default.ToString(), "the usual one");
+            Check.Equal("Fn B", string.Join(" ", Shortcut.DefaultFnLock.Parts), "the keys of the Fn lock");
         }
 
         public static void SettingsKeepTheLook()
@@ -128,6 +129,12 @@ namespace Anemos.Tests
             Check.Equal("Ctrl+Shift+F10", Position("{}"), "the position in an older file");
             Check.Equal("Ctrl+Shift+F9", Position("{\"overlayShortcut\":\"Ctrl+Shift+F10\"}"), "an older file that already uses those keys");
             Check.Equal("Ctrl+Shift+F10", Position("{\"overlayShortcut\":\"Alt+F7\",\"positionShortcut\":\"Alt+F7\"}"), "the same keys twice");
+            var three = Settings.FromJson("{\"overlayShortcut\":\"Fn+B\",\"positionShortcut\":\"Ctrl+Shift+F9\"}");
+            Check.Equal("Ctrl+Shift+F10", three.FnLockShortcut.ToString(), "the Fn lock takes keys that are free");
+            var fn = new Settings { FnLock = true, FnLockShortcut = Shortcut.Create(ModifierKeys.Alt, Key.F5) };
+            Check.Equal("True Alt+F5", $"{Settings.FromJson(fn.ToJson()).FnLock} {Settings.FromJson(fn.ToJson()).FnLockShortcut}", "the Fn lock");
+            Check.Equal("False Fn+B", $"{Settings.FromJson("{}").FnLock} {Settings.FromJson("{}").FnLockShortcut}", "the Fn lock in an older file");
+            Check.Equal("Fn+B", Settings.FromJson(new Settings().ToJson()).FnLockShortcut.ToString(), "its usual keys");
             Check.Equal("Alt+F6", Position(new Settings { PositionShortcut = Shortcut.Create(ModifierKeys.Alt, Key.F6) }.ToJson()), "the shortcut of the position");
             foreach (string wrong in new[] { "\"dark\"", "\"2\"", "\"Pink\"", "null" })
                 Check.Equal(ThemeChoice.Synthwave, Settings.FromJson("{\"theme\":" + wrong + ",\"overlayShortcut\":\"A\"}").Theme, $"theme {wrong}");
@@ -384,7 +391,7 @@ namespace Anemos.Tests
                 var tabs = window.Tabs;
                 Check.That(!tabs.TakeKey(Key.F7, ModifierKeys.Control), "keys do nothing before Change");
                 tabs.AskShortcut(ShortcutUse.View);
-                Check.That(tabs.TakeKey(Key.LeftCtrl, ModifierKeys.Control) && tabs.TakeKey(Key.C, ModifierKeys.Control) && Note().StartsWith("Use Ctrl"), "a usual command is refused");
+                Check.That(tabs.TakeKey(Key.LeftCtrl, ModifierKeys.Control) && tabs.TakeKey(Key.C, ModifierKeys.Control) && Note().StartsWith("Use Fn+B, Ctrl"), "a usual command is refused");
                 Check.That(tabs.TakeKey(Key.F8, ModifierKeys.Control) && Note().Contains("another program"), "keys of another program are refused");
                 tabs.TakeKey(Key.F7, ModifierKeys.Control);
                 Screenshot.Wait(0.5);
@@ -394,7 +401,7 @@ namespace Anemos.Tests
                 Check.That(tabs.TakeKey(Key.Escape, ModifierKeys.None) && !tabs.TakeKey(Key.F9, ModifierKeys.Control), "Esc ends it");
                 tabs.AskShortcut(ShortcutUse.View);
                 tabs.AskShortcut(ShortcutUse.Position);
-                Check.That(tabs.TakeKey(Key.F7, ModifierKeys.Control) && Note().Contains("other shortcut"), "the keys of the other shortcut are refused");
+                Check.That(tabs.TakeKey(Key.F7, ModifierKeys.Control) && Note().Contains("another shortcut"), "the keys of the other shortcut are refused");
                 tabs.TakeKey(Key.F6, ModifierKeys.Alt);
                 Screenshot.Wait(0.5);
                 Check.Equal("Alt+F6 Ctrl+F7", $"{manager.ShortcutFor(ShortcutUse.Position)} {manager.ShortcutFor(ShortcutUse.View)}", "only the position changed");

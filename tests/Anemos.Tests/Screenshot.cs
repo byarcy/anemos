@@ -302,7 +302,7 @@ namespace Anemos.Tests
         private static void SaveKeyNotices(string path)
         {
             var row = new StackPanel { Orientation = Orientation.Horizontal };
-            var news = new[] { KeyNews.CapsOn, KeyNews.NumOff, KeyNews.WindowsKeyLocked, KeyNews.WindowsKeyUnlocked, KeyNews.TouchpadOff, KeyNews.LightBrighter, KeyNews.LightDimmer, KeyNews.MicrophoneMuted };
+            var news = new[] { KeyNews.CapsOn, KeyNews.NumOff, KeyNews.WindowsKeyLocked, KeyNews.WindowsKeyUnlocked, KeyNews.TouchpadOff, KeyNews.LightBrighter, KeyNews.LightDimmer, KeyNews.MicrophoneMuted, KeyNews.FnLockOn };
             var backs = new[] { Color.FromRgb(0x5A, 0x6B, 0x4A), Color.FromRgb(0xF4, 0xF4, 0xF4), Color.FromRgb(0x1A, 0x1A, 0x1A) };
             for (int i = 0; i <= news.Length; i++)
             {

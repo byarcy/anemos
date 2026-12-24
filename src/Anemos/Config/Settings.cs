@@ -55,6 +55,10 @@ namespace Anemos.Config
         /// <summary>The keys that go to the next view of the overlay.</summary>
         public Shortcut OverlayShortcut { get; set; } = Shortcut.Default;
         public Shortcut PositionShortcut { get; set; } = Shortcut.DefaultPosition;
+        public Shortcut FnLockShortcut { get; set; } = Shortcut.DefaultFnLock;
+
+        /// <summary>The F keys do what is drawn on them without Fn, see <see cref="Hardware.FnLock"/>.</summary>
+        public bool FnLock { get; set; }
 
         public PredatorUse PredatorKey { get; set; } = PredatorUse.Open;
 
@@ -163,7 +167,7 @@ namespace Anemos.Config
 
         public string ToJson()
         {
-            var file = new FileData { Modes = new List<ModeData>(), TrayMeters = TrayMeters, Overlay = Overlay != OverlayView.Off, OverlayCompact = Overlay == OverlayView.Compact, OverlayShortcut = OverlayShortcut.ToString(), PositionShortcut = PositionShortcut.ToString(), PredatorKey = PredatorKey.ToString(), KeyNotices = KeyNotices, Theme = Theme.ToString(), OverlayCorner = OverlayCorner.ToString(), BatteryLimit = BatteryLimit, DailyOnBattery = DailyOnBattery, RememberMode = RememberMode, LastMode = LastMode?.ToString(), ActivityLog = ActivityLog, FrameRates = FrameRates, Lights = LightData.From(lights), Screen = ScreenData.From(screen),
+            var file = new FileData { Modes = new List<ModeData>(), TrayMeters = TrayMeters, Overlay = Overlay != OverlayView.Off, OverlayCompact = Overlay == OverlayView.Compact, OverlayShortcut = OverlayShortcut.ToString(), PositionShortcut = PositionShortcut.ToString(), FnLockShortcut = FnLockShortcut.ToString(), FnLock = FnLock, PredatorKey = PredatorKey.ToString(), KeyNotices = KeyNotices, Theme = Theme.ToString(), OverlayCorner = OverlayCorner.ToString(), BatteryLimit = BatteryLimit, DailyOnBattery = DailyOnBattery, RememberMode = RememberMode, LastMode = LastMode?.ToString(), ActivityLog = ActivityLog, FrameRates = FrameRates, Lights = LightData.From(lights), Screen = ScreenData.From(screen),
                 GraphicsInUse = GraphicsInUse?.ToString(), GraphicsBoot = GraphicsBoot == null ? (long?)null : (long)(GraphicsBoot.Value - Epoch).TotalSeconds };
             foreach (var mode in AllModes)
             {
@@ -180,6 +184,10 @@ namespace Anemos.Config
             }
         }
 
+        /// <summary>An older file may use for one shortcut the usual keys of a newer one. The same keys cannot do both.</summary>
+        private static Shortcut Free(string text, Shortcut usual, params Shortcut[] taken) =>
+            new[] { Shortcut.Parse(text), usual, Shortcut.Default, Shortcut.DefaultPosition, Shortcut.DefaultFnLock }.First(one => one != null && taken.All(other => other.ToString() != one.ToString()));
+
         public static Settings FromJson(string json)
         {
             var settings = new Settings();
@@ -189,10 +197,9 @@ namespace Anemos.Config
             settings.TrayMeters = file?.TrayMeters ?? true;
             settings.Overlay = file?.Overlay != true ? OverlayView.Off : file.OverlayCompact == true ? OverlayView.Compact : OverlayView.Full;
             settings.OverlayShortcut = Shortcut.Parse(file?.OverlayShortcut) ?? Shortcut.Default;
-            settings.PositionShortcut = Shortcut.Parse(file?.PositionShortcut) ?? Shortcut.DefaultPosition;
-            // An older file may use the new keys for the other shortcut. The same keys cannot do both.
-            if (settings.PositionShortcut.ToString() == settings.OverlayShortcut.ToString())
-                settings.PositionShortcut = settings.OverlayShortcut.ToString() == Shortcut.DefaultPosition.ToString() ? Shortcut.Default : Shortcut.DefaultPosition;
+            settings.PositionShortcut = Free(file?.PositionShortcut, Shortcut.DefaultPosition, settings.OverlayShortcut);
+            settings.FnLockShortcut = Free(file?.FnLockShortcut, Shortcut.DefaultFnLock, settings.OverlayShortcut, settings.PositionShortcut);
+            settings.FnLock = file?.FnLock ?? false;
             // The names must be the ones that Anemos writes: numbers are read by TryParse too.
             if (Enum.TryParse(file?.PredatorKey, false, out PredatorUse use) && use.ToString() == file.PredatorKey && Enum.IsDefined(typeof(PredatorUse), use)) settings.PredatorKey = use;
             settings.KeyNotices = file?.KeyNotices ?? true;
@@ -306,6 +313,8 @@ namespace Anemos.Config
             [DataMember(Name = "theme", Order = 16)] public string Theme { get; set; }
             [DataMember(Name = "rememberMode", Order = 17)] public bool? RememberMode { get; set; }
             [DataMember(Name = "lastMode", Order = 18, EmitDefaultValue = false)] public string LastMode { get; set; }
+            [DataMember(Name = "fnLock", Order = 23)] public bool? FnLock { get; set; }
+            [DataMember(Name = "fnLockKeys", Order = 24, EmitDefaultValue = false)] public string FnLockShortcut { get; set; }
             [DataMember(Name = "positionShortcut", Order = 22, EmitDefaultValue = false)] public string PositionShortcut { get; set; }
             [DataMember(Name = "predatorKey", Order = 21, EmitDefaultValue = false)] public string PredatorKey { get; set; }
             [DataMember(Name = "keyNotices", Order = 20)] public bool? KeyNotices { get; set; }

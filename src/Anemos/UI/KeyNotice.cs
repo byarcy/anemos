@@ -58,10 +58,14 @@ namespace Anemos.UI
                 case KeyNews.TouchpadOff: Display(IconSet.TouchpadOff, "Touchpad", "Off", Palette.Muted); break;
                 case KeyNews.LightBrighter: Display(IconSet.LightBrighter, "Keyboard light", "Brighter", Palette.Mode(mode)); break;
                 case KeyNews.LightDimmer: Display(IconSet.LightDimmer, "Keyboard light", "Dimmer", Palette.Mode(mode)); break;
+                case KeyNews.FnLockOn: Display(IconSet.FnLock, "Fn lock", "On", Palette.Mode(mode)); break;
+                case KeyNews.FnLockOff: Display(IconSet.FnLock, "Fn lock", "Off", Palette.Muted); break;
                 case KeyNews.MicrophoneOn: Display(IconSet.Microphone, "Microphone", "On", Palette.Mode(mode)); break;
                 case KeyNews.MicrophoneMuted: Display(IconSet.MicrophoneOff, "Microphone", "Muted", Palette.Muted); break;
             }
         }
+
+        public void DisplayBrightness(int level, ModeId? mode) => Display(IconSet.Brightness, "Brightness", $"{level} %", Palette.Mode(mode));
 
         public void Display(ModeId mode, string name = "Mode") =>
             Display(mode == ModeId.Daily ? IconSet.Daily : mode == ModeId.Games ? IconSet.Games : IconSet.Maximum, name, mode.ToString(), Palette.Mode(mode));

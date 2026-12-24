@@ -6,7 +6,7 @@ namespace Anemos.Hardware
 {
     /// <summary>
     /// Knows when the microphone in use is muted or not. Windows announces it, whoever does it: the key of the laptop or a program.
-    /// It never records and changes nothing.
+    /// It never records, and it only changes the mute when the user asks with <see cref="Toggle"/>.
     /// </summary>
     internal sealed class Microphone : IDisposable
     {
@@ -46,7 +46,7 @@ namespace Anemos.Hardware
             void SetChannelVolumeLevelScalar();
             void GetChannelVolumeLevel();
             void GetChannelVolumeLevelScalar();
-            void SetMute();
+            void SetMute([MarshalAs(UnmanagedType.Bool)] bool muted, IntPtr context);
             void GetMute([MarshalAs(UnmanagedType.Bool)] out bool muted);
         }
 
@@ -162,6 +162,21 @@ namespace Anemos.Hardware
             try { old?.UnregisterControlChangeNotify(events); }
             catch (Exception error) when (error is COMException || error is InvalidCastException) { }       // that microphone is not there any more
         }
+
+        /// <summary>Mutes the microphone in use, or opens it again. Returns at once.</summary>
+        public void Toggle() => Task.Run(() =>
+        {
+            try
+            {
+                if (((IDeviceEnumerator)new DeviceEnumerator()).GetDefaultAudioEndpoint(Capture, Console, out IDevice device) != 0) { log("There is no microphone."); return; }
+                Guid id = typeof(IVolume).GUID;
+                device.Activate(ref id, AnyContext, IntPtr.Zero, out object result);
+                var one = (IVolume)result;
+                one.GetMute(out bool now);
+                one.SetMute(!now, IntPtr.Zero);
+            }
+            catch (Exception error) { log($"The microphone could not be muted: {error.Message}"); }
+        });
 
         /// <summary>For the tests: null while it is not known.</summary>
         internal bool? Muted { get { lock (gate) return muted; } }

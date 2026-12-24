@@ -30,7 +30,7 @@ namespace Anemos.UI
             Restore = "\uE777", Save = "\uE74E", Palette = "\uE790", Brightness = "\uE706", Refresh = "\uE72C", Plus = "\uE710", Trash = "\uE74D", Layers = "\uE81E",
             Folder = "\uE838", Warning = "\uE7BA", Copy = "\uE8C8", Help = "\uE9CE", Memory = "\uE950", Power = "\uE7E8", Document = "\uE8A5",
             Predator = "Predator", CapsLock = "CapsLock", NumLock = "NumLock", Locked = "Locked", Unlocked = "Unlocked", Touchpad = "Touchpad", TouchpadOff = "TouchpadOff",
-            LightBrighter = "LightBrighter", LightDimmer = "LightDimmer", Microphone = "Microphone", MicrophoneOff = "MicrophoneOff";
+            LightBrighter = "LightBrighter", LightDimmer = "LightDimmer", Microphone = "Microphone", MicrophoneOff = "MicrophoneOff", FnLock = "FnLock";
 
         private const string Pad = "M3,5 H21 V19 H3 Z M3,14.5 H21 M12,14.5 V19", Mic = "M9,6 A3,3 0 0 1 15,6 V11 A3,3 0 0 1 9,11 Z M5.5,11 A6.5,6.5 0 0 0 18.5,11 M12,17.5 V21 M8.5,21 H15.5";
         private const string Circle = "M3,12 A9,9 0 1 1 21,12 A9,9 0 1 1 3,12 Z", Octagon = "M8,3 H16 L21,8 V16 L16,21 H8 L3,16 V8 Z";
@@ -51,6 +51,7 @@ namespace Anemos.UI
             [LightBrighter] = new IconDrawing("M3,19 H21 M8,19 A4,4 0 0 1 16,19", "M12,11 V5 M6.5,13.5 L2.5,9.5 M17.5,13.5 L21.5,9.5"),
             [LightDimmer] = new IconDrawing("M3,19 H21 M8,19 A4,4 0 0 1 16,19", "M12,11 V9.5 M6.5,13.5 L5.5,12.5 M17.5,13.5 L18.5,12.5"),
             [Microphone] = new IconDrawing(Mic),
+            [FnLock] = new IconDrawing("M4,4 H20 V20 H4 Z", "M8,16.5 V8 H11.5 M8,12 H10.8 M13.5,16.5 V11 M13.5,13 A2,2 0 0 1 17,13 V16.5"),
             [MicrophoneOff] = new IconDrawing(Mic, "M4,3 L20,20"),
             ["Static"] = new IconDrawing("M1,6 H23 V18 H1 Z", "", true),
             ["Breathing"] = new IconDrawing("M1,6 H23 V18 H1 Z", "M7,12 H17 M9,10 H15 M9,14 H15"),

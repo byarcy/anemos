@@ -295,6 +295,7 @@ namespace Anemos
             using (var keys = new KeyWatch(modeKey, keyboard, Log.Write))
             using (var hotkey = new Hotkey())
             using (var positionHotkey = new Hotkey())
+            using (var fnHotkey = new Hotkey())
             using (var tray = new TrayIcon(manager.SwitchMode, Open, app.Shutdown, manager.MetersShown, manager.ShowMeters, screens, overlay))
             {
                 modeKey.Pressed += manager.NextMode;
@@ -303,15 +304,26 @@ namespace Anemos
                 keys.PredatorPressed += use => { if (use == PredatorUse.Overlay) overlay.Next(); else OpenOrClose(); };
                 window.ShowKeys(manager.PredatorKey, manager.KeyNotices);
                 window.ChooseKeys = (predator, notices) => { keys.Choose(predator, notices); manager.SetKeys(predator, notices); };
-                Hotkey HotkeyFor(ShortcutUse use) => use == ShortcutUse.View ? hotkey : positionHotkey;
+                Hotkey HotkeyFor(ShortcutUse use) => use == ShortcutUse.View ? hotkey : use == ShortcutUse.Position ? positionHotkey : fnHotkey;
                 foreach (ShortcutUse use in Enum.GetValues(typeof(ShortcutUse)))
-                    if (!HotkeyFor(use).Use(manager.ShortcutFor(use))) Log.Write($"Another program uses {manager.ShortcutFor(use)}, so that shortcut of the overlay does not work.");
+                    if (!HotkeyFor(use).Use(manager.ShortcutFor(use))) Log.Write($"Another program uses {manager.ShortcutFor(use)}, so that shortcut does not work.");
                 window.UseShortcut = (use, shortcut) => HotkeyFor(use).Use(shortcut);
+                void LockFn(bool on)
+                {
+                    if (!manager.CanLockFn) return;
+                    keys.LockFn(on, true);
+                    window.FnLocked = keys.FnLocked;
+                    manager.SetFnLock(keys.FnLocked);
+                }
+                fnHotkey.Pressed += () => LockFn(!keys.FnLocked);
+                window.LockFn = LockFn;
+                window.FnLocked = manager.FnLock;
                 window.MetersShown = manager.MetersShown;
                 window.ShowMeters = tray.ShowMeters;
                 tray.MetersChanged += shown => window.MetersShown = shown;
                 void OnDispatcher(Action action) => app.Dispatcher.BeginInvoke(action);
 
+                keys.BrightnessChanged += level => OnDispatcher(() => keyNotice.DisplayBrightness(level, mode));
                 keys.Happened += news => OnDispatcher(() => keyNotice.Display(news, mode));
                 manager.Updated += snapshot => OnDispatcher(() =>
                 {
@@ -364,6 +376,7 @@ namespace Anemos
                     }
                     screens.Start();
                     keys.Choose(manager.PredatorKey, manager.KeyNotices);
+                    keys.LockFn(manager.FnLock, false);
                     if (open) Open();
                     if (news != null) notice.Display(news, Palette.Mode(ModeId.Daily));
                     overlay.Choose(manager.OverlayView, manager.OverlayCorner);

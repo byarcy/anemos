@@ -35,6 +35,8 @@ These rules decide what Anemos may write to the laptop. Every change to the code
 - Only the panel `SDC41AB`, and only 60, 75, 100, 120, 144, 165 and 240 Hz.
 - Only the display functions of Windows, the `EDID_OVERRIDE` key of that panel with a restart of the Intel graphics driver, and
   custom timings through NVIDIA's public NVAPI.
+- The brightness, only with the Fn lock and at each press of F5 or F6: `WmiSetBrightness` of Windows, in steps of 10 % between 0 and 100, read back
+  after each change (`ScreenBrightness.cs`). The slider of Windows undoes it.
 - Rates are added or removed only after a click of the user. Without a clear "Keep", the new rates are removed.
 - On the Intel GPU, the undo task is ready before the new rates are written. The NVIDIA GPU has none, because a restart always returns to
   the mode that Windows saved (`NvidiaChanger.cs`).

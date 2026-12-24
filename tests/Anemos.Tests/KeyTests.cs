@@ -145,6 +145,47 @@ namespace Anemos.Tests
             notice.Close();
         }
 
+        public static void TheBrightnessGoesInWholeSteps()
+        {
+            string Steps(params (int Now, int Steps)[] cases) => string.Join(" ", cases.Select(one => ScreenBrightness.Next(one.Now, one.Steps)));
+            Check.Equal("90 80 90 70 100 0 100 0", Steps((85, 1), (85, -1), (80, 1), (80, -1), (100, 1), (0, -1), (95, 3), (15, -5)), "the next step");
+
+            int level = 45, writes = 0;
+            var told = new List<int>();
+            var problems = new List<string>();
+            var screen = new ScreenBrightness(problems.Add, () => level, value => { System.Threading.Thread.Sleep(50); level = value; writes++; });
+            screen.Changed += value => { lock (told) told.Add(value); };
+            for (int i = 0; i < 5; i++) screen.Change(1);
+            for (int i = 0; i < 100 && level != 90; i++) System.Threading.Thread.Sleep(20);
+            System.Threading.Thread.Sleep(100);
+            Check.Equal(90, level, "every step counts");
+            Check.That(writes < 5 && problems.Count == 0, "fast steps go together");
+            lock (told) Check.Equal(90, told.Last(), "what is shown");
+
+            var stuck = new ScreenBrightness(problems.Add, () => 40, value => { });
+            stuck.Change(1);
+            for (int i = 0; i < 100 && problems.Count == 0; i++) System.Threading.Thread.Sleep(20);
+            Check.That(problems.Count == 1 && problems[0].Contains("40 and not 50"), "a write that does nothing is noticed");
+        }
+
+        public static void TheFnLockTakesAndLeavesItsKeys()
+        {
+            Check.Equal(40, FnLock.InputSize, "the size that Windows expects");
+            Check.That(!FnLock.Keys.Contains(9) && !FnLock.Keys.Contains(11) && !FnLock.Keys.Contains(12), "keys that stay as they are");
+            using (var microphone = new Microphone(text => { }))
+            using (var first = new FnLock(microphone, text => { }))
+            using (var second = new FnLock(microphone, text => { }))
+            {
+                first.Set(true);
+                if (!first.On) return;      // Anemos is open with its own lock
+                second.Set(true);
+                Check.That(!second.On, "one program at a time");
+                first.Set(false);
+                second.Set(true);
+                Check.That(!first.On && second.On, "the keys are free again");
+            }
+        }
+
         public static void TheWindowTellsWhatWasChosen()
         {
             using (var manager = new ModeManager(() => new FakeLaptop(), new FakePower(), new FakeLights(), () => 50, new Settings(), s => { }, text => { }, null))

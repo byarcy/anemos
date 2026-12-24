@@ -474,8 +474,12 @@ namespace Anemos.UI
         }
 
         /// <summary>Windows gives the Predator key and the lock of the Windows key to the same program, so one of them alone is not free.</summary>
-        private void ShowPredatorNote() =>
-            PredatorNote.Visibility = PredatorOff.IsChecked == true && NoticesOn.IsChecked == true ? Visibility.Visible : Visibility.Collapsed;
+        private void ShowPredatorNote()
+        {
+            bool needed = PredatorOff.IsChecked == true && NoticesOn.IsChecked == true;
+            PredatorNote.Visibility = needed ? Visibility.Visible : Visibility.Collapsed;
+            NoticesNote.Visibility = needed ? Visibility.Collapsed : Visibility.Visible;      // there is room for one line
+        }
 
         private void Keys_Click(object sender, RoutedEventArgs e)
         {
@@ -483,11 +487,21 @@ namespace Anemos.UI
             ChooseKeys(PredatorOff.IsChecked == true ? PredatorUse.Nothing : PredatorOverlay.IsChecked == true ? PredatorUse.Overlay : PredatorUse.Open, NoticesOn.IsChecked == true);
         }
 
+        /// <summary>The F keys without Fn. A shortcut changes it too.</summary>
+        internal Action<bool> LockFn { get; set; } = on => { };
+
+        internal bool FnLocked
+        {
+            set { FnOn.IsChecked = value; FnOff.IsChecked = !value; FnChoices.IsEnabled = manager.CanLockFn; }
+        }
+
+        private void Fn_Click(object sender, RoutedEventArgs e) => LockFn(sender == FnOn);
+
         private void Meters_Click(object sender, RoutedEventArgs e) => ShowMeters(sender == MetersOn);
 
         private void Range_Click(object sender, RoutedEventArgs e) => tabs.Draw();
 
-        private void ChangeShortcut_Click(object sender, RoutedEventArgs e) => tabs.AskShortcut(sender == ChangePosition ? ShortcutUse.Position : ShortcutUse.View);
+        private void ChangeShortcut_Click(object sender, RoutedEventArgs e) => tabs.AskShortcut(sender == ChangeFn ? ShortcutUse.FnLock : sender == ChangePosition ? ShortcutUse.Position : ShortcutUse.View);
 
         private void ChangeShortcut_LostFocus(object sender, KeyboardFocusChangedEventArgs e) => tabs.StopAsking();
 
