@@ -57,6 +57,9 @@ namespace Anemos.Config
         /// <summary>The F keys do what is drawn on them without Fn, see <see cref="Hardware.FnLock"/>.</summary>
         public bool FnLock { get; set; }
 
+        /// <summary>Show in the notification area whether the Fn lock is on.</summary>
+        public bool TrayFnLock { get; set; } = true;
+
         public PredatorUse PredatorKey { get; set; } = PredatorUse.Open;
 
         /// <summary>Caps Lock, the touchpad and the other special keys show a short notice.</summary>
@@ -162,7 +165,7 @@ namespace Anemos.Config
 
         public string ToJson()
         {
-            var file = new FileData { Modes = new List<ModeData>(), TrayMeters = TrayMeters, Overlay = Overlay != OverlayView.Off, OverlayCompact = Overlay == OverlayView.Compact, OverlayShortcut = OverlayShortcut.ToString(), PositionShortcut = PositionShortcut.ToString(), FnLockShortcut = FnLockShortcut.ToString(), FnLock = FnLock, PredatorKey = PredatorKey.ToString(), KeyNotices = KeyNotices, OverlayCorner = OverlayCorner.ToString(), BatteryLimit = BatteryLimit, DailyOnBattery = DailyOnBattery, RememberMode = RememberMode, LastMode = LastMode?.ToString(), ActivityLog = ActivityLog, FrameRates = FrameRates, Lights = LightData.From(lights), Screen = ScreenData.From(screen),
+            var file = new FileData { Modes = new List<ModeData>(), TrayMeters = TrayMeters, Overlay = Overlay != OverlayView.Off, OverlayCompact = Overlay == OverlayView.Compact, OverlayShortcut = OverlayShortcut.ToString(), PositionShortcut = PositionShortcut.ToString(), FnLockShortcut = FnLockShortcut.ToString(), FnLock = FnLock, TrayFnLock = TrayFnLock, PredatorKey = PredatorKey.ToString(), KeyNotices = KeyNotices, OverlayCorner = OverlayCorner.ToString(), BatteryLimit = BatteryLimit, DailyOnBattery = DailyOnBattery, RememberMode = RememberMode, LastMode = LastMode?.ToString(), ActivityLog = ActivityLog, FrameRates = FrameRates, Lights = LightData.From(lights), Screen = ScreenData.From(screen),
                 GraphicsInUse = GraphicsInUse?.ToString(), GraphicsBoot = GraphicsBoot == null ? (long?)null : (long)(GraphicsBoot.Value - Epoch).TotalSeconds };
             foreach (var mode in AllModes)
             {
@@ -195,6 +198,7 @@ namespace Anemos.Config
             settings.PositionShortcut = Free(file?.PositionShortcut, Shortcut.DefaultPosition, settings.OverlayShortcut);
             settings.FnLockShortcut = Free(file?.FnLockShortcut, Shortcut.DefaultFnLock, settings.OverlayShortcut, settings.PositionShortcut);
             settings.FnLock = file?.FnLock ?? false;
+            settings.TrayFnLock = file?.TrayFnLock ?? true;
             // The names must be the ones that Anemos writes: numbers are read by TryParse too.
             if (Enum.TryParse(file?.PredatorKey, false, out PredatorUse use) && use.ToString() == file.PredatorKey && Enum.IsDefined(typeof(PredatorUse), use)) settings.PredatorKey = use;
             settings.KeyNotices = file?.KeyNotices ?? true;
@@ -308,6 +312,7 @@ namespace Anemos.Config
             [DataMember(Name = "lastMode", Order = 18, EmitDefaultValue = false)] public string LastMode { get; set; }
             [DataMember(Name = "fnLock", Order = 23)] public bool? FnLock { get; set; }
             [DataMember(Name = "fnLockKeys", Order = 24, EmitDefaultValue = false)] public string FnLockShortcut { get; set; }
+            [DataMember(Name = "trayFnLock", Order = 25)] public bool? TrayFnLock { get; set; }
             [DataMember(Name = "positionShortcut", Order = 22, EmitDefaultValue = false)] public string PositionShortcut { get; set; }
             [DataMember(Name = "predatorKey", Order = 21, EmitDefaultValue = false)] public string PredatorKey { get; set; }
             [DataMember(Name = "keyNotices", Order = 20)] public bool? KeyNotices { get; set; }

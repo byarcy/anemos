@@ -234,6 +234,14 @@ namespace Anemos.Control
             Persist();
         });
 
+        public bool FnLockShown { get { lock (settings) return settings.TrayFnLock; } }
+
+        public void ShowFnLock(bool show) => Post(() =>
+        {
+            lock (settings) settings.TrayFnLock = show;
+            Persist();
+        });
+
         public bool KeyNotices { get { lock (settings) return settings.KeyNotices; } }
 
         public PredatorUse PredatorKey { get { lock (settings) return settings.PredatorKey; } }

@@ -132,6 +132,7 @@ namespace Anemos.Tests
             var fn = new Settings { FnLock = true, FnLockShortcut = Shortcut.Create(ModifierKeys.Alt, Key.F5) };
             Check.Equal("True Alt+F5", $"{Settings.FromJson(fn.ToJson()).FnLock} {Settings.FromJson(fn.ToJson()).FnLockShortcut}", "the Fn lock");
             Check.Equal("False Fn+B", $"{Settings.FromJson("{}").FnLock} {Settings.FromJson("{}").FnLockShortcut}", "the Fn lock in an older file");
+            Check.Equal("True False", $"{Settings.FromJson("{}").TrayFnLock} {Settings.FromJson(new Settings { TrayFnLock = false }.ToJson()).TrayFnLock}", "the Fn lock in the tray: shown in an older file, and hidden when chosen");
             Check.Equal("Fn+B", Settings.FromJson(new Settings().ToJson()).FnLockShortcut.ToString(), "its usual keys");
             Check.Equal("Alt+F6", Position(new Settings { PositionShortcut = Shortcut.Create(ModifierKeys.Alt, Key.F6) }.ToJson()), "the shortcut of the position");
             // Versions before v0.17 saved a theme. The rest of such a file must be read, and the theme goes away when it is saved again.

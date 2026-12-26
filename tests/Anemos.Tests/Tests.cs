@@ -24,7 +24,7 @@ namespace Anemos.Tests
             int part = args.Length == 3 && args[0] == "--part" ? int.Parse(args[1]) - 1 : 0, parts = args.Length == 3 && args[0] == "--part" ? int.Parse(args[2]) : 1;
             int failed = 0, total = 0;
             foreach (var test in new[] { typeof(ConfigTests), typeof(ControllerTests), typeof(LoopTests), typeof(SteadyTests), typeof(ManagerTests), typeof(ActivityTests), typeof(FrameTests), typeof(LightTests), typeof(WindowTests), typeof(InstallerTests), typeof(LookTests),
-                typeof(EdidTests), typeof(ChangerTests), typeof(ScreenFileTests), typeof(NvidiaTests), typeof(NvidiaChangerTests), typeof(ScreenStateTests), typeof(ScreenManagerTests), typeof(GpuClockTests), typeof(MonitorTests), typeof(LimitTests), typeof(ModeChangeTests), typeof(StartTests), typeof(ProfileTests), typeof(WelcomeTests), typeof(SafeFolderTests), typeof(KeepControlTests), typeof(RunLockTests), typeof(KeyTests), typeof(NoiseAndPowerTests) }
+                typeof(EdidTests), typeof(ChangerTests), typeof(ScreenFileTests), typeof(NvidiaTests), typeof(NvidiaChangerTests), typeof(ScreenStateTests), typeof(ScreenManagerTests), typeof(GpuClockTests), typeof(MonitorTests), typeof(LimitTests), typeof(ModeChangeTests), typeof(StartTests), typeof(ProfileTests), typeof(WelcomeTests), typeof(SafeFolderTests), typeof(KeepControlTests), typeof(RunLockTests), typeof(KeyTests), typeof(NoiseAndPowerTests), typeof(XtuRestartTests) }
                 .SelectMany(type => type.GetMethods(BindingFlags.Public | BindingFlags.Static | BindingFlags.DeclaredOnly)).Where((method, i) => args.Length == 2 && args[0] == "--only" ? method.Name == args[1] : i % parts == part))
             {
                 total++;
@@ -2265,6 +2265,29 @@ namespace Anemos.Tests
             }
             finally { Look.Use(ColorSet.WindowsDark); }
             Check.Equal(1, seen.Count, "sets of icons");
+        }
+
+        public static void TheTrayTellsIfTheFnLockIsOn()
+        {
+            Check.Equal("Fn lock on|Fn lock off", TrayFnLock.Tip(true) + "|" + TrayFnLock.Tip(false), "its text");
+            try
+            {
+                foreach (ColorSet colors in Both)
+                {
+                    Look.Use(colors);
+                    foreach (int size in new[] { 16, 20, 24, 32 })
+                        foreach (ModeId? mode in new ModeId?[] { ModeId.Daily, ModeId.Games, ModeId.Maximum, null })
+                            using (var on = Theme.DrawFn(size, true, mode))
+                            using (var off = Theme.DrawFn(size, false, mode))
+                            {
+                                // Between the edge and the letters there is only the background.
+                                Check.Equal(Theme.Gdi(ColorSet.WindowsDark.Mode(mode)), on.GetPixel(size / 2, 1), $"on, {colors.Name} {size} {mode}");
+                                Check.Equal(Theme.Gdi(Palette.Back), off.GetPixel(size / 2, 1), $"off, {colors.Name} {size} {mode}");
+                            }
+                    Check.That(Contrast(Palette.Muted, Palette.Back) >= 4.5, $"the letters can be read, {colors.Name}");
+                }
+            }
+            finally { Look.Use(ColorSet.WindowsDark); }
         }
 
         // The contrast formula of WCAG 2.

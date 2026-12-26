@@ -161,7 +161,7 @@ namespace Anemos
                 using (var load = Meter.Load(Log.Write))
                 using (var power = Meter.CpuPower(Log.Write))
                 using (var keyboard = new KeyboardUse(Log.Write))
-                using (var manager = new ModeManager(() => new AcerWmi(reason != null), new XtuClient(reason != null, Log.Write), new LightChip(reason != null), load.Read,
+                using (var manager = new ModeManager(() => new AcerWmi(reason != null), new XtuClient(reason != null, Log.Write, new XtuRestart(Path.Combine(Log.Folder, "xtu-restarted"), Log.Write)), new LightChip(reason != null), load.Read,
                     settings, s => s.Save(configuration), Log.Write, reason, OnBattery, null, new NvidiaSmi(reason != null), File.Exists(gpuClockMarker), KeepGpuClockMarker,
                     () => power.Read() / 1000, null, Log.WriteLights, keyboard))
                 {
@@ -306,7 +306,7 @@ namespace Anemos
             using (var hotkey = new Hotkey())
             using (var positionHotkey = new Hotkey())
             using (var fnHotkey = new Hotkey())
-            using (var tray = new TrayIcon(manager.SwitchMode, Open, app.Shutdown, manager.MetersShown, manager.ShowMeters, screens, overlay))
+            using (var tray = new TrayIcon(manager.SwitchMode, Open, app.Shutdown, manager.MetersShown, manager.ShowMeters, manager.FnLockShown, manager.ShowFnLock, screens, overlay))
             {
                 modeKey.Pressed += manager.NextMode;
                 hotkey.Pressed += overlay.Next;
@@ -318,16 +318,17 @@ namespace Anemos
                 foreach (ShortcutUse use in Enum.GetValues(typeof(ShortcutUse)))
                     if (!HotkeyFor(use).Use(manager.ShortcutFor(use))) Log.Write($"Another program uses {manager.ShortcutFor(use)}, so that shortcut does not work.");
                 window.UseShortcut = (use, shortcut) => HotkeyFor(use).Use(shortcut);
+                // What the keys really do: another program may have taken them.
+                void ShowFn() => window.FnLocked = tray.FnLocked = keys.FnLocked;
                 void LockFn(bool on)
                 {
                     if (!manager.CanLockFn) return;
                     keys.LockFn(on, true);
-                    window.FnLocked = keys.FnLocked;
+                    ShowFn();
                     manager.SetFnLock(keys.FnLocked);
                 }
                 fnHotkey.Pressed += () => LockFn(!keys.FnLocked);
                 window.LockFn = LockFn;
-                window.FnLocked = manager.FnLock;
                 window.MetersShown = manager.MetersShown;
                 window.ShowMeters = tray.ShowMeters;
                 tray.MetersChanged += shown => window.MetersShown = shown;
@@ -387,6 +388,7 @@ namespace Anemos
                     screens.Start();
                     keys.Choose(manager.PredatorKey, manager.KeyNotices);
                     keys.LockFn(manager.FnLock, false);
+                    ShowFn();
                     if (open) Open();
                     if (news != null) notice.Display(news, Palette.Mode(ModeId.Daily));
                     overlay.Choose(manager.OverlayView, manager.OverlayCorner);

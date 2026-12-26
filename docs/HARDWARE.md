@@ -27,6 +27,12 @@ The service of XTU must run; its window can stay closed. The libraries are in
 
 - A change needs no restart of Windows. A restart brings the factory values back: 65 / 140 W, 56 s and 97 °C in Acer's Balanced.
 - XTU accepts up to 4095 W, so it does not protect from a wrong value. The program must.
+- The service gets ready 7 to 17 s after it starts, and its log then says "Initializing XTU tuning system". Seen once: after a start of Windows it
+  never did. It waited for Intel's Innovation Platform Framework, 45 s each time ("Timed out waiting for Platform.SOC.Overclocking"), and
+  `InitializeCheck()` answered false. It did not stop when Windows asked, for more than three minutes. After its process was closed and the service
+  started again, it was ready in 7 s.
+- When the process of the service is closed, the CPU temperature limit goes back to the one of the laptop's own mode (105 °C in Turbo). The power
+  limits stay. So the limits must be applied again after it. Seen once, with a healthy service.
 - The time window accepts 1 to 8, 10, 12, 14, 16, 20, 24, 28, 32, 40, 48 and 56 s, and longer steps.
 
 ## Acer WMI

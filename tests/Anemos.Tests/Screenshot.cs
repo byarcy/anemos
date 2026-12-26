@@ -158,15 +158,15 @@ namespace Anemos.Tests
             return 0;
         }
 
-        /// <summary>The tray numbers at the usual icon sizes, on a dark and on a light taskbar, enlarged four times.</summary>
+        /// <summary>The tray numbers and the Fn lock at the usual icon sizes, on a dark and on a light taskbar, enlarged four times.</summary>
         private static void SaveMeters(string path)
         {
-            using (var picture = new System.Drawing.Bitmap(960, 300))
+            using (var picture = new System.Drawing.Bitmap(1340, 300))
             using (var g = System.Drawing.Graphics.FromImage(picture))
             {
                 g.InterpolationMode = System.Drawing.Drawing2D.InterpolationMode.NearestNeighbor;
                 g.Clear(System.Drawing.Color.FromArgb(0x20, 0x20, 0x20));
-                g.FillRectangle(System.Drawing.Brushes.WhiteSmoke, 0, 150, 960, 150);
+                g.FillRectangle(System.Drawing.Brushes.WhiteSmoke, 0, 150, 1340, 150);
                 for (int row = 0; row < 2; row++)
                 {
                     int x = 10;
@@ -178,6 +178,14 @@ namespace Anemos.Tests
                                 x += size * 4 + 10;
                             }
                     using (var asleep = Theme.DrawMeter(24, "--", Theme.Gdi(Palette.NoMode), TrayMeter.Line(HeatSource.Gpu))) g.DrawImage(asleep, x, 10 + 150 * row, 96, 96);
+                    x += 106;
+                    foreach (int size in new[] { 16, 24 })
+                        foreach (bool on in new[] { true, false })
+                            using (var drawn = Theme.DrawFn(size, on, size == 16 ? ModeId.Daily : ModeId.Games))
+                            {
+                                g.DrawImage(drawn, x, 10 + 150 * row, size * 4, size * 4);
+                                x += size * 4 + 10;
+                            }
                 }
                 picture.Save(path, System.Drawing.Imaging.ImageFormat.Png);
             }
@@ -227,6 +235,7 @@ namespace Anemos.Tests
                 TrayIcon.FillRates(rates, FakeScreen.View("NVIDIA|144|0|1|60,75,100,120,144,165,240|"), hz => { }, on => { });
                 menu.Items.Add(rates);
                 menu.Items.Add(new System.Windows.Forms.ToolStripMenuItem("Show temperatures in the tray") { Checked = true });
+                menu.Items.Add(new System.Windows.Forms.ToolStripMenuItem("Show Fn lock in the tray") { Checked = true });
                 menu.Items.Add("Open Anemos").Select();
                 menu.Items.Add("Quit");
                 menu.PerformLayout();

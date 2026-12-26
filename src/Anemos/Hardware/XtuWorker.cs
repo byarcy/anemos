@@ -14,7 +14,7 @@ namespace Anemos.Hardware
 {
     /// <summary>
     /// Talks to Intel XTU inside a short-lived process: "--xtu-worker" with "read", "describe" (for the probe) or "apply". "apply" takes the limits that the
-    /// processor has, if they are known, and asks for the new ones right before it writes.
+    /// processor has, if they are known, and asks for the new ones right before it writes. "restart" is for a service that hangs (<see cref="XtuRestart"/>).
     /// Calls can hang for 55 s and leave a channel that never works again, and only a new process fixes that.
     /// The steps and their traps are in docs/HARDWARE.md.
     /// </summary>
@@ -22,9 +22,10 @@ namespace Anemos.Hardware
     {
         public const string Switch = "--xtu-worker";
 
+        private static readonly string Folder = Path.Combine(
+            Environment.GetFolderPath(Environment.SpecialFolder.ProgramFiles), @"Intel\Intel(R) Extreme Tuning Utility");
 
-        public static readonly string ClientFolder = Path.Combine(
-            Environment.GetFolderPath(Environment.SpecialFolder.ProgramFiles), @"Intel\Intel(R) Extreme Tuning Utility\Client");
+        public static readonly string ClientFolder = Path.Combine(Folder, "Client"), ServiceProgram = Path.Combine(Folder, @"Service\XtuService.exe");
 
         private static readonly string LogFolder = Path.Combine(
             Environment.GetFolderPath(Environment.SpecialFolder.CommonApplicationData), @"Intel\Intel Extreme Tuning Utility\Logs");
@@ -37,9 +38,10 @@ namespace Anemos.Hardware
         {
             if (!Installed) throw new FileNotFoundException("Intel XTU is not installed.");
             string command = arguments.FirstOrDefault();
+            if (command == "restart") return XtuRestart.CloseAndStart();
             var known = command == "apply" && arguments.Length > 1 ? PowerLimits.Parse(arguments.Skip(1)) : null;
             if (known != null && !known.Complete) throw new ArgumentException("Incomplete power limits.");
-            if (command != "read" && command != "describe" && command != "apply") throw new ArgumentException("Expected 'read', 'describe' or 'apply'.");
+            if (command != "read" && command != "describe" && command != "apply") throw new ArgumentException("Expected 'read', 'describe', 'apply' or 'restart'.");
 
             // Intel's libraries look for their files in the current folder and in their own.
             Environment.CurrentDirectory = ClientFolder;
@@ -86,7 +88,7 @@ namespace Anemos.Hardware
 
         private static Func<string> Write(ITuningLibrary tuning, PowerLimits wanted, uint[] pending, Action written)
         {
-            string serviceLog = Directory.GetFiles(LogFolder, "XtuCore.*.log").OrderBy(Path.GetFileName, StringComparer.Ordinal).LastOrDefault();
+            string serviceLog = NewestLog();
             int linesBefore = serviceLog == null ? 0 : ReadLines(serviceLog).Count;
 
             // The same two steps as XTU's window: propose the values, then apply them.
@@ -132,6 +134,12 @@ namespace Anemos.Hardware
                 }
             }
         }
+
+        /// <summary>The log of the last start of XTU's service, or null.</summary>
+        public static string NewestLog() => Directory.GetFiles(LogFolder, "XtuCore.*.log").OrderBy(Path.GetFileName, StringComparer.Ordinal).LastOrDefault();
+
+        /// <summary>Empty when there is no log.</summary>
+        public static string ReadLog(string path) => path == null ? "" : ReadFrom(path, 0);
 
         private static string ReadFrom(string path, long start)
         {

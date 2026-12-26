@@ -105,6 +105,8 @@ for it: the next start of Anemos reads them.
   - With Ctrl, Alt or Shift they are still F keys. The key alone does not reach other programs while the lock is on, for example F5 to reload a page.
   - The usual shortcut is Fn + B. The keyboard sends the Pause key for it, so the Pause key of another keyboard does the same, and other programs do
     not get that key.
+  - An icon in the tray shows it: "Fn" in the color of the mode while the lock is on, and in gray while it is off. It says what the
+    keys really do, so it stays off when other programs have all of them. The menu of the tray hides it.
   - F9, F11 and F12 stay as they are. Windows has no public way for the flight mode and keeps F12 for itself.
   - F10 uses the shortcut of Windows for the touchpad, and Fn + F10 the switch of the laptop. They are separate: if one of them turned the touchpad
     off, the same one turns it on.
@@ -161,6 +163,11 @@ Anemos starts in Daily or in the last mode used, as chosen in the About tab.
 
 Windows may start Anemos before Acer's interface answers. Anemos then tries again every 3 s, and every 30 s after a minute. Until it
 answers, Anemos controls nothing, and the window says so.
+
+The service of Intel XTU can hang while it starts with Windows (see [HARDWARE.md](HARDWARE.md)). The fans and the laptop's own mode still work, but
+the CPU keeps its factory limits. When a change of the CPU limits fails and the log of the service shows that it hangs, Anemos starts the service
+again and gives the limits all their attempts again. It does this once per start of Windows ([SAFETY.md](SAFETY.md)). If it hangs again, the window
+says that Windows needs a restart.
 
 ## Sleep
 

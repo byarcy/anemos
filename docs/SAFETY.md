@@ -21,6 +21,13 @@ These rules decide what Anemos may write to the laptop. Every change to the code
   uninstaller does not take it: it waits until nobody has it, and removes the scheduled tasks before it writes.
 - Probe a new interface read-only first. Know how a write is undone before it runs for the first time.
 
+## Service of Intel XTU
+
+- Anemos closes the process of this service and starts it again only when it hangs: its log says that it waited in vain at least twice and that it
+  never got ready. Such a service has not written anything, so nothing is left half done.
+- At most once per start of Windows. A file remembers it, and without that file Anemos does not do it.
+- Right before it closes the process, it checks again that it is the one of XTU and that the log is of that start (`XtuRestart.cs`).
+
 ## Battery
 
 - Only the 80 % charge limit, with the function mask 1. The mask 2 starts a battery calibration that takes hours: never send it.

@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Concurrent;
 using System.Collections.Generic;
+using System.IO;
 using System.Linq;
 using Anemos.Config;
 using Anemos.Control;
@@ -19,7 +20,7 @@ namespace Anemos.Tests
             public readonly CpuLimits Limits;
             public ModeId? Mode = ModeId.Daily;
             public DateTime Now = new DateTime(2026, 12, 18, 12, 0, 0);
-            public bool Fail;
+            public bool Fail, Restarted;
             public int Saves, FansTold;
             private readonly BlockingCollection<Action> queue = new BlockingCollection<Action>();
 
@@ -36,7 +37,7 @@ namespace Anemos.Tests
                 var wanted = ask();
                 lock (Writes) Writes.Add(wanted);
                 written();
-                return Fail ? XtuResult.Failed("no XTU") : new XtuResult { Ok = true, Changes = 4, Active = wanted };
+                return Fail ? new XtuResult { Error = "no XTU", Restarted = Restarted } : new XtuResult { Ok = true, Changes = 4, Active = wanted };
             }
 
             /// <summary>Waits for the call to XTU, which runs apart, and gives its answer to the limits.</summary>
@@ -134,6 +135,24 @@ namespace Anemos.Tests
             Check.That(bench.Limits.State == PowerState.Applied && bench.Limits.Error == null, "works again");
         }
 
+        public static void AfterARestartOfXtuAllTheAttemptsCountAgain()
+        {
+            var bench = new Bench { Fail = true };
+            bench.Limits.Apply();
+            for (int call = 1; call <= CpuLimits.Attempts + 2; call++)
+            {
+                bench.Answer();
+                if (call == CpuLimits.Attempts + 2) break;
+                Check.That(bench.Limits.State == PowerState.Applying && bench.Notices.Count == 0, $"still trying after the call {call}");
+                Check.That(!bench.Limits.Due(bench.Now), "XTU gets time to be ready");
+                bench.Now += CpuLimits.RetryAfter;
+                Check.That(bench.Limits.Due(bench.Now), "time to try again");
+                bench.Restarted = call + 1 == 2;
+                bench.Limits.Apply();
+            }
+            Check.That(bench.Limits.State == PowerState.Failed && bench.Notices.Count == 1, "four attempts after the restart, and then it tells the user");
+        }
+
         public static void ANewLimitWithoutAnAnswerGoesAway()
         {
             var bench = new Bench();
@@ -187,6 +206,72 @@ namespace Anemos.Tests
             bench.Limits.Restart();
             bench.Limits.Apply();
             Check.That(bench.Quiet && bench.Writes.Count == 0 && bench.Limits.State == PowerState.NotApplied, "nothing is applied");
+        }
+    }
+    public static class XtuRestartTests
+    {
+        // As XTU writes them, shortened.
+        private const string Start = "2026/01/01-10:00:01.0000|IMP] *** LOG FILE STARTED ***\r\n",
+            NoAnswer = "2026/01/01-10:01:00.0000|!CRI] Ipf.TimeoutException: Timed out waiting for Platform.SOC.Overclocking::ExecuteCommand\r\n",
+            NoValue = "2026/01/01-10:05:00.0000|WARN] Timed out waiting for Platform.SOC.Overclocking.Info.OverclockingLockEnabled::GetValue\r\n",
+            Ready = "2026/01/01-10:00:10.0000|IMP] Initializing XTU tuning system\r\n",
+            Change = "2026/01/01-10:10:00.0000|IMP] Proposal changes 4 control(s), and does not require a reboot\r\n";
+
+        public static void OnlyAServiceThatNeverGotReadyHangs()
+        {
+            Check.That(ServiceLog.NeverReady(Start + NoAnswer + NoAnswer), "two waits in vain");
+            Check.That(ServiceLog.NeverReady(Start + NoAnswer + NoValue), "two waits of different kinds");
+            foreach (var other in new Dictionary<string, string>
+            {
+                ["no log"] = "", ["it starts"] = Start, ["one wait"] = Start + NoAnswer, ["ready"] = Start + Ready, ["ready after the waits"] = Start + NoAnswer + NoAnswer + Ready,
+                ["waits after it got ready"] = Start + Ready + NoValue + NoValue, ["it has written something"] = Start + NoAnswer + NoAnswer + Change
+            })
+                Check.That(!ServiceLog.NeverReady(other.Value), other.Key);
+        }
+
+        public static void XtuIsStartedAgainOncePerStartOfWindows()
+        {
+            string folder = Path.Combine(Path.GetTempPath(), "anemos-xtu-" + Guid.NewGuid().ToString("N"));
+            Directory.CreateDirectory(folder);
+            try
+            {
+                string text = Start + Ready, problem = null;
+                long boot = 1000000;
+                int restarts = 0;
+                var log = new List<string>();
+                XtuResult After(string marker) => new XtuRestart(Path.Combine(folder, marker), log.Add, () => text, () => { restarts++; return problem; }, () => boot).After(XtuResult.Failed("no XTU"));
+
+                var result = After("mark");
+                Check.That(!result.Restarted && result.Error == "no XTU" && restarts == 0 && log.Count == 0, "another problem: XTU stays as it is");
+
+                text = Start + NoAnswer + NoAnswer;
+                result = After("mark");
+                Check.That(result.Restarted && !result.Ok && restarts == 1, "it hangs, so it starts again");
+                boot += 3;          // Windows corrected its clock
+                result = After("mark");
+                Check.That(!result.Restarted && result.Error == XtuRestart.Hangs && restarts == 1, "not twice in the same start of Windows, also when Anemos was opened again");
+
+                boot += 3600;
+                problem = "Its process did not end.";
+                result = After("mark");
+                Check.That(!result.Restarted && result.Error == "no XTU" && restarts == 2 && log.Last().Contains(problem), "the next start of Windows, and it could not be done");
+                Check.Equal(XtuRestart.Hangs, After("mark").Error, "that also counts as the only time");
+
+                problem = null;
+                Directory.CreateDirectory(Path.Combine(folder, "taken"));
+                Check.That(!After("taken").Restarted && restarts == 2, "never without a mark, or it could happen again and again");
+            }
+            finally { Directory.Delete(folder, true); }
+        }
+
+        public static void OnlyTheServiceThatHangsIsClosed()
+        {
+            var started = new DateTime(2026, 1, 1, 10, 0, 0);
+            string hangs = Start + NoAnswer + NoValue;
+            Check.That(XtuRestart.WhyNot(XtuWorker.ServiceProgram, started, started.AddSeconds(1), hangs) == null, "the service of XTU, and it hangs");
+            Check.That(XtuRestart.WhyNot(@"C:\Windows\System32\svchost.exe", started, started.AddSeconds(1), hangs) != null, "another program");
+            Check.That(XtuRestart.WhyNot(XtuWorker.ServiceProgram, started, started.AddSeconds(-1), hangs) != null, "the log of an earlier start");
+            Check.That(XtuRestart.WhyNot(XtuWorker.ServiceProgram, started, started.AddSeconds(1), hangs + Ready) != null, "it got ready in the meantime");
         }
     }
 }

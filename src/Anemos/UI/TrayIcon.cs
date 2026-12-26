@@ -11,14 +11,15 @@ namespace Anemos.UI
     {
         private readonly NotifyIcon icon;
         private readonly TrayMeter cpu, gpu;
+        private readonly TrayFnLock fnLock;
         private readonly Dictionary<ModeId, ToolStripMenuItem> items = new Dictionary<ModeId, ToolStripMenuItem>();
         private readonly ToolStripMenuItem rates = new ToolStripMenuItem("Refresh rate") { Visible = false };
         private readonly ScreenManager screens;
         private readonly ContextMenuStrip menu = new ContextMenuStrip { Renderer = new TrayMenu() };
         private ModeId? shown;
 
-        public TrayIcon(Action<ModeId> switchMode, Action open, Action quit, bool showMeters, Action<bool> saveShowMeters, ScreenManager screens,
-            OverlayWindow overlay = null)
+        public TrayIcon(Action<ModeId> switchMode, Action open, Action quit, bool showMeters, Action<bool> saveShowMeters, bool showFnLock, Action<bool> saveShowFnLock,
+            ScreenManager screens, OverlayWindow overlay = null)
         {
             this.screens = screens;
             foreach (ModeId mode in Settings.AllModes)
@@ -31,6 +32,8 @@ namespace Anemos.UI
             menu.Items.Add(rates);
             var meters = new ToolStripMenuItem("Show temperatures in the tray") { CheckOnClick = true, Checked = showMeters };
             menu.Items.Add(meters);
+            var fnShown = new ToolStripMenuItem("Show Fn lock in the tray") { CheckOnClick = true, Checked = showFnLock };
+            menu.Items.Add(fnShown);
             if (overlay != null)
             {
                 menu.Items.Add(OverlayMenu(overlay));
@@ -42,6 +45,13 @@ namespace Anemos.UI
             icon.MouseClick += (sender, e) => { if (e.Button == MouseButtons.Left) open(); };
             cpu = new TrayMeter("CPU", "not available", HeatSource.Cpu, menu, open) { Visible = showMeters };
             gpu = new TrayMeter("GPU", "inactive", HeatSource.Gpu, menu, open) { Visible = showMeters };
+            // The last one: Windows remembers by their order which icons the user put on the taskbar.
+            fnLock = new TrayFnLock(menu, open) { Visible = showFnLock };
+            fnShown.CheckedChanged += (sender, e) =>
+            {
+                fnLock.Visible = fnShown.Checked;
+                saveShowFnLock(fnShown.Checked);
+            };
             meters.CheckedChanged += (sender, e) =>
             {
                 cpu.Visible = gpu.Visible = meters.Checked;
@@ -56,6 +66,8 @@ namespace Anemos.UI
         public Action<bool> ShowMeters { get; }
 
         public event Action<bool> MetersChanged;
+
+        public bool FnLocked { set => fnLock.Update(value); }
 
         /// <summary>The views of the overlay. The window and the shortcut change it too.</summary>
         internal static ToolStripMenuItem OverlayMenu(OverlayWindow overlay)
@@ -77,6 +89,7 @@ namespace Anemos.UI
         {
             cpu.Draw();
             gpu.Draw();
+            fnLock.Draw();
             foreach (var pair in items) pair.Value.Tag = Theme.Gdi(Palette.Mode(pair.Key));
             menu.Renderer = new TrayMenu();
         }
@@ -100,6 +113,7 @@ namespace Anemos.UI
             icon.Text = text.Length > 63 ? text.Substring(0, 63) : text;      // Windows allows 63 characters
             cpu.Update(s.ShownCpu);
             gpu.Update(s.ShownGpu);
+            fnLock.Update(s.Mode);
         }
 
         public void Update(ScreenView view)
@@ -125,6 +139,7 @@ namespace Anemos.UI
             Look.Changed -= Redraw;
             cpu.Dispose();
             gpu.Dispose();
+            fnLock.Dispose();
             icon.Visible = false;
             icon.Dispose();
         }

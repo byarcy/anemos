@@ -10,6 +10,9 @@ namespace Anemos.Hardware
         public PowerLimits Active { get; set; }
         public string Error { get; set; }
 
+        /// <summary>It failed because the service of XTU hung, and Anemos started it again. It needs some seconds to get ready.</summary>
+        public bool Restarted { get; set; }
+
         public static XtuResult Failed(string error) => new XtuResult { Error = error };
     }
 
@@ -19,9 +22,26 @@ namespace Anemos.Hardware
         public UnconfirmedException(string message) : base(message) { }
     }
 
-    /// <summary>What XTU's service writes in its log, in order: "Proposal changes 4 control(s)", a start mark, the controls one by one, and an end mark.</summary>
+    /// <summary>
+    /// What XTU's service writes in its log. When it starts: "Initializing XTU tuning system", after 7 to 17 s. For each change, in order: "Proposal changes 4
+    /// control(s)", a start mark, the controls one by one, and an end mark.
+    /// </summary>
     internal static class ServiceLog
     {
+        private const string Wait = "Timed out waiting for ";
+
+        /// <summary>
+        /// The service hangs: it waited in vain for Intel's platform framework at least twice, 45 s each time, and it never got ready.
+        /// Anything else, also a log with other words, does not count.
+        /// </summary>
+        /// <param name="text">The whole log of this start of the service.</param>
+        public static bool NeverReady(string text)
+        {
+            int first = text.IndexOf(Wait, StringComparison.Ordinal);
+            return first >= 0 && text.IndexOf(Wait, first + Wait.Length, StringComparison.Ordinal) >= 0
+                && text.IndexOf("Initializing XTU tuning system", StringComparison.Ordinal) < 0 && text.IndexOf("Proposal changes ", StringComparison.Ordinal) < 0;
+        }
+
         /// <param name="text">What was added to the log since the change was sent.</param>
         public static bool WriteEnded(string text)
         {
@@ -84,11 +104,14 @@ namespace Anemos.Hardware
 
         private readonly bool readOnly;
         private readonly Action<string> log;
+        private readonly XtuRestart restart;
 
-        public XtuClient(bool readOnly, Action<string> log = null)
+        /// <param name="restart">What to do when the service of XTU hangs, or null to do nothing about it.</param>
+        public XtuClient(bool readOnly, Action<string> log = null, XtuRestart restart = null)
         {
             this.readOnly = readOnly;
             this.log = log;
+            this.restart = restart;
         }
 
         public XtuResult Read() => Run("read");
@@ -96,13 +119,17 @@ namespace Anemos.Hardware
         public XtuResult Apply(PowerLimits known, Func<PowerLimits> wanted, Action written)
         {
             if (readOnly) return XtuResult.Failed("Read-only session: hardware writes are blocked.");
-            return Run(("apply " + known).TrimEnd(), () =>
+            var result = Run(("apply " + known).TrimEnd(), () =>
             {
                 var now = wanted();
                 now.Validate();
                 return now.ToString();
             }, written);
+            return result.Ok || restart == null ? result : restart.After(result);
         }
+
+        /// <summary>Closes the service of XTU, which must hang, and starts it again. Null when it is done, or the problem.</summary>
+        public static string RestartService() => RunWorker("restart", null, null, null, out string error) == null ? error : null;
 
         /// <summary>Read-only text report for the probe.</summary>
         public static string Describe()

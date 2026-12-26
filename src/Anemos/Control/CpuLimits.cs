@@ -367,6 +367,11 @@ namespace Anemos.Control
             attempt++;
             log($"CPU limits, attempt {attempt} of {Attempts}: {result.Error}");
             if (readOnly) return;
+            if (result.Restarted)
+            {
+                log("The service of Intel XTU was started again: the CPU limits get all their attempts again.");
+                attempt = 0;
+            }
             if (attempt < Attempts) { checkAt = clock() + RetryAfter; return; }
             State = PowerState.Failed;
             notice("The CPU power limits could not be applied. Fan control keeps working.");
